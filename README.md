@@ -4,11 +4,15 @@
 
 **Y**et **A**nother **Shelf**, auf Deutsch etwa „noch ein Regal“: eine App für die eigene Büchersammlung, für **Android und Linux**.
 
+**Zu finden auf [GitHub](https://github.com/gu471/YAShelf) und [GitLab](https://gitlab.com/gu471/YAShelf)**, beide immer auf demselben Stand. Fehler und Vorschläge am liebsten auf [GitHub](https://github.com/gu471/YAShelf/issues), GitLab lese ich aber auch.
+
+**Getestet nur mit Android und Linux.** Windows und iOS kann ich selbst nicht testen. Hier ist [Hilfe willkommen](#windows-und-ios-hilfe-gesucht).
+
 ## Was das Projekt soll
 
 - **Wissen, was im Regal steht.** Barcode scannen, die App holt Titel, Autor und Reihe. Danach lässt sich alles suchen, sortieren und mit Tags ordnen.
 - **Die Daten gehören dir.** Sie liegen als einfache Dateien auf deinen Geräten. Kein Konto, kein Server, keine Werbung.
-- **Eine Grundlage für andere.** Bücher sind nur die erste Sammlung. Der Kern weiß nichts von Büchern, also lassen sich Musik, Filme oder Spiele ergänzen.
+- **Eine Grundlage für andere.** Bücher sind nur die erste Sammlung. Der Kern weiß nichts von Büchern, also lassen sich Musik, Filme oder Spiele ergänzen. Er scannt den üblichen Strichcode auf Waren (EAN-13). Jede Sammlung entscheidet, welche Nummern zu ihr gehören: bei Büchern die ISBN, also EAN mit 978 oder 979 am Anfang.
 
 YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgehend mit [Claude Code](https://claude.com/claude-code) geschrieben. Es gibt keine fertigen Downloads, nur den Quelltext.
 
@@ -41,7 +45,16 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 - Die Oberfläche ist deutsch oder englisch, je nach Sprache des Geräts. Für alle anderen Sprachen erscheint sie auf Englisch. Übersetzungen sind willkommen, siehe [Mitmachen](CONTRIBUTING.md).
 - Quelltext, Kommentare und die Meldungen der Skripte sind deutsch
 
-**Windows und iOS** werden nicht unterstützt und sind hier auch nicht geplant. Mit Kotlin und Compose ist beides denkbar, wäre aber ein eigenes Projekt. Wer das bauen möchte, darf gern hier anfangen.
+## Windows und iOS: Hilfe gesucht
+
+| System | Stand |
+|---|---|
+| Android | getestet, auf einem Handy |
+| Linux | getestet, unter Ubuntu |
+| Windows | **offen**, nie ausprobiert |
+| iOS | **offen**, nie ausprobiert |
+
+Für Windows und iOS fehlen mir die Geräte. Ich kann dafür weder etwas bauen noch prüfen, ob ein Beitrag läuft. Wer eines der Systeme nutzt, darf die Lücke gern schließen. Was dafür nötig wäre, steht unter [Mitmachen](CONTRIBUTING.md#windows-und-ios).
 
 ## Selbst bauen
 

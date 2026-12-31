@@ -4,13 +4,17 @@
 
 **Y**et **A**nother **Shelf**: an app for your own book collection, for **Android and Linux**.
 
+**Find it on [GitHub](https://github.com/gu471/YAShelf) and [GitLab](https://gitlab.com/gu471/YAShelf)**, both always at the same state. Please report bugs and ideas on [GitHub](https://github.com/gu471/YAShelf/issues) if you can, but I read GitLab too.
+
+**Tested on Android and Linux only.** I cannot test Windows or iOS myself. [Help is welcome](#windows-and-ios-help-wanted).
+
 **Please note:** this is a German project. The app and the documentation are available in German and English. The code, its comments and the messages of the scripts are in German.
 
 ## What it is for
 
 - **Know what is on your shelf.** Scan a barcode and the app looks up title, author and series. Then search, sort and tag.
 - **Your data is yours.** It is stored in plain files on your devices. No account, no server, no ads.
-- **A starting point for others.** Books are only the first collection. The core knows nothing about books, so music, films or games can be added.
+- **A starting point for others.** Books are only the first collection. The core knows nothing about books, so music, films or games can be added. It scans the usual barcode on goods (EAN-13). Each collection decides which numbers belong to it: for books that is the ISBN, meaning an EAN starting with 978 or 979.
 
 YAShelf is a private project, provided as is and without support. It was largely written with [Claude Code](https://claude.com/claude-code). There are no ready-made downloads, only the source code.
 
@@ -19,7 +23,7 @@ YAShelf is a private project, provided as is and without support. It was largely
 - **Scan:** single books, a whole pile, or in the bookshop ("do I already own this?")
 - **Organise:** search, sorting, genres, tags, read or unread, rating, notes
 - **Series:** previous and next volume, missing volumes
-- **"Was fehlt" (what is missing):** which details are still empty and whether they have been looked up
+- **"What is missing":** which details are still empty and whether they have been looked up
 - **Photograph covers:** the app guides you through four photos, straightens and combines them. This reduces reflections but does not always work. Hard shadows and very glossy covers remain difficult.
 - **Photograph blurbs:** text recognition runs on the PC. Proofread the result.
 - **Sync:** phone and PC over a USB cable, several PCs with any folder sync tool
@@ -42,7 +46,16 @@ YAShelf is a private project, provided as is and without support. It was largely
 - The app is in German if the device is set to German, otherwise in English. Translations are welcome, see [Contributing](CONTRIBUTING.en.md).
 - Everything runs on the CPU. No GPU is needed anywhere.
 
-**Windows and iOS** are not supported and not planned here. Kotlin and Compose make both conceivable, but each would be a project of its own. You are welcome to start from this code.
+## Windows and iOS: help wanted
+
+| System | Status |
+|---|---|
+| Android | tested, on one phone |
+| Linux | tested, on Ubuntu |
+| Windows | **open**, never tried |
+| iOS | **open**, never tried |
+
+I do not have the devices for Windows and iOS. I can neither build for them nor check whether a contribution works. If you use one of these systems, you are welcome to close the gap. [Contributing](CONTRIBUTING.en.md#windows-and-ios) explains what it would take.
 
 ## Build it yourself
 
@@ -102,9 +115,9 @@ All optional, as environment variables:
 
 ## How to use it
 
-1. **Add books:** on the phone, tap "Scannen" and hold one barcode after another in front of the camera. On the PC, click "+ Buch" and type the ISBN.
-2. **Fill the gaps:** "Was fehlt" shows what the search did not find. Enter the rest by hand or photograph it.
-3. **Sync:** connect the phone and click "Handy abgleichen" on the PC.
+1. **Add books:** on the phone, tap "Scan" and hold one barcode after another in front of the camera. On the PC, click "+ Book" and type the ISBN.
+2. **Fill the gaps:** "Missing" shows what the search did not find. Enter the rest by hand or photograph it.
+3. **Sync:** connect the phone and click "Sync phone" on the PC.
 4. **Back up:** copy the data folder regularly. Everything is in there.
 
 ## Network, privacy and rights
