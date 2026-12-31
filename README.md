@@ -1,53 +1,122 @@
 # YAShelf
 
-**Y**et **A**nother **Shelf**: an app for your own book collection, for Android and Linux. Scan a barcode, get title, authors and series, then search, sort and tag.
-Your data stays in plain files on your devices. Books are the first collection; the core knows nothing about books, so other collections (music, films, games …) can be added.
+*[English version](README.en.md)*
 
-**The user interface, the code and the documentation are in German.** Deutsch: siehe unten.
+**Y**et **A**nother **Shelf**, auf Deutsch etwa „noch ein Regal“: eine App für die eigene Büchersammlung, für **Android und Linux**.
 
-## Status
-A private project, provided as is, without support. Feel free to use it as a starting point for something better. Largely written with [Claude Code](https://claude.com/claude-code).
-There are no ready-made downloads, only source code. Keep backups of your data.
+## Was das Projekt soll
 
-## Features
-- Scan single books or a whole pile; "do I already own this?" mode for the bookshop
-- Search, sort, filter; genres, tags, series with missing volumes; read / unread, notes, rating
-- Cover photo from four pictures: straightened, reflections removed. Blurb from a photo with text recognition (Tesseract, on the PC)
-- Overview of missing details, looked up again only when you ask for it
-- Sync between phone and PC over USB (adb); between PCs with any file sync tool
+- **Wissen, was im Regal steht.** Barcode scannen, die App holt Titel, Autor und Reihe. Danach lässt sich alles suchen, sortieren und mit Tags ordnen.
+- **Die Daten gehören dir.** Sie liegen als einfache Dateien auf deinen Geräten. Kein Konto, kein Server, keine Werbung.
+- **Eine Grundlage für andere.** Bücher sind nur die erste Sammlung. Der Kern weiß nichts von Büchern, also lassen sich Musik, Filme oder Spiele ergänzen.
 
-## Build
-Requires Linux x86-64, JDK 21 and the Android SDK (platform 37.2, platform-tools). Optional: `tesseract-ocr-deu`. The phone needs Android 11 or later and an arm64 processor.
+YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgehend mit [Claude Code](https://claude.com/claude-code) geschrieben. Es gibt keine fertigen Downloads, nur den Quelltext.
+
+## Was es kann
+
+- **Scannen:** einzeln, einen ganzen Stapel oder im Buchladen („Habe ich das schon?“)
+- **Ordnen:** Suche, Sortierung, Genres, Tags, gelesen oder ungelesen, Bewertung, Anmerkungen
+- **Reihen:** Band davor und danach, fehlende Bände
+- **Übersicht „Was fehlt“:** welche Angaben noch leer sind und ob schon danach gesucht wurde
+- **Cover fotografieren:** Die App führt durch vier Fotos, zieht sie gerade und setzt sie zusammen. Das mildert Spiegelungen, klappt aber nicht immer. Harte Schatten und stark glänzende Umschläge bleiben schwierig.
+- **Klappentext fotografieren:** Die Texterkennung läuft auf dem Rechner. Das Ergebnis sollte man gegenlesen.
+- **Abgleichen:** Handy und Rechner über das USB-Kabel, mehrere Rechner über ein beliebiges Programm zum Ordnerabgleich
+
+## Technische Daten
+
+**Handy**
+- Android 11 oder neuer
+- 64-Bit-ARM-Prozessor (arm64-v8a)
+- Kamera zum Scannen
+
+**Rechner**
+- Linux auf x86-64, entwickelt unter Ubuntu 26.04
+- Java 21
+- für die Texterkennung: Tesseract mit deutschem Sprachpaket
+- für den Abgleich mit dem Handy: `adb` aus dem Android-SDK
+
+**Programm**
+- Kotlin Multiplatform mit Compose, eine gemeinsame Oberfläche für Handy und Rechner
+- Oberfläche, Quelltext und Kommentare sind deutsch
+
+**Windows und iOS** werden nicht unterstützt und sind hier auch nicht geplant. Mit Kotlin und Compose ist beides denkbar, wäre aber ein eigenes Projekt. Wer das bauen möchte, darf gern hier anfangen.
+
+## Selbst bauen
+
+### 1. Voraussetzungen
+
+- JDK 21, unter Ubuntu:
+
 ```
-bash bau                  # all tests
-bash bau :desktop:run     # Linux app with test data
-bash bau freigeben        # freeze the committed state as your own version
-bash einrichten.sh        # menu entries
-bash bau installieren     # build the phone app and install it over USB
+sudo apt install openjdk-21-jdk
 ```
-| Variable | Meaning (all optional) |
-|---|---|
-| `YASHELF_DATEN` | data folder on the PC, default `~/.local/share/yashelf/daten` |
-| `YASHELF_GERAET` | short name of this PC in the data files, default: host name. Do not change it later |
-| `YASHELF_CACHE` | build output and test data, default `~/.cache/yashelf` |
-| `YASHELF_SIGNATUR_DATEI`, `_ALIAS`, `_PW` | your own signing key (PKCS12). Without it, the debug key of this PC is used: fine for trying out, but updates from another PC then require uninstalling, which deletes the data on the phone |
-| `YASHELF_HANDY` | search pattern for `adb devices -l` if several devices are connected |
-| `JAVA_HOME`, `ANDROID_HOME`, `ADB_VENDOR_KEYS` | as usual |
 
-## Online services and privacy
-The app sends the ISBN of a book to the German National Library (DNB) and Open Library when it looks up details. Nothing else leaves your devices, and nothing is sent to the author.
-Title data of the DNB is CC0. **Covers and blurbs are not:** the rights belong to the publishers. Keep them for yourself and do not publish them.
+- Android-SDK in `~/Android/sdk` mit Plattform 37.2 und den Platform-Tools
+- wer Klappentexte fotografieren will:
 
-## Documentation (German)
-- [`SAMMLUNG-BAUEN.md`](SAMMLUNG-BAUEN.md): add your own collection
-- [`TECHNIK.md`](TECHNIK.md): structure, tools, data sources, lessons learned
-- [`CONTRIBUTING.md`](CONTRIBUTING.md): how to contribute
+```
+sudo apt install tesseract-ocr tesseract-ocr-deu
+```
 
-## License
-[GPL-3.0](LICENSE), Copyright (C) 2026 gu471. The Gradle wrapper (`app/gradlew`, `app/gradle/wrapper/`) is under the Apache License 2.0.
+### 2. Ausprobieren
 
----
+Alle Tests laufen lassen, dann das Programm mit einem leeren Testbestand starten:
 
-## Auf Deutsch
-Eine App für die eigene Büchersammlung, für Android und Linux: Barcode scannen, Angaben holen, suchen, sortieren, abgleichen. Privates Projekt, so wie es ist, ohne Support.
-Nimm es gern als Grundlage. Befehle und Einstellungen stehen oben, der Rest in den verlinkten Dateien.
+```
+bash bau
+bash bau :desktop:run
+```
+
+### 3. Auf dem Rechner einrichten
+
+Den aktuellen Stand testen und als eigene Fassung festhalten, danach Menüeinträge anlegen:
+
+```
+bash bau freigeben
+bash einrichten.sh
+```
+
+### 4. Aufs Handy bringen
+
+Am Handy USB-Debugging einschalten, Kabel anstecken, dann:
+
+```
+bash bau installieren
+```
+
+**Wichtig:** Ohne eigenen Signaturschlüssel nimmt der Bau den Debug-Schlüssel dieses Rechners. Eine Fassung von einem anderen Rechner lässt sich dann nicht darüber installieren. Man müsste die App erst löschen, und damit auch die Daten auf dem Handy.
+
+### 5. Einstellungen
+
+Alles freiwillig, als Umgebungsvariablen:
+
+- `YASHELF_DATEN`: Ordner für Bücher und Cover. Vorgabe: `~/.local/share/yashelf/daten`
+- `YASHELF_GERAET`: kurzer Name dieses Rechners in den Dateien. Vorgabe: Rechnername. Später nicht mehr ändern.
+- `YASHELF_CACHE`: Bauergebnisse und Testdaten. Vorgabe: `~/.cache/yashelf`
+- `YASHELF_SIGNATUR_DATEI`, `YASHELF_SIGNATUR_ALIAS`, `YASHELF_SIGNATUR_PW`: eigener Signaturschlüssel (PKCS12)
+- `YASHELF_HANDY`: Suchmuster für `adb devices -l`, wenn mehrere Geräte angeschlossen sind
+- `JAVA_HOME`, `ANDROID_HOME`, `ADB_VENDOR_KEYS`: wie üblich
+
+## Benutzen
+
+1. **Bücher aufnehmen:** am Handy „Scannen“ und einen Barcode nach dem anderen vor die Kamera halten. Am Rechner „+ Buch“ und die ISBN eintippen.
+2. **Lücken schließen:** „Was fehlt“ zeigt, was die Suche nicht gefunden hat. Den Rest trägt man von Hand ein oder fotografiert ihn.
+3. **Abgleichen:** Handy anstecken, am Rechner „Handy abgleichen“.
+4. **Sichern:** Den Datenordner regelmäßig kopieren. Darin steckt alles.
+
+## Netz, Datenschutz und Rechte
+
+- Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek und an Open Library. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
+- **Titeldaten** der Nationalbibliothek sind frei (CC0).
+- **Cover und Klappentexte sind es nicht.** Die Rechte liegen bei den Verlagen. Bitte nur für die eigene Sammlung nutzen und nicht veröffentlichen.
+
+## Mehr lesen
+
+- [Mitmachen](CONTRIBUTING.md)
+- [Eigene Sammlung bauen](SAMMLUNG-BAUEN.md)
+- [Technik und Erfahrungen](TECHNIK.md)
+- [Datenquellen, auch für andere Sprachen](DATENQUELLEN.md)
+
+## Lizenz
+
+[GPL-3.0](LICENSE), Copyright (C) 2026 gu471. Der Gradle-Wrapper (`app/gradlew`, `app/gradle/wrapper/`) steht unter der Apache-Lizenz 2.0.

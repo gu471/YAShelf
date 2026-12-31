@@ -1,5 +1,7 @@
 # Eigene Sammlung bauen
 
+*[English version](SAMMLUNG-BAUEN.en.md)*
+
 Der Kern (Scannen, Liste, Suche, Bearbeiten, Tags, Cover, Speicher, Abgleich) kennt keine Bücher. Er richtet sich nach einer Beschreibung.
 Muster: `sammlung/buecher/Buecher.kt`. Kleinstes Beispiel: `Brettspiele` in `AndereSammlungTest.kt` (rund 6 Zeilen).
 

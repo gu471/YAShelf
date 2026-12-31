@@ -1,0 +1,123 @@
+# YAShelf
+
+*[Deutsche Fassung](README.md)*
+
+**Y**et **A**nother **Shelf**: an app for your own book collection, for **Android and Linux**.
+
+**Please note:** this is a German project. The user interface, the code and its comments are in German. The documentation is available in both languages.
+
+## What it is for
+
+- **Know what is on your shelf.** Scan a barcode and the app looks up title, author and series. Then search, sort and tag.
+- **Your data is yours.** It is stored in plain files on your devices. No account, no server, no ads.
+- **A starting point for others.** Books are only the first collection. The core knows nothing about books, so music, films or games can be added.
+
+YAShelf is a private project, provided as is and without support. It was largely written with [Claude Code](https://claude.com/claude-code). There are no ready-made downloads, only the source code.
+
+## What it can do
+
+- **Scan:** single books, a whole pile, or in the bookshop ("do I already own this?")
+- **Organise:** search, sorting, genres, tags, read or unread, rating, notes
+- **Series:** previous and next volume, missing volumes
+- **"Was fehlt" (what is missing):** which details are still empty and whether they have been looked up
+- **Photograph covers:** the app guides you through four photos, straightens and combines them. This reduces reflections but does not always work. Hard shadows and very glossy covers remain difficult.
+- **Photograph blurbs:** text recognition runs on the PC. Proofread the result.
+- **Sync:** phone and PC over a USB cable, several PCs with any folder sync tool
+
+## Technical requirements
+
+**Phone**
+- Android 11 or later
+- 64-bit ARM processor (arm64-v8a)
+- a camera for scanning
+
+**PC**
+- Linux on x86-64, developed on Ubuntu 26.04
+- Java 21
+- for text recognition: Tesseract with the German language pack
+- for syncing with the phone: `adb` from the Android SDK
+
+**Software**
+- Kotlin Multiplatform with Compose, one shared user interface for phone and PC
+
+**Windows and iOS** are not supported and not planned here. Kotlin and Compose make both conceivable, but each would be a project of its own. You are welcome to start from this code.
+
+## Build it yourself
+
+### 1. Prerequisites
+
+- JDK 21, on Ubuntu:
+
+```
+sudo apt install openjdk-21-jdk
+```
+
+- the Android SDK in `~/Android/sdk` with platform 37.2 and the platform tools
+- if you want to photograph blurbs:
+
+```
+sudo apt install tesseract-ocr tesseract-ocr-deu
+```
+
+### 2. Try it out
+
+Run all tests, then start the program with an empty test collection:
+
+```
+bash bau
+bash bau :desktop:run
+```
+
+### 3. Set it up on the PC
+
+Test the current state and keep it as your own version, then create the menu entries:
+
+```
+bash bau freigeben
+bash einrichten.sh
+```
+
+### 4. Install it on the phone
+
+Turn on USB debugging on the phone, connect the cable, then:
+
+```
+bash bau installieren
+```
+
+**Important:** without your own signing key, the build uses the debug key of this PC. A version built on another PC then cannot be installed over it. You would have to uninstall the app first, which also deletes the data on the phone.
+
+### 5. Settings
+
+All optional, as environment variables:
+
+- `YASHELF_DATEN`: folder for books and covers. Default: `~/.local/share/yashelf/daten`
+- `YASHELF_GERAET`: short name of this PC in the files. Default: host name. Do not change it later.
+- `YASHELF_CACHE`: build output and test data. Default: `~/.cache/yashelf`
+- `YASHELF_SIGNATUR_DATEI`, `YASHELF_SIGNATUR_ALIAS`, `YASHELF_SIGNATUR_PW`: your own signing key (PKCS12): file, alias, password
+- `YASHELF_HANDY`: search pattern for `adb devices -l` if several devices are connected
+- `JAVA_HOME`, `ANDROID_HOME`, `ADB_VENDOR_KEYS`: as usual
+
+## How to use it
+
+1. **Add books:** on the phone, tap "Scannen" and hold one barcode after another in front of the camera. On the PC, click "+ Buch" and type the ISBN.
+2. **Fill the gaps:** "Was fehlt" shows what the search did not find. Enter the rest by hand or photograph it.
+3. **Sync:** connect the phone and click "Handy abgleichen" on the PC.
+4. **Back up:** copy the data folder regularly. Everything is in there.
+
+## Network, privacy and rights
+
+- To look up a book, the app sends its **ISBN** to the German National Library and to Open Library. Nothing else leaves your devices, and nothing is sent to the author.
+- **Title data** from the German National Library is free to use (CC0).
+- **Covers and blurbs are not.** The rights belong to the publishers. Please use them for your own collection only and do not publish them.
+
+## Read more
+
+- [Contributing](CONTRIBUTING.en.md)
+- [Build your own collection](SAMMLUNG-BAUEN.en.md)
+- [Technical notes and lessons learned](TECHNIK.en.md)
+- [Data sources, including other languages](DATENQUELLEN.en.md)
+
+## License
+
+[GPL-3.0](LICENSE), Copyright (C) 2026 gu471. The Gradle wrapper (`app/gradlew`, `app/gradle/wrapper/`) is under the Apache License 2.0.

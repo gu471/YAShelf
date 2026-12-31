@@ -1,5 +1,7 @@
 # Technik und Erfahrungen
 
+*[English version](TECHNIK.en.md)*
+
 Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gelten im Ordner des Projekts.
 
 ## Aufbau
@@ -10,10 +12,15 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 | `app/android` | Kamera, Scannen (CameraX, zxing-cpp, nur EAN-13), Fotoablauf |
 | `app/desktop` | Linux-Programm, Abgleich mit dem Handy über adb, Texterkennung (Tesseract), Messwerkzeuge |
 
+## Bausteine und Versionen
+- Kotlin 2.4.21, Compose Multiplatform 1.12.2, Android Gradle Plugin 9.5.3, Gradle 9.9.3, JDK 21
+- Android: ab Version 11 (API 30), gebaut gegen API 37.2, nur arm64-v8a; CameraX 1.7.0, zxing-cpp 3.2.3
+- Rechner: Linux x86-64; Tesseract als eigenes Programm
+
 ## Bauen, testen, ansehen
-- `./bau` = alle Tests. `bash bau --console=plain` ohne Aufgabe startet **keine** Tests.
-- `./bau :desktop:run` = Programm mit Testdaten (`~/.cache/yashelf/entwicklung`). Echte Daten nur mit `-Dyashelf.betrieb=ja`.
-- Werkzeuge: `./bau :desktop:werkzeug -Pangaben="--bild|<ordner>"`, Angaben mit `|` getrennt:
+- `bash bau` = alle Tests. Mit Schaltern, aber ohne Aufgabe (`bash bau --console=plain`) laufen **keine** Tests.
+- `bash bau :desktop:run` = Programm mit Testdaten (`~/.cache/yashelf/entwicklung`). Echte Daten nur mit `-Dyashelf.betrieb=ja`.
+- Werkzeuge: `bash bau :desktop:werkzeug -Pangaben="--bild|<ordner>"`, Angaben mit `|` getrennt:
 
 | Werkzeug | zeigt |
 |---|---|
@@ -32,6 +39,13 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 ## Speicher und Abgleich
 - Gespeichert wird je Eingabe eine Zeile: Kennung, Feld, Wert, Zeit, Gerät, Nummer. Je Feld gewinnt die jüngste.
 - Jedes Gerät schreibt nur eigene Paketdateien, die sich danach nie ändern. Deshalb gibt es beim Abgleich keine Konfliktkopien.
+- Dateiname: `<gerät>-<erste Nummer>-<letzte Nummer>.jsonl`, je Zeile ein JSON-Objekt, die erste Zeile nennt die Fassung des Formats:
+
+```
+{"format":1,"hinweis":"…"}
+{"id":"isbn-9783551551672","feld":"titel","wert":"Beispiel","zeit":1767139200000,"geraet":"pc","nummer":1}
+```
+
 - Schlüssel von Feldern und Sammlungen nie ändern. Pakete anderer Geräte liest die App beim Start und nach dem Abgleich.
 - Cover sind unveränderliche Dateien mit Prüfsumme im Namen. Ein zweites offenes Fenster beendet sich (Code 3), sonst gingen Eingaben verloren.
 
@@ -39,6 +53,7 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 - **Nationalbibliothek (DNB):** Klappentext über MARC 856 „Inhaltstext“, Schlagworte in 653. Sie drosselt nach vielen Abfragen (HTTP 429, nach wenigen Minuten wieder frei).
   Deshalb: nur Fehlendes fragen, höchstens 2 gleichzeitig, nach der ersten Absage aufhören. Zum Probieren gespeicherte Antworten nehmen, nicht das Netz.
 - **Open Library** füllt Lücken. Sie bittet um höchstens 1 Abfrage je Sekunde und 100 Titelbilder in 5 Minuten; `Netz.kt` hält den Abstand ein. Aus dem Netz werden nur leere Felder gefüllt, Eigenes nie überschrieben.
+- Andere Sprachen und Länder: `DATENQUELLEN.md`.
 - Rechte an Titelbildern und Klappentexten gehören den Verlagen: nicht ins Repo.
 
 ## Fotos auswerten

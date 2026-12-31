@@ -1,11 +1,15 @@
 # Mitmachen
 
-- **Neue Sammlungen** (Musik, Filme, Spiele …) sind der einfachste Einstieg: `SAMMLUNG-BAUEN.md`.
-- **Lizenz der Beiträge:** YAShelf erscheint unter GPL-3.0. Beiträge kommen unter der **MIT-Lizenz** herein. So kann das Projekt später auch unter einer freieren Lizenz erscheinen.
-  Schreib dazu in deinen Vorschlag: „Mein Beitrag steht unter der MIT-Lizenz.“ Reiche nur ein, was du selbst weitergeben darfst.
-- **Tests:** `bash bau` muss durchlaufen, jede Sammlung braucht einen eigenen Test.
-- **Nicht ins Repo:** echte Titelbilder, Klappentexte, persönliche Listen, Schlüssel. In Tests nur erfundene Bücher.
-- **Schlüssel von Feldern und Sammlungen nie ändern**, sonst werden vorhandene Eingaben unsichtbar.
-- Bezeichner und Kommentare sind deutsch. Beiträge auf Englisch sind trotzdem willkommen.
+*[English version](CONTRIBUTING.en.md)*
 
-*In English: contributions are accepted under the MIT License while the project itself is published under GPL-3.0. Please state this in your merge request. Run `bash bau` first, and use invented books only.*
+- **Guter Einstieg:** eine neue Sammlung (Musik, Filme, Spiele …), siehe [Eigene Sammlung bauen](SAMMLUNG-BAUEN.md), oder eine Datenquelle für eine andere Sprache, siehe [Datenquellen](DATENQUELLEN.md).
+- **Tests:** `bash bau` muss fehlerfrei durchlaufen. Jede Sammlung und jede Datenquelle braucht einen eigenen Test.
+- **Nicht ins Repo:** echte Titelbilder, Klappentexte, persönliche Listen, Schlüssel. In Tests nur erfundene Bücher.
+- **Schlüssel von Feldern und Sammlungen nie ändern.** Sonst werden vorhandene Eingaben unsichtbar.
+- **Sprache:** Bezeichner und Kommentare sind deutsch. Beiträge auf Englisch sind trotzdem willkommen. Ändert sich die Doku, bitte beide Sprachen anpassen.
+
+## Lizenz der Beiträge
+
+YAShelf erscheint unter GPL-3.0. Beiträge kommen unter der **MIT-Lizenz** herein. So kann das Projekt später auch unter einer freieren Lizenz erscheinen.
+
+Schreib dazu in deinen Vorschlag: „Mein Beitrag steht unter der MIT-Lizenz.“ Reiche nur ein, was du selbst weitergeben darfst.
