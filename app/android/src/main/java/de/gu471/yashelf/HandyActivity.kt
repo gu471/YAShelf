@@ -60,7 +60,7 @@ class HandyActivity : ComponentActivity() {
     private var fotoAn by mutableStateOf<((File?, Bild?) -> Unit)?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState); enableEdgeToEdge()
+        super.onCreate(savedInstanceState); enableEdgeToEdge(); Sprache.waehlen(java.util.Locale.getDefault().language)
         val aussen = checkNotNull(getExternalFilesDir(null)) { "Speicher nicht verfügbar" }
         quelle = SpeicherQuelle(Speicher(File(filesDir, "lokal"), File(aussen, "pakete"), "handy"), File(aussen, "cover").apply { mkdirs() })
         setContent { Thema { Box(Modifier.fillMaxSize().background(LocalFarben.current.grund).safeDrawingPadding()) { CompositionLocalProvider(LocalGeraet provides handy()) { YAShelfApp(quelle) }; fotoAn?.let { fertig -> Fotoseite({ fotoAn = null }) { d, b -> fotoAn = null; fertig(d, b) } } } } }
@@ -78,8 +78,8 @@ class HandyActivity : ComponentActivity() {
             scanner = { m, erkannt -> Kamera(m, erkannt) },
             rueckmeldung = { neu -> vibration.vibrate(if (neu) VibrationEffect.createOneShot(80, 255) else VibrationEffect.createWaveform(longArrayOf(0, 120, 90, 160), -1)) },
             bildwege = listOf(
-                "Foto aufnehmen" to { z -> ziel = z; fotoAn = { d, b -> if (b != null) z(b) else if (d != null) lesen(Uri.fromFile(d)) } },
-                "Aus Galerie" to { z -> ziel = z; waehlen.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }),
+                tr("Foto aufnehmen") to { z -> ziel = z; fotoAn = { d, b -> if (b != null) z(b) else if (d != null) lesen(Uri.fromFile(d)) } },
+                tr("Aus Galerie") to { z -> ziel = z; waehlen.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }),
             alsJpeg = { p -> jpeg(Bitmap.createBitmap(p.argb, p.breite, p.hoehe, Bitmap.Config.ARGB_8888), 85) },
             zurueckTaste = { BackHandler(onBack = it) }) }
     }
@@ -103,7 +103,7 @@ internal fun ComponentActivity.punkte(d: File): Punkte = bitmap(Uri.fromFile(d),
     val fragen = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { erlaubt = it }
     LaunchedEffect(Unit) { if (!erlaubt) fragen.launch(Manifest.permission.CAMERA) }
     if (!erlaubt || fehler != null) { Column(modifier, Arrangement.Center, Alignment.CenterHorizontally) {
-        Schrift(fehler ?: "Zum Scannen braucht die App die Kamera."); if (!erlaubt) Schild("Kamera erlauben") { fragen.launch(Manifest.permission.CAMERA) } }; return }
+        Schrift(fehler ?: tr("Zum Scannen braucht die App die Kamera.")); if (!erlaubt) Schild(tr("Kamera erlauben")) { fragen.launch(Manifest.permission.CAMERA) } }; return }
     val vorschau = remember { PreviewView(c) }
     DisposableEffect(Unit) {
         c.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -116,7 +116,7 @@ internal fun ComponentActivity.punkte(d: File): Punkte = bitmap(Uri.fromFile(d),
                 .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()).build()
             analyse.setAnalyzer(faden) { b -> b.use { i -> try { leser.read(i).forEach { r -> r.text?.let { t -> haupt.execute { if (!weg) melden(t) } } } } catch (e: Exception) { Log.e("yashelf", "Barcode", e) } } }
             zukunft.get().unbindAll(); zukunft.get().bindToLifecycle(c, CameraSelector.DEFAULT_BACK_CAMERA, bild, analyse)
-        } catch (e: Exception) { Log.e("yashelf", "Kamera", e); fehler = "Kamera startet nicht: ${e.message}" } }, haupt)
+        } catch (e: Exception) { Log.e("yashelf", "Kamera", e); fehler = tr("Kamera startet nicht: {0}", e.message) } }, haupt)
         onDispose { weg = true; if (zukunft.isDone) runCatching { zukunft.get().unbindAll() }; faden.shutdown(); c.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
     AndroidView({ vorschau }, modifier)
@@ -142,7 +142,7 @@ internal fun ComponentActivity.punkte(d: File): Punkte = bitmap(Uri.fromFile(d),
     fun aufnehmen(name: String, danach: (File) -> Unit) { nimmtAuf = true; val d = File(c.cacheDir, "fotos/$name.jpg").apply { parentFile!!.mkdirs() }
         aufnahme.takePicture(ImageCapture.OutputFileOptions.Builder(d).build(), haupt, object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(r: ImageCapture.OutputFileResults) { nimmtAuf = false; danach(d) }
-            override fun onError(e: ImageCaptureException) { Log.e("yashelf", "Foto", e); nimmtAuf = false; fehler = "Foto fehlgeschlagen: ${e.message}" } }) }
+            override fun onError(e: ImageCaptureException) { Log.e("yashelf", "Foto", e); nimmtAuf = false; fehler = tr("Foto fehlgeschlagen: {0}", e.message) } }) }
     fun zusammensetzen() { if (rechnet) return; rechnet = true; if (nurFotos != null) { fertig(null, null); return }; val liste = fotos.toList(); val t = System.nanoTime()
         ablauf.launch { val b = withContext(Dispatchers.Default) { try { Zusammensetzen.ausFotos(liste.size, 2000) { i -> c.punkte(liste[i].first) to liste[i].second }?.let { r -> val p = r.bild; Bild(jpeg(Bitmap.createBitmap(p.argb, p.breite, p.hoehe, Bitmap.Config.ARGB_8888), 92), r.ecken) } }
             catch (e: Exception) { Log.e("yashelf", "Zusammensetzen", e); null } catch (e: OutOfMemoryError) { Log.e("yashelf", "Zusammensetzen", e); null } }
@@ -161,16 +161,16 @@ internal fun ComponentActivity.punkte(d: File): Punkte = bitmap(Uri.fromFile(d),
                 if (st.ausloesen && e != null && roh != null) aufnehmen("foto${fotos.size}") { d -> nimmtAuf = true; ablauf.launch {
                     // Beim Auslösen gewackelt? Dann zählt das Foto nicht und der Punkt bleibt offen
                     val schlecht = withContext(Dispatchers.Default) { runCatching { Fotofuehrung.verwackelt(c.sucherklein(d), s) }.getOrDefault(false) }; nimmtAuf = false
-                    if (schlecht) { hinweis = "Verwackelt, gleich noch einmal: ruhig halten."; Log.i("yashelf", "Foto verwackelt, Schärfe im Sucher ${s.toInt()}") }
+                    if (schlecht) { hinweis = tr("Verwackelt, gleich noch einmal: ruhig halten."); Log.i("yashelf", "Foto verwackelt, Schärfe im Sucher ${s.toInt()}") }
                     else { hinweis = null; fotos += d to e; aufzeichnung?.foto(d, fotos.size, e); fuehrung.erledigt += st.ziel!!; vibration.vibrate(VibrationEffect.createOneShot(60, 255)); if (fotos.size == 4) zusammensetzen() } } } } }
         } catch (x: Exception) { Log.e("yashelf", "Sucher", x) } }
         zukunft.addListener({ if (!weg) try { val bild = Preview.Builder().setResolutionSelector(format().build()).build().also { it.surfaceProvider = vorschau.surfaceProvider }
             zukunft.get().unbindAll(); kamera = zukunft.get().bindToLifecycle(c, CameraSelector.DEFAULT_BACK_CAMERA, bild, aufnahme, analyse)
-        } catch (e: Exception) { Log.e("yashelf", "Kamera", e); fehler = "Kamera startet nicht: ${e.message}" } }, haupt)
+        } catch (e: Exception) { Log.e("yashelf", "Kamera", e); fehler = tr("Kamera startet nicht: {0}", e.message) } }, haupt)
         onDispose { weg = true; if (zukunft.isDone) runCatching { zukunft.get().unbindAll() }; faden.shutdown(); c.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
     Column(Modifier.fillMaxSize().background(f.grund).pointerInput(Unit) { detectTapGestures {} }.padding(16.dp), Arrangement.spacedBy(12.dp)) {
-        Schrift(when { !erlaubt -> "Zum Fotografieren braucht die App die Kamera."; rechnet -> "Setzt ${fotos.size} Fotos zusammen …"; nimmtAuf -> "Nimmt auf, ruhig halten …"; else -> fehler ?: hinweis ?: stand?.hinweis ?: "Kamera startet …" },
+        Schrift(when { !erlaubt -> tr("Zum Fotografieren braucht die App die Kamera."); rechnet -> tr("Setzt {0} Fotos zusammen …", fotos.size); nimmtAuf -> tr("Nimmt auf, ruhig halten …"); else -> fehler ?: hinweis ?: stand?.hinweis ?: tr("Kamera startet …") },
             Modifier.heightIn(min = 48.dp), fett = true, zeilen = 2)
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { if (erlaubt && !rechnet) Box(Modifier.aspectRatio(3f / 4f)) {
             AndroidView({ vorschau }, Modifier.fillMaxSize())
@@ -182,10 +182,10 @@ internal fun ComponentActivity.punkte(d: File): Punkte = bitmap(Uri.fromFile(d),
                 drawCircle(Color.Black, 23.dp.toPx(), center, style = Stroke(6.dp.toPx())); drawCircle(Color.White, 23.dp.toPx(), center, style = Stroke(3.dp.toPx()))
             } } }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Schild("Abbrechen", klick = abbrechen)
-            if (!erlaubt) Schild("Kamera erlauben", true) { fragen.launch(Manifest.permission.CAMERA) } else if (!rechnet) {
-                Schild(if (licht) "Licht aus" else "Licht an", licht) { licht = !licht; kamera?.cameraControl?.enableTorch(licht) }
-                if (fotos.size >= 2) Schild("Reicht so", true) { if (!nimmtAuf) zusammensetzen() } else if (nurFotos == null) Schild("Einzelfoto") { if (!nimmtAuf && kamera != null) aufnehmen("einzeln") { d -> fertig(d, null) } } }
+            Schild(tr("Abbrechen"), klick = abbrechen)
+            if (!erlaubt) Schild(tr("Kamera erlauben"), true) { fragen.launch(Manifest.permission.CAMERA) } else if (!rechnet) {
+                Schild(if (licht) tr("Licht aus") else tr("Licht an"), licht) { licht = !licht; kamera?.cameraControl?.enableTorch(licht) }
+                if (fotos.size >= 2) Schild(tr("Reicht so"), true) { if (!nimmtAuf) zusammensetzen() } else if (nurFotos == null) Schild(tr("Einzelfoto")) { if (!nimmtAuf && kamera != null) aufnehmen("einzeln") { d -> fertig(d, null) } } }
         }
     }
 }

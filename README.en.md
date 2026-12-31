@@ -4,7 +4,7 @@
 
 **Y**et **A**nother **Shelf**: an app for your own book collection, for **Android and Linux**.
 
-**Please note:** this is a German project. The user interface, the code and its comments are in German. The documentation is available in both languages.
+**Please note:** this is a German project. The app and the documentation are available in German and English. The code, its comments and the messages of the scripts are in German.
 
 ## What it is for
 
@@ -34,11 +34,12 @@ YAShelf is a private project, provided as is and without support. It was largely
 **PC**
 - Linux on x86-64, developed on Ubuntu 26.04
 - Java 21
-- for text recognition: Tesseract with the German language pack
+- for text recognition: Tesseract with the English language pack (German if the app is in German)
 - for syncing with the phone: `adb` from the Android SDK
 
 **Software**
 - Kotlin Multiplatform with Compose, one shared user interface for phone and PC
+- The app is in German if the device is set to German, otherwise in English. Translations are welcome, see [Contributing](CONTRIBUTING.en.md).
 - Everything runs on the CPU. No GPU is needed anywhere.
 
 **Windows and iOS** are not supported and not planned here. Kotlin and Compose make both conceivable, but each would be a project of its own. You are welcome to start from this code.

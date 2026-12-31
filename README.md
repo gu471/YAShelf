@@ -32,13 +32,14 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 **Rechner**
 - Linux auf x86-64, entwickelt unter Ubuntu 26.04
 - Java 21
-- für die Texterkennung: Tesseract mit deutschem Sprachpaket
+- für die Texterkennung: Tesseract mit deutschem Sprachpaket (bei englischer Oberfläche mit englischem)
 - für den Abgleich mit dem Handy: `adb` aus dem Android-SDK
 
 **Programm**
 - Kotlin Multiplatform mit Compose, eine gemeinsame Oberfläche für Handy und Rechner
 - Alles rechnet auf dem Prozessor. Eine Grafikkarte ist nirgends nötig.
-- Oberfläche, Quelltext und Kommentare sind deutsch
+- Die Oberfläche ist deutsch oder englisch, je nach Sprache des Geräts. Für alle anderen Sprachen erscheint sie auf Englisch. Übersetzungen sind willkommen, siehe [Mitmachen](CONTRIBUTING.md).
+- Quelltext, Kommentare und die Meldungen der Skripte sind deutsch
 
 **Windows und iOS** werden nicht unterstützt und sind hier auch nicht geplant. Mit Kotlin und Compose ist beides denkbar, wäre aber ein eigenes Projekt. Wer das bauen möchte, darf gern hier anfangen.
 

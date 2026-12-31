@@ -13,18 +13,18 @@ class Fotofuehrung {
 
     /** Für jedes Kamerabild aufrufen. [form] = Breite durch Höhe des Bilds. [schaerfe] in beliebiger Einheit, verglichen wird mit dem bisher Besten. */
     fun bild(e: List<Ecke>?, schaerfe: Double, form: Float): Stand {
-        val alt = vorher; vorher = e; if (erledigt.size == 4) return Stand("Fertig.", false, null)
-        if (e == null) { ruhig = 0; return Stand("Suche das Buch … Es muss ganz im Bild sein, am besten auf hellem, ruhigem Grund.", false, null) }
+        val alt = vorher; vorher = e; if (erledigt.size == 4) return Stand(tr("Fertig."), false, null)
+        if (e == null) { ruhig = 0; return Stand(tr("Suche das Buch … Es muss ganz im Bild sein, am besten auf hellem, ruhigem Grund."), false, null) }
         val ziel = (0..3).filter { it !in erledigt }.minBy { abstand(punkt(e, it), form) }
         val breit = max(e[1].x, e[2].x) - min(e[0].x, e[3].x); val hoch = max(e[2].y, e[3].y) - min(e[0].y, e[1].y)
-        if (max(breit, hoch) > .66f) { ruhig = 0; return Stand("Etwas weiter weg.", false, ziel) }
-        if (max(breit, hoch) < .36f) { ruhig = 0; return Stand("Etwas näher heran.", false, ziel) }
-        if (e.any { it.x !in FREI..1 - FREI || it.y !in FREI..1 - FREI }) { ruhig = 0; return Stand("Das Buch muss ganz im Bild sein, etwas weiter weg.", false, ziel) }
+        if (max(breit, hoch) > .66f) { ruhig = 0; return Stand(tr("Etwas weiter weg."), false, ziel) }
+        if (max(breit, hoch) < .36f) { ruhig = 0; return Stand(tr("Etwas näher heran."), false, ziel) }
+        if (e.any { it.x !in FREI..1 - FREI || it.y !in FREI..1 - FREI }) { ruhig = 0; return Stand(tr("Das Buch muss ganz im Bild sein, etwas weiter weg."), false, ziel) }
         schaerfste = max(schaerfste * .98, schaerfe)
-        if (abstand(punkt(e, ziel), form) > TREFFER) { ruhig = 0; return Stand("Kreis auf den Punkt führen (${erledigt.size} von 4 Fotos).", false, ziel) }
+        if (abstand(punkt(e, ziel), form) > TREFFER) { ruhig = 0; return Stand(tr("Kreis auf den Punkt führen ({0} von 4 Fotos).", erledigt.size), false, ziel) }
         val bewegt = alt?.zip(e)?.maxOf { (a, b) -> hypot(a.x - b.x, (a.y - b.y) / form) } ?: 1f
         ruhig = if (bewegt < .015f && schaerfe >= schaerfste * .6) ruhig + 1 else 0
-        return if (ruhig >= 2) { ruhig = 0; Stand("Aufnahme …", true, ziel) } else Stand("Ruhig halten …", false, ziel)
+        return if (ruhig >= 2) { ruhig = 0; Stand(tr("Aufnahme …"), true, ziel) } else Stand(tr("Ruhig halten …"), false, ziel)
     }
     private fun abstand(p: Ecke, form: Float) = hypot(p.x - .5f, (p.y - .5f) / form)
 

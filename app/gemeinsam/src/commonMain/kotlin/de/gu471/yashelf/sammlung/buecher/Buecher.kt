@@ -22,12 +22,16 @@ object Buecher : Sammlung("buecher", "Buch", "Bücher") {
     override val sortierungen = listOf(Sortierung.TITEL, NACH_AUTOR, Sortierung.REIHE, NACH_VERLAG, Sortierung.ERSCHIENEN, NACH_SEITEN, Sortierung.GENRE, Sortierung.nach(GELESEN), Sortierung.BEWERTUNG, Sortierung.HINZUGEFUEGT)
 
     override val texte = object : Texte(this) {
-        override val suche = "Titel, Autor, Reihe, Tag, ISBN …"; override val keinTreffer = "Kein Buch passt zu Suche und Filter."
-        override val person = "Autor"; override val ohnePerson = "Autor unbekannt"; override val neu = "Neues Buch"
-        override val neuHinweis = "ISBN eingeben, mit oder ohne Striche. Titel, Klappentext und Cover kommen aus dem Netz."; override val nummerBeispiel = "978 …"
-        override val netzHinweis = "Cover und Klappentexte kommen aus dem Netz. Die Rechte liegen bei den Verlagen: bitte nur für die eigene Sammlung nutzen, nicht veröffentlichen."
-        override val netzHinweisEnglisch = "Covers and blurbs come from the internet. The publishers hold the rights: please use them for your own collection only and do not publish them."
-        override val loeschenFrage = "Dieses Buch wirklich löschen?"; override val scanHinweis = "Barcode auf der Rückseite vor die Kamera halten, ein Buch nach dem anderen."
+        override val suche get() = tr("Titel, Autor, Reihe, Tag, ISBN …")
+        override val keinTreffer get() = tr("Kein Buch passt zu Suche und Filter.")
+        override val person get() = tr("Autor")
+        override val ohnePerson get() = tr("Autor unbekannt")
+        override val neu get() = tr("Neues Buch")
+        override val neuHinweis get() = tr("ISBN eingeben, mit oder ohne Striche. Titel, Klappentext und Cover kommen aus dem Netz.")
+        override val nummerBeispiel get() = "978 …"
+        override val netzHinweis get() = tr("Cover und Klappentexte kommen aus dem Netz. Die Rechte liegen bei den Verlagen: bitte nur für die eigene Sammlung nutzen, nicht veröffentlichen.")
+        override val loeschenFrage get() = tr("Dieses Buch wirklich löschen?")
+        override val scanHinweis get() = tr("Barcode auf der Rückseite vor die Kamera halten, ein Buch nach dem anderen.")
     }
 }
 

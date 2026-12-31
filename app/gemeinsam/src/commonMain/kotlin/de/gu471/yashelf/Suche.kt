@@ -23,14 +23,15 @@ fun titelSchluessel(b: Eintrag): String {
 fun nachnameZuerst(name: String): String = sortierForm(name.substringAfterLast(' ') + " " + name.substringBeforeLast(' ', ""))
 
 /** Eine Art zu sortieren; [wert] null = ohne Angabe, steht immer am Ende. */
-class Sortierung(val name: String, val anzeige: String, val wert: (Eintrag) -> Comparable<*>?) {
+class Sortierung(val name: String, private val beschriftung: () -> String, val wert: (Eintrag) -> Comparable<*>?) {
+    val anzeige get() = beschriftung()
     companion object {
         /** Sortierung nach einem Feld, passend zu seiner Art; Listen zählen nach ihrem ersten Eintrag. */
-        fun nach(f: Feld, anzeige: String = f.name) = Sortierung(f.schluessel.uppercase(), anzeige) { e -> when (f.art) {
+        fun nach(f: Feld, anzeige: String? = null) = Sortierung(f.schluessel.uppercase(), { anzeige?.let { tr(it) } ?: f.name }) { e -> when (f.art) {
             Art.ZAHL -> e[f].toIntOrNull(); Art.BEWERTUNG -> e[f].toDoubleOrNull(); Art.JA_NEIN -> e[f] == "ja"; Art.DATUM -> e[f].ifEmpty { null }
             Art.LISTE -> e.liste(f).firstOrNull()?.let(::sortierForm); else -> e[f].ifEmpty { null }?.let(::sortierForm) } }
-        fun nachPerson(anzeige: String, f: Feld) = Sortierung("PERSON", anzeige) { e -> e.liste(f).firstOrNull()?.let(::nachnameZuerst) }
-        val TITEL = Sortierung("TITEL", "Titel", ::titelSchluessel); val REIHE = Sortierung("REIHE", "Reihe und Band") { it.reihe.ifEmpty { null }?.let(::sortierSchluessel) }
+        fun nachPerson(anzeige: String, f: Feld) = Sortierung("PERSON", { tr(anzeige) }) { e -> e.liste(f).firstOrNull()?.let(::nachnameZuerst) }
+        val TITEL = Sortierung("TITEL", { tr("Titel") }, ::titelSchluessel); val REIHE = Sortierung("REIHE", { tr("Reihe und Band") }) { it.reihe.ifEmpty { null }?.let(::sortierSchluessel) }
         val ERSCHIENEN = nach(Feld.ERSCHIENEN); val GENRE = nach(Feld.GENRES, "Genre"); val BEWERTUNG = nach(Feld.BEWERTUNG); val HINZUGEFUEGT = nach(Feld.HINZUGEFUEGT)
     }
 }
@@ -47,7 +48,7 @@ object Liste {
         f.gruppe?.let { (feld, wert) -> if (if (feld.art == Art.LISTE) wert !in e.liste(feld) else wert != e[feld]) return false }
         if (f.suche.isBlank()) return true
         s.nummerLesen(f.suche)?.let { return s.nummer(e) == it }
-        val text = sortierForm(s.felder.filter { it.suchbar }.joinToString(" ") { e[it] })
+        val text = sortierForm(s.felder.filter { it.suchbar }.joinToString(" ") { e[it] } + " " + e.genres.joinToString(" ", transform = s::genreName))
         return sortierForm(f.suche).split(' ').all { it in text }
     }
 

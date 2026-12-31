@@ -21,7 +21,7 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
     var sammlung: Sammlung = SAMMLUNGEN.first()
     init {
         require(Regex("[a-z0-9]+").matches(geraet)) { "Gerätename „$geraet“: nur a–z und 0–9" }
-        for (o in listOf(lokal, pakete)) if (!o.isDirectory && !o.mkdirs()) throw IOException("Ordner $o nicht anlegbar")
+        for (o in listOf(lokal, pakete)) if (!o.isDirectory && !o.mkdirs()) throw IOException(tr("Ordner {0} nicht anlegbar", o))
     }
     private val tagebuch = File(lokal, "tagebuch-$geraet.jsonl")
     private var alle: List<Aenderung> = emptyList()
@@ -35,11 +35,11 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
         val p = mutableListOf<String>(); val a = mutableListOf<Aenderung>(); gesperrt = false
         for (d in pakete.listFiles { f -> f.name.endsWith(".jsonl") && !f.name.startsWith(".") }.orEmpty().sortedBy { it.name }) {
             val m = PAKET.matchEntire(d.name)
-            if (m == null) { p += "${d.name}: Name passt nicht (Konfliktkopie?)"; continue }
+            if (m == null) { p += tr("{0}: Name passt nicht (Konfliktkopie?)", d.name); continue }
             if (m.groupValues[1] == geraet) naechste = maxOf(naechste, m.groupValues[3].toLong() + 1)
             try { a += zeilen(d.readLines(), d.name) }
             catch (e: NeuereFassung) { gesperrt = true; p += "${d.name}: ${e.message}" }
-            catch (e: Exception) { p += "${d.name}: nicht lesbar (${e.message?.lineSequence()?.first()})" }
+            catch (e: Exception) { p += tr("{0}: nicht lesbar ({1})", d.name, e.message?.lineSequence()?.first()) }
         }
         a += tagebuchLesen()
         alle = a.distinctBy { it.geraet to it.nummer }   // Absturz zwischen Paket und Leeren des Tagebuchs
@@ -55,7 +55,7 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
 
     /** Werte setzen: (Kennung, Feld, Wert). Steht sicher auf der Platte, wenn die Funktion zurückkehrt; wirft sonst. */
     @Synchronized fun setzen(eingaben: List<Triple<String, String, String>>): Bestand {
-        check(!gesperrt) { "Daten einer neueren Fassung – erst die App aktualisieren" }
+        check(!gesperrt) { tr("Daten einer neueren Fassung – erst die App aktualisieren") }
         val neu = eingaben.mapIndexed { i, (id, feld, wert) -> Aenderung(id, feld, wert, uhr(), geraet, naechste + i) }
         if (neu.isEmpty()) return Bestand.aus(alle, sammlung)
         val anfang = !tagebuch.exists()
@@ -86,9 +86,9 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
         if (!ziel.exists()) {
             val tmp = File(pakete, ".${ziel.name}.tmp")
             tmp.outputStream().use { it.write((listOf(KOPF) + liste.map(::zeile)).joinToString("\n", postfix = "\n").encodeToByteArray()); it.fd.sync() }
-            if (!tmp.renameTo(ziel)) { tmp.delete(); throw IOException("Umbenennen nach $ziel fehlgeschlagen") }
+            if (!tmp.renameTo(ziel)) { tmp.delete(); throw IOException(tr("Umbenennen nach {0} fehlgeschlagen", ziel)) }
         }
-        if (!tagebuch.delete()) throw IOException("$tagebuch nicht löschbar")
+        if (!tagebuch.delete()) throw IOException(tr("{0} nicht löschbar", tagebuch))
         return ziel.name
     }
 
@@ -117,8 +117,8 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
         }.toString()
 
         private fun zeilen(z: List<String>, name: String): List<Aenderung> {
-            val f = z.firstOrNull()?.let { Json.parseToJsonElement(it).jsonObject["format"]?.jsonPrimitive?.long } ?: throw IOException("Kopfzeile fehlt in $name")
-            if (f > FORMAT) throw NeuereFassung("Format $f, diese App kennt $FORMAT")
+            val f = z.firstOrNull()?.let { Json.parseToJsonElement(it).jsonObject["format"]?.jsonPrimitive?.long } ?: throw IOException(tr("Kopfzeile fehlt in {0}", name))
+            if (f > FORMAT) throw NeuereFassung(tr("Format {0}, diese App kennt {1}", f, FORMAT))
             return z.drop(1).filter { it.isNotBlank() }.map { Json.parseToJsonElement(it).jsonObject }.map { o: JsonObject ->
                 fun t(k: String) = o.getValue(k).jsonPrimitive
                 Aenderung(t("id").content, t("feld").content, t("wert").content, t("zeit").long, t("geraet").content, t("nummer").long)

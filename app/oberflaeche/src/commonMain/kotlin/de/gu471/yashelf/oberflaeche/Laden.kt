@@ -25,13 +25,13 @@ internal class Ladenlauf(art: Sammlung) {
 /** Scannen, ohne etwas anzulegen: Habe ich das schon? Auch eine andere Ausgabe (andere Nummer) wird erkannt, dafür braucht es Netz. */
 @Composable internal fun LadenSeite(lauf: Ladenlauf, ablauf: CoroutineScope, quelle: Quelle, zurueck: () -> Unit, oeffnen: (String) -> Unit) {
     val art = quelle.sammlung; val geraet = LocalGeraet.current; val f = LocalFarben.current
-    Kopf("Habe ich das schon?", zurueck)
+    Kopf(tr("Habe ich das schon?"), zurueck)
     geraet.scanner?.invoke(Modifier.fillMaxWidth().height(260.dp)) { code ->
         lauf.stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { false }?.let { (nr, _) ->
             val da = quelle.bestand.eintraege.any { quelle.sammlung.nummer(it) == nr }; geraet.rueckmeldung(!da); lauf.nummern.remove(nr); lauf.nummern.add(0, nr)
             if (!da && lauf.gefunden[nr]?.eintrag == null) { lauf.gefunden.remove(nr); ablauf.launch { lauf.gefunden[nr] = Nachgeschlagen(quelle.nachschlagen(nr)) } }
         } }
-    Schrift("Hier wird nur geprüft, nichts gespeichert.", Modifier.padding(vertical = 12.dp), 14, farbe = f.leise)
+    Schrift(tr("Hier wird nur geprüft, nichts gespeichert."), Modifier.padding(vertical = 12.dp), 14, farbe = f.leise)
     val stand = rememberLazyListState(); LaunchedEffect(lauf.nummern.firstOrNull()) { if (lauf.nummern.isNotEmpty()) stand.scrollToItem(0) }
     LazyColumn(Modifier.testTag("ladenliste"), stand) { items(lauf.nummern, { it }) { nr ->
         val eigenes = quelle.bestand.eintraege.firstOrNull { quelle.sammlung.nummer(it) == nr }; val netz = lauf.gefunden[nr]
@@ -39,11 +39,11 @@ internal class Ladenlauf(art: Sammlung) {
         Row(Modifier.fillMaxWidth().testTag("laden-$nr").clickable(enabled = b != null) { b?.let { oeffnen(it.id) } }.padding(vertical = 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Cover(b?.cover.orEmpty(), b?.titel ?: netz?.eintrag?.titel ?: "?", 48.dp)
             Column(Modifier.weight(1f)) {
-                Schrift(when { eigenes != null -> "Hast du schon"; ausgabe != null -> "Hast du schon, andere Ausgabe"; netz == null -> "Diese Ausgabe hast du nicht, sucht nach anderen …"
-                    netz.eintrag == null -> "Diese ${art.nummer.name} hast du nicht"; else -> "Hast du noch nicht" }, Modifier.testTag("urteil-$nr"), 18, true, if (b != null) f.akzent else f.text)
+                Schrift(when { eigenes != null -> tr("Hast du schon"); ausgabe != null -> tr("Hast du schon, andere Ausgabe"); netz == null -> tr("Diese Ausgabe hast du nicht, sucht nach anderen …")
+                    netz.eintrag == null -> tr("Diese {0} hast du nicht", art.nummer.name); else -> tr("Hast du noch nicht") }, Modifier.testTag("urteil-$nr"), 18, true, if (b != null) f.akzent else f.text)
                 Schrift(b?.titel ?: netz?.eintrag?.titel ?: "${art.nummer.name} $nr", zeilen = 2)
                 val zusatz = when { b != null -> listOf(art.personen(b).joinToString(", "), art.zustand?.let { if (art.erledigt(b)) it.ja else it.nein }.orEmpty().lowercase()).filter { it.isNotEmpty() }.joinToString(" · ")
-                    netz != null && netz.eintrag == null -> "Titel nicht gefunden oder kein Netz; andere Ausgaben sind nicht geprüft."; else -> netz?.eintrag?.let(art::personen)?.joinToString(", ").orEmpty() }
+                    netz != null && netz.eintrag == null -> tr("Titel nicht gefunden oder kein Netz; andere Ausgaben sind nicht geprüft."); else -> netz?.eintrag?.let(art::personen)?.joinToString(", ").orEmpty() }
                 if (zusatz.isNotEmpty()) Schrift(zusatz, gross = 14, farbe = f.leise, zeilen = 2)
             }
         }

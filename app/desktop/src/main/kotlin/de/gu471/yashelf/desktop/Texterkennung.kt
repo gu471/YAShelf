@@ -19,8 +19,8 @@ fun lesen(bild: ByteArray, art: Pair<Int, Double>?): Gelesen {
         val b = if (art != null) ImageIO.read(bild.inputStream()) else null
         if (b == null) datei.writeBytes(bild) else Beleuchtung.ausgleichen(Punkte(b.getRGB(0, 0, b.width, b.height, null, 0, b.width), b.width, b.height), maxOf(12, b.width / art!!.first), art.second).let { p ->
             ImageIO.write(BufferedImage(p.breite, p.hoehe, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, p.breite, p.hoehe, p.argb, 0, p.breite) }, "png", datei) }
-        val p = try { ProcessBuilder("tesseract", datei.path, "-", "-l", "deu", "--psm", "4", "tsv").apply { environment()["OMP_THREAD_LIMIT"] = "1" }.start() }
-            catch (e: java.io.IOException) { error("Tesseract fehlt (Pakete tesseract-ocr und tesseract-ocr-deu)") }
+        val p = try { ProcessBuilder("tesseract", datei.path, "-", "-l", if (Sprache.deutsch) "deu" else "eng", "--psm", "4", "tsv").apply { environment()["OMP_THREAD_LIMIT"] = "1" }.start() }
+            catch (e: java.io.IOException) { error(tr("Tesseract fehlt (Pakete tesseract-ocr und tesseract-ocr-deu)")) }
         val fehler = StringBuilder(); val f = Thread { fehler.append(p.errorStream.bufferedReader().readText()) }.apply { start() }
         val wache = Thread { if (!p.waitFor(60, TimeUnit.SECONDS)) p.destroyForcibly() }.apply { isDaemon = true; start() }
         val aus = p.inputStream.bufferedReader().readText(); p.waitFor(); f.join(1000); wache.join(1000)

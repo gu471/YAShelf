@@ -6,12 +6,13 @@ import de.gu471.yashelf.sammlung.buecher.Buecher
 val SAMMLUNGEN: List<Sammlung> = listOf(Buecher)
 
 /** Erledigt oder nicht: gelesen, gesehen, gehört … */
-class Zustand(val feld: Feld, val ja: String, val nein: String)
+class Zustand(val feld: Feld, private val erledigt: String, private val offen: String) { val ja get() = tr(erledigt); val nein get() = tr(offen) }
 
 /** Beschreibt, was gesammelt wird. Der Kern (Scannen, Liste, Suche, Bearbeiten, Speicher, Abgleich) richtet sich danach und kennt selbst keine Bücher. */
 abstract class Sammlung(
     /** Steht in den Dateien und darf sich nie ändern; nur a–z. */
-    val schluessel: String, val einzahl: String, val mehrzahl: String) {
+    val schluessel: String, private val eines: String, private val viele: String) {
+    val einzahl get() = tr(eines); val mehrzahl get() = tr(viele)
     /** In der Reihenfolge der Bearbeiten-Seite. Reihen, Genres und Textfoto gibt es, wenn das Feld dabei ist. */
     abstract val felder: List<Feld>
     /** Feld mit der Nummer aus dem Barcode, z. B. ISBN. */
@@ -30,6 +31,8 @@ abstract class Sammlung(
     open val ausDemNetz = false
     open val texte: Texte get() = Texte(this)
 
+    /** Vorgegebene Genres stehen in den Dateien deutsch und werden nur bei der Anzeige übersetzt; eigene bleiben, wie sie sind. */
+    fun genreName(g: String) = if (g in genres) tr(g) else g
     fun feld(schluessel: String) = felder.firstOrNull { it.schluessel == schluessel }
     fun nummer(e: Eintrag) = e[nummer]
     fun personen(e: Eintrag) = personen?.let(e::liste).orEmpty()
@@ -44,21 +47,18 @@ abstract class Sammlung(
     val genreListe get() = if (this === SAMMLUNGEN.first()) GENRE_LISTE else "$GENRE_LISTE-$schluessel"
 }
 
-/** Beschriftungen, die von der Sammlung abhängen. Die Vorgaben kommen ohne Artikel aus; eine Sammlung überschreibt, was schöner geht. */
-open class Texte(s: Sammlung) {
-    open val suche = "Titel, Tag, ${s.nummer.name} …"
-    open val leer = "Noch keine ${s.mehrzahl}."
-    open val keinTreffer = "Nichts passt zu Suche und Filter."
-    open val person = s.personen?.name.orEmpty()
-    open val ohnePerson = ""
-    open val neu = "${s.einzahl} anlegen"
-    open val neuHinweis = "${s.nummer.name} eingeben."
-    open val nummerBeispiel = ""
-    open val loeschenFrage = "${s.einzahl} wirklich löschen?"
+/** Beschriftungen, die von der Sammlung abhängen, auf Deutsch in `tr(…)`; Übersetzungen stehen in `sprachen/`. Die Vorgaben kommen ohne Artikel aus; eine Sammlung überschreibt, was schöner geht. */
+open class Texte(private val s: Sammlung) {
+    open val suche get() = tr("Titel, Tag, {0} …", s.nummer.name)
+    open val leer get() = tr("Noch keine {0}.", s.mehrzahl)
+    open val keinTreffer get() = tr("Nichts passt zu Suche und Filter.")
+    open val person get() = s.personen?.name.orEmpty()
+    open val ohnePerson get() = ""
+    open val neu get() = tr("{0} anlegen", s.einzahl)
+    open val neuHinweis get() = tr("{0} eingeben.", s.nummer.name)
+    open val nummerBeispiel get() = ""
+    open val loeschenFrage get() = tr("{0} wirklich löschen?", s.einzahl)
     /** Einmaliger Hinweis zu Inhalten aus dem Netz; gezeigt, bis man ihn wegklickt. */
-    open val netzHinweis = "Bilder und Beschreibungen kommen aus dem Netz. Die Rechte daran haben andere: bitte nur für die eigene Sammlung nutzen, nicht veröffentlichen."
-    /** Für Geräte, die nicht auf Deutsch stehen: Dieser Hinweis soll für alle verständlich sein, auch solange die Oberfläche nur deutsch ist. */
-    open val netzHinweisEnglisch = "Images and descriptions come from the internet. Others hold the rights: please use them for your own collection only and do not publish them."
-    fun netzHinweis(sprache: String) = if (sprache == "de") netzHinweis to "Verstanden" else netzHinweisEnglisch to "Got it"
-    open val scanHinweis = "Barcode vor die Kamera halten, eins nach dem anderen."
+    open val netzHinweis get() = tr("Bilder und Beschreibungen kommen aus dem Netz. Die Rechte daran haben andere: bitte nur für die eigene Sammlung nutzen, nicht veröffentlichen.")
+    open val scanHinweis get() = tr("Barcode vor die Kamera halten, eins nach dem anderen.")
 }

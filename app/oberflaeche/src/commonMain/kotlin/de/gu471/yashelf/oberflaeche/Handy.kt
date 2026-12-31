@@ -58,14 +58,14 @@ internal class Scanlauf(art: Sammlung) {
 /** Kamera bleibt offen, kein Tippen je Buch. */
 @Composable internal fun StapelSeite(lauf: Scanlauf, ablauf: kotlinx.coroutines.CoroutineScope, quelle: Quelle, zurueck: () -> Unit, oeffnen: (String) -> Unit) {
     val geraet = LocalGeraet.current; val f = LocalFarben.current; val stapel = lauf.stapel; val zeilen = lauf.zeilen; val fehler = lauf.fehler
-    Kopf("${quelle.sammlung.mehrzahl} scannen", zurueck)
+    Kopf(tr("{0} scannen", quelle.sammlung.mehrzahl), zurueck)
     geraet.scanner?.invoke(Modifier.fillMaxWidth().height(260.dp)) { code ->
         stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { i -> quelle.bestand.eintraege.any { quelle.sammlung.nummer(it) == i } }?.let { (nr, art) ->
             val neu = art == Stapel.Art.NEU; geraet.rueckmeldung(neu); zeilen.add(0, Scanzeile(zeilen.size, nr, !neu))
             if (neu) ablauf.launch { val e = quelle.anlegen(nr); if (e.id == null || quelle.bestand.eintraege.none { quelle.sammlung.nummer(it) == nr && it.titel.isNotEmpty() }) fehler[nr] = e.meldung }
         } }
     val neue = zeilen.count { !it.schonDa }
-    Schrift(if (zeilen.isEmpty()) quelle.sammlung.texte.scanHinweis else "$neue neu, ${zeilen.size - neue} schon vorhanden",
+    Schrift(if (zeilen.isEmpty()) quelle.sammlung.texte.scanHinweis else tr("{0} neu, {1} schon vorhanden", neue, zeilen.size - neue),
         Modifier.padding(vertical = 12.dp).testTag("scanstand"), farbe = f.leise)
     // Neuestes steht oben; ohne das hielte die Liste an der bisherigen Stelle fest
     val stand = rememberLazyListState(); LaunchedEffect(zeilen.size) { if (zeilen.isNotEmpty()) stand.scrollToItem(0) }
@@ -75,7 +75,7 @@ internal class Scanlauf(art: Sammlung) {
             Cover(b?.cover.orEmpty(), b?.titel.orEmpty(), 34.dp)
             Column(Modifier.weight(1f)) {
                 Schrift(b?.titel?.ifEmpty { null } ?: z.nr, fett = true, zeilen = 2)
-                Schrift(if (z.schonDa) "Schon vorhanden" else fehler[z.nr] ?: if (b?.titel.isNullOrEmpty()) "Wird gesucht …" else "Neu", gross = 13, farbe = if (z.schonDa) f.akzent else f.leise)
+                Schrift(if (z.schonDa) tr("Schon vorhanden") else fehler[z.nr] ?: if (b?.titel.isNullOrEmpty()) tr("Wird gesucht …") else tr("Neu"), gross = 13, farbe = if (z.schonDa) f.akzent else f.leise)
             }
         }
         Linie()
@@ -87,16 +87,16 @@ internal class Scanlauf(art: Sammlung) {
     val geraet = LocalGeraet.current; val f = LocalFarben.current; val ablauf = rememberCoroutineScope()
     val b = remember(bild) { runCatching { bild.decodeToImageBitmap() }.getOrNull() }
     var ecken by remember(bild) { mutableStateOf(vorschlag ?: .06f.let { r -> listOf(Ecke(r, r), Ecke(1 - r, r), Ecke(1 - r, 1 - r), Ecke(r, 1 - r)) }) }
-    var stand by remember(bild) { mutableStateOf(if (b == null || text) "" else if (vorschlag != null) "Automatisch zugeschnitten, bitte prüfen." else "Sucht die Ecken …") }; var zieht by remember { mutableStateOf<Int?>(null) }; var angefasst by remember(bild) { mutableStateOf(false) }
+    var stand by remember(bild) { mutableStateOf(if (b == null || text) "" else if (vorschlag != null) tr("Automatisch zugeschnitten, bitte prüfen.") else tr("Sucht die Ecken …")) }; var zieht by remember { mutableStateOf<Int?>(null) }; var angefasst by remember(bild) { mutableStateOf(false) }
     // Vorschlag; wer schon zieht, behält seine Ecken. Beim Klappentext nicht: gesucht ist der Textblock, nicht der Buchrand
     if (!text && vorschlag == null) LaunchedEffect(b) { if (b != null) { val e = withContext(Dispatchers.Default) { val p = IntArray(b.width * b.height); b.readPixels(p); Eckensuche.finden(Punkte(p, b.width, b.height)) }
-        if (!angefasst && e != null) ecken = e; stand = if (e == null) "Ecken nicht sicher erkannt." else "Ecken vorgeschlagen, bitte prüfen." } }
+        if (!angefasst && e != null) ecken = e; stand = if (e == null) tr("Ecken nicht sicher erkannt.") else tr("Ecken vorgeschlagen, bitte prüfen.") } }
     var rechnet by remember { mutableStateOf(false) }; var fehler by remember { mutableStateOf<String?>(null) }
-    Kopf(if (text) "Klappentext zuschneiden" else "Cover zuschneiden", abbrechen) { if (b != null) Schild(if (rechnet) "Rechnet …" else "Übernehmen", true, "uebernehmen") { if (!rechnet) { rechnet = true
+    Kopf(if (text) tr("Klappentext zuschneiden") else tr("Cover zuschneiden"), abbrechen) { if (b != null) Schild(if (rechnet) tr("Rechnet …") else tr("Übernehmen"), true, "uebernehmen") { if (!rechnet) { rechnet = true
         ablauf.launch { try { fertig(withContext(Dispatchers.Default) { val p = IntArray(b.width * b.height); b.readPixels(p); geraet.alsJpeg!!(Entzerren.geradeziehen(Punkte(p, b.width, b.height), ecken, if (text) 2400 else 1200)) }) }
-            catch (e: IllegalArgumentException) { fehler = "Das geht so nicht: ${e.message}" } finally { rechnet = false } } } } }
-    if (b == null) { Schrift("Dieses Bild lässt sich nicht lesen.", fett = true, farbe = f.akzent); return }
-    Schrift(fehler ?: if (text && vorschlag != null) "Die ganze Rückseite ist ausgewählt, das genügt meist. Die vier Punkte lassen sich ziehen." else if (text) "Die vier Punkte um den Textblock ziehen, ohne Bilder und Barcode." else "$stand Die vier Punkte lassen sich ziehen.".trim(), Modifier.padding(bottom = 12.dp), farbe = f.leise)
+            catch (e: IllegalArgumentException) { fehler = tr("Das geht so nicht: {0}", e.message) } finally { rechnet = false } } } } }
+    if (b == null) { Schrift(tr("Dieses Bild lässt sich nicht lesen."), fett = true, farbe = f.akzent); return }
+    Schrift(fehler ?: if (text && vorschlag != null) tr("Die ganze Rückseite ist ausgewählt, das genügt meist. Die vier Punkte lassen sich ziehen.") else if (text) tr("Die vier Punkte um den Textblock ziehen, ohne Bilder und Barcode.") else "$stand ${tr("Die vier Punkte lassen sich ziehen.")}".trim(), Modifier.padding(bottom = 12.dp), farbe = f.leise)
     BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = 24.dp), Alignment.Center) {
         val faktor = minOf(maxWidth.value / b.width, maxHeight.value / b.height); val w = (b.width * faktor).dp; val h = (b.height * faktor).dp
         val d = LocalDensity.current; val pw = with(d) { w.toPx() }; val ph = with(d) { h.toPx() }; val griff = 44.dp; val halb = with(d) { griff.toPx() / 2 }

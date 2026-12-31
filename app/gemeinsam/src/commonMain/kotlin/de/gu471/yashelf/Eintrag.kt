@@ -1,13 +1,15 @@
 package de.gu471.yashelf
 
 /** Was in einem Feld steht. Daraus ergeben sich Eingabe, Prüfung, Anzeige und Sortierung. */
-enum class Art(val zusatz: String = "") { TEXT, MEHRZEILIG, LISTE(" (je Zeile einer)"), ZAHL, DATUM(" (JJJJ oder JJJJ-MM-TT)"), JA_NEIN, BEWERTUNG(" (0 bis 5)") }
+enum class Art(private val erklaerung: String = "") { TEXT, MEHRZEILIG, LISTE(" (je Zeile einer)"), ZAHL, DATUM(" (JJJJ oder JJJJ-MM-TT)"), JA_NEIN, BEWERTUNG(" (0 bis 5)");
+    val zusatz get() = tr(erklaerung) }
 
 /**
  * Ein Feld einer [Sammlung]. [schluessel] steht in den Dateien und darf sich nie ändern; zwei Felder mit demselben Schlüssel sind gleich.
  * [eingabe]: auf der Bearbeiten-Seite, [info]: in der kleinen Tabelle der Detailseite, [suchbar]: von der Suche erfasst.
  */
-class Feld(val schluessel: String, val name: String, val art: Art = Art.TEXT, val eingabe: Boolean = true, val info: Boolean = false, val suchbar: Boolean = art !in setOf(Art.ZAHL, Art.JA_NEIN, Art.BEWERTUNG)) {
+class Feld(val schluessel: String, private val bezeichnung: String, val art: Art = Art.TEXT, val eingabe: Boolean = true, val info: Boolean = false, val suchbar: Boolean = art !in setOf(Art.ZAHL, Art.JA_NEIN, Art.BEWERTUNG)) {
+    val name get() = tr(bezeichnung)
     override fun equals(other: Any?) = other is Feld && other.schluessel == schluessel
     override fun hashCode() = schluessel.hashCode()
     override fun toString() = schluessel
@@ -22,14 +24,14 @@ class Feld(val schluessel: String, val name: String, val art: Art = Art.TEXT, va
     }
     /** Eingabe prüfen: Fehlertext oder null. */
     fun pruefen(w: String): String? = when {
-        w.isEmpty() -> if (this == TITEL) "Der Titel darf nicht leer sein." else null
-        art == Art.ZAHL && (w.toIntOrNull() ?: 0) < 1 -> "$name: bitte eine Zahl."
-        art == Art.BEWERTUNG && (w.replace(',', '.').toDoubleOrNull() ?: -1.0) !in 0.0..5.0 -> "$name: bitte 0 bis 5."
-        art == Art.DATUM && !Regex("""\d{4}(-\d\d-\d\d)?""").matches(w) -> "$name: bitte 2024 oder 2024-05-31."
+        w.isEmpty() -> if (this == TITEL) tr("Der Titel darf nicht leer sein.") else null
+        art == Art.ZAHL && (w.toIntOrNull() ?: 0) < 1 -> tr("{0}: bitte eine Zahl.", name)
+        art == Art.BEWERTUNG && (w.replace(',', '.').toDoubleOrNull() ?: -1.0) !in 0.0..5.0 -> tr("{0}: bitte 0 bis 5.", name)
+        art == Art.DATUM && !Regex("""\d{4}(-\d\d-\d\d)?""").matches(w) -> tr("{0}: bitte 2024 oder 2024-05-31.", name)
         else -> null
     }
     fun anzeige(w: String): String = if (w.isEmpty()) "" else when (art) {
-        Art.DATUM -> datum(w); Art.LISTE -> w.alsListe().joinToString(", "); Art.BEWERTUNG -> "$w von 5".replace('.', ','); else -> w }
+        Art.DATUM -> datum(w); Art.LISTE -> w.alsListe().joinToString(", "); Art.BEWERTUNG -> tr("{0} von 5", if (Sprache.deutsch) w.replace('.', ',') else w); else -> w }
 
     /** Felder, die der Kern selbst kennt. Eine Sammlung nimmt davon, was sie braucht; [mitName] ändert nur die Beschriftung. */
     companion object {
@@ -68,7 +70,7 @@ class Eintrag(val id: String, werte: Map<Feld, String>) {
     /** Text, weil es auch „1.5“ oder „Sammelband“ gibt; sortiert wird über [bandZahl]. */
     val band get() = this[Feld.BAND]
     val bandZahl: Double? get() = band.replace(',', '.').toDoubleOrNull()
-    val reiheMitBand: String get() = if (reihe.isEmpty() || band.isEmpty()) reihe else "$reihe · Band $band"
+    val reiheMitBand: String get() = if (reihe.isEmpty() || band.isEmpty()) reihe else "$reihe · " + tr("Band {0}", band)
     val beschreibung get() = this[Feld.BESCHREIBUNG]; val anmerkung get() = this[Feld.ANMERKUNG]
     val genres get() = liste(Feld.GENRES); val tags get() = liste(Feld.TAGS); val schlagworte get() = liste(Feld.SCHLAGWORTE)
     val bewertung: Double? get() = this[Feld.BEWERTUNG].toDoubleOrNull(); val hinzugefuegt get() = this[Feld.HINZUGEFUEGT]
@@ -77,5 +79,5 @@ class Eintrag(val id: String, werte: Map<Feld, String>) {
 
 fun List<String>.alsText() = joinToString("\n")
 fun String.alsListe() = split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-/** „2025-12-12“ → „12.12.2025“; anderes bleibt. */
-fun datum(iso: String): String = iso.split('-').let { if (it.size == 3) "${it[2]}.${it[1]}.${it[0]}" else iso }
+/** „2025-12-12“ → „12.12.2025“; anderes bleibt, ebenso in anderen Sprachen. */
+fun datum(iso: String): String = if (!Sprache.deutsch) iso else iso.split('-').let { if (it.size == 3) "${it[2]}.${it[1]}.${it[0]}" else iso }

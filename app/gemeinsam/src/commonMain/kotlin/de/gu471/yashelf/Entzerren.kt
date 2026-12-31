@@ -16,7 +16,7 @@ object Entzerren {
         // Abbildung Einheitsquadrat → Viereck (projektiv)
         val (x0, y0) = p[0]; val (x1, y1) = p[1]; val (x2, y2) = p[2]; val (x3, y3) = p[3]
         val dx1 = x1 - x2; val dx2 = x3 - x2; val dy1 = y1 - y2; val dy2 = y3 - y2; val sx = x0 - x1 + x2 - x3; val sy = y0 - y1 + y2 - y3
-        val n = dx1 * dy2 - dx2 * dy1; require(abs(n) > 1e-6) { "Ecken liegen auf einer Linie" }
+        val n = dx1 * dy2 - dx2 * dy1; require(abs(n) > 1e-6) { tr("Ecken liegen auf einer Linie") }
         val g = (sx * dy2 - dx2 * sy) / n; val k = (dx1 * sy - sx * dy1) / n
         val a = x1 - x0 + g * x1; val c = x3 - x0 + k * x3; val d = y1 - y0 + g * y1; val e = y3 - y0 + k * y3
         val proben = max(1, ceil(1 / f).toInt()).coerceAtMost(4)   // beim Verkleinern mitteln, sonst flimmert Schrift

@@ -63,14 +63,15 @@ private fun jpeg(p: Punkte): ByteArray {
 
 /** Abgleich nur im Betrieb: Auf dem Handy liegen echte Daten, die nie mit den Testdaten zusammenkommen dürfen. */
 private fun rechner(q: SpeicherQuelle, fenster: java.awt.Frame?) = Geraet(alsJpeg = ::jpeg, texterkennung = { d -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { texterkennung(d) } },
-    bildwege = listOf("Datei wählen" to { fertig ->
-        val d = java.awt.FileDialog(fenster, "Bild wählen", java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> Regex(".*\\.(jpe?g|png|webp)", RegexOption.IGNORE_CASE).matches(n) }; isVisible = true }
+    bildwege = listOf(tr("Datei wählen") to { fertig ->
+        val d = java.awt.FileDialog(fenster, tr("Bild wählen"), java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> Regex(".*\\.(jpe?g|png|webp)", RegexOption.IGNORE_CASE).matches(n) }; isVisible = true }
         d.files.firstOrNull()?.let { fertig(Bild(it.readBytes())) } }),
-    abgleich = if (!BETRIEB) null else "Handy abgleichen" to { try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { q.speicher.veroeffentlichen()
+    abgleich = if (!BETRIEB) null else tr("Handy abgleichen") to { try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { q.speicher.veroeffentlichen()
         HandyAbgleich(Adb()).abgleichen(linkedMapOf("cover" to File(DATEN, "cover"), "pakete" to File(DATEN, "pakete"))) } }
-        catch (e: Exception) { e.printStackTrace(); "Abgleich nicht fertig: ${e.message}" } })
+        catch (e: Exception) { e.printStackTrace(); tr("Abgleich nicht fertig: {0}", e.message) } })
 
 fun main(args: Array<String>) {
+    Sprache.waehlen(umgebung("YASHELF_SPRACHE") ?: java.util.Locale.getDefault().language)
     when (args.firstOrNull()) {
         "--uebernehmen" -> {   // Bookshelf-Export einlesen; vorhandene Bücher bleiben unberührt
             val buecher = csv(args[1], args[2]); val s = speicher(); s.laden()

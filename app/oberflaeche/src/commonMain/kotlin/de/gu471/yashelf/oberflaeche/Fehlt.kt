@@ -17,14 +17,14 @@ import de.gu471.yashelf.*
 @Composable internal fun FehltSeite(bestand: Bestand, laeuft: Boolean, zurueck: () -> Unit, oeffnen: (String) -> Unit, laden: (List<String>) -> Unit) {
     val art = bestand.sammlung; val f = LocalFarben.current; var nur by rememberSaveable { mutableStateOf<String?>(null) }
     val alle = remember(bestand) { Liste.sortiert(bestand.eintraege.filter { art.fehlt(it).isNotEmpty() }, Sortierung.TITEL).map { it to art.fehlt(it) } }
-    Kopf("Was fehlt", zurueck)
-    if (alle.isEmpty()) { Schrift("Es fehlt nichts.", Modifier.testTag("fehlt-nichts"), farbe = f.leise); return }
+    Kopf(tr("Was fehlt"), zurueck)
+    if (alle.isEmpty()) { Schrift(tr("Es fehlt nichts."), Modifier.testTag("fehlt-nichts"), farbe = f.leise); return }
     val offen = alle.map { it.first }.filter { art.ergaenzbar(it) && it.gesucht.isEmpty() }; val schon = alle.map { it.first }.filter { art.ergaenzbar(it) && it.gesucht.isNotEmpty() }
     FlowRow(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
         for (feld in alle.flatMap { it.second }.distinct().sortedBy { art.felder.indexOf(it) }) Schild("${feld.name}: ${alle.count { feld in it.second }}", nur == feld.schluessel, "nur-${feld.schluessel}") { nur = if (nur == feld.schluessel) null else feld.schluessel }
-        if (laeuft) Schild("Sucht …", kennung = "suche-laeuft") {} else {
-            if (offen.isNotEmpty()) Schild("${offen.size} im Netz suchen", true, "offene-suchen") { laden(offen.map { it.id }) }
-            if (schon.isNotEmpty()) Schild("${schon.size} erneut suchen", kennung = "erneut-suchen") { laden(schon.map { it.id }) } }
+        if (laeuft) Schild(tr("Sucht …"), kennung = "suche-laeuft") {} else {
+            if (offen.isNotEmpty()) Schild(tr("{0} im Netz suchen", offen.size), true, "offene-suchen") { laden(offen.map { it.id }) }
+            if (schon.isNotEmpty()) Schild(tr("{0} erneut suchen", schon.size), kennung = "erneut-suchen") { laden(schon.map { it.id }) } }
     }
     Linie()
     LazyColumn(Modifier.fillMaxSize().testTag("fehltliste")) { items(alle.filter { (_, l) -> nur == null || l.any { it.schluessel == nur } }, { it.first.id }) { (e, luecken) ->
@@ -33,8 +33,8 @@ import de.gu471.yashelf.*
                 Cover(e.cover, e.titel, 44.dp)
                 Column(Modifier.weight(1f)) {
                     Schrift(art.name(e), fett = true, zeilen = 2)
-                    Schrift("Fehlt: " + luecken.joinToString(", ") { if (it == Feld.BESCHREIBUNG && e.textfoto.isNotEmpty()) "${it.name} (Foto wartet)" else it.name }, Modifier.testTag("luecken-${e.id}"), 14, farbe = f.akzent, zeilen = 2)
-                    if (art.ausDemNetz) Schrift(when { art.nummer(e).isEmpty() -> "Ohne ${art.nummer.name}, bitte von Hand ergänzen"; e.gesucht.isEmpty() -> "Noch nicht gesucht"; else -> "Am ${datum(e.gesucht)} gesucht, im Netz nicht gefunden" }, Modifier.testTag("stand-${e.id}"), 13, farbe = f.leise)
+                    Schrift(tr("Fehlt:") + " " + luecken.joinToString(", ") { if (it == Feld.BESCHREIBUNG && e.textfoto.isNotEmpty()) tr("{0} (Foto wartet)", it.name) else it.name }, Modifier.testTag("luecken-${e.id}"), 14, farbe = f.akzent, zeilen = 2)
+                    if (art.ausDemNetz) Schrift(when { art.nummer(e).isEmpty() -> tr("Ohne {0}, bitte von Hand ergänzen", art.nummer.name); e.gesucht.isEmpty() -> tr("Noch nicht gesucht"); else -> tr("Am {0} gesucht, im Netz nicht gefunden", datum(e.gesucht)) }, Modifier.testTag("stand-${e.id}"), 13, farbe = f.leise)
                 }
             }
             Linie()

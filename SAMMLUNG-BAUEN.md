@@ -19,7 +19,7 @@ Muster: `sammlung/buecher/Buecher.kt`. Kleinstes Beispiel: `Brettspiele` in `And
 | `Feld.REIHE` und `Feld.BAND` in `felder` | Reihenseite, Band davor und danach, fehlende Bände |
 | `Feld.GENRES` in `felder`, `genres` | Genre-Auswahl und Vorgabeliste |
 | `Feld.TEXTFOTO` in `felder` | Beschreibung abfotografieren und erkennen |
-| `sortierungen`, `texte` | weitere Sortierungen, schönere Beschriftungen |
+| `sortierungen`, `texte` | weitere Sortierungen, schönere Beschriftungen; alle Texte auf Deutsch in `tr("…")`, die Übersetzung in `sprachen/Englisch.kt` |
 
 Die Übersicht „Was fehlt“ prüft Titel, Personen, Cover, Beschreibung und Genres, soweit die Sammlung diese Felder hat.
 

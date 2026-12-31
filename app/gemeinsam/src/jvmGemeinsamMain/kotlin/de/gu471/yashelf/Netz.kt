@@ -20,8 +20,8 @@ object EchtesNetz : Netz {
         try {
             val c = v.responseCode
             if (c == 404) return null
-            if (c == 429) throw IOException("${v.url.host} nimmt gerade keine weiteren Abfragen an (429), bitte in einigen Minuten noch einmal")
-            if (c != 200) throw IOException("${v.url.host} antwortet mit $c")
+            if (c == 429) throw IOException(tr("{0} nimmt gerade keine weiteren Abfragen an (429), bitte in einigen Minuten noch einmal", v.url.host))
+            if (c != 200) throw IOException(tr("{0} antwortet mit {1}", v.url.host, c))
             return v.inputStream.use { it.readBytes() }
         } finally { v.disconnect() }
     }
