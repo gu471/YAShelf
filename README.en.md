@@ -58,7 +58,7 @@ sudo apt install openjdk-21-jdk
 - if you want to photograph blurbs:
 
 ```
-sudo apt install tesseract-ocr tesseract-ocr-deu
+sudo apt install tesseract-ocr tesseract-ocr-eng
 ```
 
 ### 2. Try it out
