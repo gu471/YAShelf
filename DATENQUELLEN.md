@@ -6,8 +6,9 @@
 
 - **Deutsche Nationalbibliothek:** Titeldaten, Klappentexte, Cover
 - **Open Library:** füllt Lücken, international
+- **K10plus** (Verbund deutscher Bibliotheken): füllt, was dann noch fehlt, in vielen Sprachen. Nur Titeldaten, keine Cover
 
-Beide kennen vor allem deutsche und englische Bücher gut. Für andere Sprachen eignen sich die Bibliotheken unten. **Sie sind noch nicht eingebaut.**
+Für andere Sprachen eignen sich außerdem die Bibliotheken unten. **Sie sind noch nicht eingebaut.**
 
 ## Kandidaten für andere Sprachen
 
@@ -29,7 +30,7 @@ Die Bücher stammen aus Open Library. Wie gut Open Library selbst ist, lässt si
 
 ## Die Quellen einzeln
 
-- **K10plus** (Verbund deutscher Bibliotheken): `https://sru.k10plus.de/opac-de-627`, MARC21. Lizenz CC0. Dasselbe Format wie die Deutsche Nationalbibliothek, daher am einfachsten einzubauen. Titel in kyrillischer Schrift stehen dort in lateinischer Umschrift, im geprüften Beispiel „Dostoevskij, Fëdor Michajlovič“.
+- **K10plus** (eingebaut): `https://sru.k10plus.de/opac-de-627`, MARC21. Lizenz CC0. Dasselbe Format wie die Deutsche Nationalbibliothek. Von den 72 Büchern oben ließen sich 37 einlesen. Kyrillische Titel stehen dort meist in lateinischer Umschrift („Dostoevskij, Fëdor Michajlovič“). Gibt es das Original dazu, nimmt die App das.
 - **BnF** (Frankreich): `https://catalogue.bnf.fr/api/SRU`, UNIMARC. Licence Ouverte: Herkunft nennen. Liefert im Beispiel auch eine Kurzbeschreibung. Antwortete einmal erst nach 7 Sekunden.
 - **BNE** (Spanien): `https://catalogo.bne.es/view/sru/34BNE_INST`, SRU. Lizenz nicht geklärt, die Seiten dazu waren nicht abrufbar.
 - **PORBASE** (Portugal): `http://urn.porbase.org/isbn/dc/xml?id=<ISBN>`, Dublin Core. Die offenen Daten der Nationalbibliothek stehen unter CC0.

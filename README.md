@@ -106,9 +106,9 @@ Alles freiwillig, als Umgebungsvariablen:
 
 ## Netz, Datenschutz und Rechte
 
-- Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek und an Open Library. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
-- **Titeldaten** der Nationalbibliothek sind frei (CC0).
-- **Cover und Klappentexte sind es nicht.** Die Rechte liegen bei den Verlagen. Bitte nur für die eigene Sammlung nutzen und nicht veröffentlichen.
+- Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek, an Open Library und an K10plus. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
+- **Titeldaten** der Nationalbibliothek und von K10plus sind frei (CC0).
+- **Cover und Klappentexte sind es nicht.** Die Rechte liegen bei den Verlagen. Bitte nur für die eigene Sammlung nutzen und nicht veröffentlichen. Die App weist beim ersten Start darauf hin.
 
 ## Mehr lesen
 

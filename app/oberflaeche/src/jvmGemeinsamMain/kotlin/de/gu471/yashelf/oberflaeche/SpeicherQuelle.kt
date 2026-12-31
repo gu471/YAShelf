@@ -18,6 +18,9 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
     override var meldung by mutableStateOf(meldungText()); private set
     private fun meldungText() = speicher.probleme.takeIf { it.isNotEmpty() }?.let { (if (speicher.gesperrt) "App veraltet, Eingabe gesperrt. " else "") + "Nicht gelesen: " + it.joinToString("; ") }
 
+    override var netzHinweisOffen by mutableStateOf(speicher.sammlung.ausDemNetz && !speicher.gelesen("netz")); private set
+    override fun netzHinweisGelesen() { sicher { speicher.gelesenSetzen("netz") }; netzHinweisOffen = false }
+
     private fun sicher(f: () -> Unit): String? = try { f(); null } catch (e: Exception) { e.printStackTrace(); e.message ?: e.toString() }
     override fun setzen(id: String, werte: Map<Feld, String>) = sicher { bestand = speicher.setzen(werte.map { Triple(id, it.key.schluessel, it.value) }) }
     override fun genreAnlegen(name: String) = sicher { bestand = speicher.setzen(listOf(Triple(sammlung.genreListe, name.trim(), "ja"))) }

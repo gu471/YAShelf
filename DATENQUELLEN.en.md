@@ -6,8 +6,9 @@
 
 - **German National Library (DNB):** title data, blurbs, covers
 - **Open Library:** fills gaps, international
+- **K10plus** (German library network): fills what is still missing, in many languages. Title data only, no covers
 
-Both are mainly good at German and English books. For other languages, the libraries below are candidates. **They are not built in yet.**
+For other languages, the libraries below are further candidates. **They are not built in yet.**
 
 ## Candidates for other languages
 
@@ -29,7 +30,7 @@ The books were taken from Open Library, so this does not measure how good Open L
 
 ## The sources in detail
 
-- **K10plus** (German library network): `https://sru.k10plus.de/opac-de-627`, MARC21. License CC0. Same format as the German National Library, so it is the easiest to add. Titles in Cyrillic script are transliterated there, in the example checked "Dostoevskij, Fëdor Michajlovič".
+- **K10plus** (built in): `https://sru.k10plus.de/opac-de-627`, MARC21. License CC0. Same format as the German National Library. 37 of the 72 books above could be imported. Cyrillic titles are mostly transliterated there ("Dostoevskij, Fëdor Michajlovič"). If the original is available, the app uses it.
 - **BnF** (France): `https://catalogue.bnf.fr/api/SRU`, UNIMARC. Licence Ouverte: name the source. In the example it also returned a short description. One reply took 7 seconds.
 - **BNE** (Spain): `https://catalogo.bne.es/view/sru/34BNE_INST`, SRU. License not clarified, the relevant pages could not be opened.
 - **PORBASE** (Portugal): `http://urn.porbase.org/isbn/dc/xml?id=<ISBN>`, Dublin Core. The open data of the national library is CC0.

@@ -30,7 +30,7 @@ For everyone who works on the app. Collections: `SAMMLUNG-BAUEN.en.md`. Run all 
 | `--sucherprobe`, `--rahmenprobe`, `--ganzprobe`, `--zusammenprobe` | photo processing on real photos (`wahr.tsv` = correct corners) |
 | `--gewichte`, `--warum` | search weights for the corner detection, explain a decision |
 | `--textprobe`, `--texterkennen` | text recognition on painted and real back covers |
-| `--genreprobe` | genre rules on stored replies |
+| `--genreprobe`, `--marcprobe` | read stored replies from the national library (genres) and from K10plus |
 
 - Record the viewfinder: create an empty file `debug-an` in the app folder on the phone and open the photo view. Photos and `ablauf.tsv` are stored in `debug/<time>/`. Delete both afterwards.
 - Include your own photos in the tests: `YASHELF_AUFNAHMEN=<folder>` with JPGs and `ecken.tsv` (format: see `SucherbilderTest.kt`).
@@ -53,6 +53,7 @@ For everyone who works on the app. Collections: `SAMMLUNG-BAUEN.en.md`. Run all 
 - **German National Library (DNB):** blurb via MARC 856 "Inhaltstext", keywords in 653. It throttles after many requests (HTTP 429, available again after a few minutes).
   Therefore: ask only for what is missing, at most 2 at a time, stop after the first refusal. Use stored replies for experiments, not the network.
 - **Open Library** fills gaps. It asks for at most 1 request per second and 100 covers in 5 minutes; `Netz.kt` keeps the delay. Data from the network only fills empty fields and never overwrites your own.
+- **K10plus** is only asked if title, author, publisher or pages are still missing after that. The app does not take over publisher series from there.
 - Other languages and countries: `DATENQUELLEN.en.md`.
 - The rights to covers and blurbs belong to the publishers: keep them out of the repo.
 

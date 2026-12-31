@@ -14,7 +14,7 @@ class YAShelfAppTest {
         private var nr = 0L
         private val l = b.flatMap { x -> x.werte.map { Aenderung(x.id, it.key.schluessel, it.value, 1, "test", ++nr) } }.toMutableList()
         override var bestand by mutableStateOf(Bestand.aus(l)); override val meldung: String? = null
-        var kaputt = false
+        var kaputt = false; override var netzHinweisOffen by mutableStateOf(false); override fun netzHinweisGelesen() { netzHinweisOffen = false }
         private fun dazu(id: String, w: Map<String, String>): String? {
             if (kaputt) return "Platte voll"
             w.forEach { l += Aenderung(id, it.key, it.value, 2, "test", ++nr) }; bestand = Bestand.aus(l); return null
@@ -56,6 +56,8 @@ class YAShelfAppTest {
         q.kaputt = true; onNodeWithTag("gelesen").performClick(); onNodeWithTag("meldung").assertTextEquals("Nicht gespeichert: Platte voll")
         repeat(2) { onNodeWithTag("zurueck").performClick() }; onNodeWithTag("liste").assertExists()
     }
+    @Test fun netzHinweis() = runComposeUiTest { val q = probe().apply { netzHinweisOffen = true }; setContent { YAShelfApp(q) }
+        onNodeWithTag("netzhinweis").assertExists(); onNodeWithTag("netzhinweis-weg").performClick(); onNodeWithTag("netzhinweis").assertDoesNotExist(); onNodeWithTag("liste").assertExists() }
     @Test fun wasFehlt() = runComposeUiTest {
         val q = probe(); q.setzen("x", mapOf(Buecher.ISBN to "9783000001017", Feld.GESUCHT to "2026-12-30")); q.setzen("p3", mapOf(Buecher.ISBN to "9783551551672"))
         setContent { YAShelfApp(q) }; onNodeWithTag("was-fehlt").assertTextEquals("Was fehlt: 3").performClick()

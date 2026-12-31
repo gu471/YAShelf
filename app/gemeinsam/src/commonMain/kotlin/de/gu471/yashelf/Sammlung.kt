@@ -55,5 +55,7 @@ open class Texte(s: Sammlung) {
     open val neuHinweis = "${s.nummer.name} eingeben."
     open val nummerBeispiel = ""
     open val loeschenFrage = "${s.einzahl} wirklich löschen?"
+    /** Einmaliger Hinweis zu Inhalten aus dem Netz; gezeigt, bis man ihn wegklickt. */
+    open val netzHinweis = "Bilder und Beschreibungen kommen aus dem Netz. Die Rechte daran haben andere: bitte nur für die eigene Sammlung nutzen, nicht veröffentlichen."
     open val scanHinweis = "Barcode vor die Kamera halten, eins nach dem anderen."
 }

@@ -8,8 +8,8 @@ import java.net.URI
 fun interface Netz { fun holen(adresse: String): ByteArray? }
 
 object EchtesNetz : Netz {
-    /** Open Library bittet um höchstens eine Abfrage je Sekunde und 100 Titelbilder in fünf Minuten: Mindestabstand in ms je Server. */
-    private val ABSTAND = mapOf("openlibrary.org" to 1000L, "covers.openlibrary.org" to 3000L); private val frei = HashMap<String, Long>()
+    /** Open Library bittet um höchstens eine Abfrage je Sekunde und 100 Titelbilder in fünf Minuten, K10plus nennt keine Grenze: Mindestabstand in ms je Server. */
+    private val ABSTAND = mapOf("openlibrary.org" to 1000L, "covers.openlibrary.org" to 3000L, "sru.k10plus.de" to 500L); private val frei = HashMap<String, Long>()
     private fun drosseln(server: String) { val a = ABSTAND[server] ?: return; val jetzt = System.currentTimeMillis()
         val dran = synchronized(frei) { maxOf(jetzt, frei[server] ?: 0).also { frei[server] = it + a } }
         if (dran > jetzt) Thread.sleep(dran - jetzt) }

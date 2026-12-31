@@ -30,7 +30,7 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 | `--sucherprobe`, `--rahmenprobe`, `--ganzprobe`, `--zusammenprobe` | Fotoauswertung an echten Aufnahmen (`wahr.tsv` = richtige Ecken) |
 | `--gewichte`, `--warum` | Gewichte der Eckensuche suchen, eine Entscheidung erklären |
 | `--textprobe`, `--texterkennen` | Texterkennung an gemalten und echten Rückseiten |
-| `--genreprobe` | Genre-Regeln an gespeicherten Antworten |
+| `--genreprobe`, `--marcprobe` | gespeicherte Antworten der Nationalbibliothek (Genres) und von K10plus einlesen |
 
 - Sucher aufzeichnen: leere Datei `debug-an` im App-Ordner auf dem Handy anlegen, Fotoansicht öffnen. Fotos und `ablauf.tsv` liegen in `debug/<zeit>/`. Danach beides löschen.
 - Eigene Aufnahmen mitprüfen: `YASHELF_AUFNAHMEN=<ordner>` mit JPGs und `ecken.tsv` (Aufbau: `SucherbilderTest.kt`).
@@ -53,6 +53,7 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 - **Nationalbibliothek (DNB):** Klappentext über MARC 856 „Inhaltstext“, Schlagworte in 653. Sie drosselt nach vielen Abfragen (HTTP 429, nach wenigen Minuten wieder frei).
   Deshalb: nur Fehlendes fragen, höchstens 2 gleichzeitig, nach der ersten Absage aufhören. Zum Probieren gespeicherte Antworten nehmen, nicht das Netz.
 - **Open Library** füllt Lücken. Sie bittet um höchstens 1 Abfrage je Sekunde und 100 Titelbilder in 5 Minuten; `Netz.kt` hält den Abstand ein. Aus dem Netz werden nur leere Felder gefüllt, Eigenes nie überschrieben.
+- **K10plus** wird nur gefragt, wenn danach noch Titel, Autor, Verlag oder Seiten fehlen. Verlagsreihen übernimmt die App von dort nicht.
 - Andere Sprachen und Länder: `DATENQUELLEN.md`.
 - Rechte an Titelbildern und Klappentexten gehören den Verlagen: nicht ins Repo.
 

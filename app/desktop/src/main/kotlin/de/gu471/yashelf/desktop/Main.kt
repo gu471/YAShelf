@@ -95,7 +95,10 @@ fun main(args: Array<String>) {
         }
         "--eckenprobe" -> eckenprobe(File(args[1]), args.getOrNull(2)?.let(::File))
         "--genreprobe" -> File(args[1]).listFiles { f -> f.name.endsWith(".dnb.xml") }!!.sorted().forEach { d ->   // Genre-Regeln an gespeicherten Antworten
-            Buchdaten.dnbLesen(d.readBytes(), d.name.take(13))?.first?.let { println("${it.titel.take(34).padEnd(35)} ${it.genres.joinToString(", ").ifEmpty { "–" }}") } }
+            Buchdaten.marcLesen(d.readBytes(), d.name.take(13))?.first?.let { println("${it.titel.take(34).padEnd(35)} ${it.genres.joinToString(", ").ifEmpty { "–" }}") } }
+        "--marcprobe" -> File(args[1]).listFiles { f -> f.name.endsWith(".xml") }!!.sorted().forEach { d ->   // gespeicherte K10plus-Antworten, ISBN im Dateinamen
+            val i = Regex("""97[89]\d{10}""").find(d.name)!!.value; val b = Buchdaten.marcLesen(d.readBytes(), i, verbund = true)?.first
+            println("$i " + (b?.let { "${it[Buecher.SPRACHE]} | ${it.titel.take(50)} | ${it.autoren.joinToString(", ")} | ${it.verlag.take(25)} | ${it.erschienen} | ${it.seiten} | ${it.reiheMitBand}" } ?: "–")) }
         "--abzug" -> File(args[2]).writeText(abzug(File(args[1])))
         "--bild" -> bilder(File(args[1]))
         else -> {

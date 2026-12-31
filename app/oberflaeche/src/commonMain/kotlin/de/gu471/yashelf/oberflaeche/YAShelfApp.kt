@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -56,6 +57,8 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
         hinweis?.let { Schrift(it, Modifier.padding(top = 12.dp).testTag("hinweis"), farbe = f.akzent) }
         when (val s = verlauf.last()) {
             Seite.Liste -> {
+                if (quelle.netzHinweisOffen) Row(Modifier.fillMaxWidth().padding(top = 12.dp).background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp).testTag("netzhinweis"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Schrift(art.texte.netzHinweis, Modifier.weight(1f), 14); Schild("Verstanden", kennung = "netzhinweis-weg", klick = quelle::netzHinweisGelesen) }
                 val treffer = remember(quelle.bestand, filter, nach, absteigend) {
                     Liste.sortiert(quelle.bestand.eintraege.filter { Liste.passt(it, filter, art) }, nach, absteigend) }
                 Suchkopf(quelle.bestand, filter, { filter = it }, nach, absteigend, treffer.size, { angelegt = null; zu(Seite.Neu) }, { zu(Seite.Fehlt) }, { scan = Scanlauf(art); zu(Seite.Stapel) }, { ladenlauf = Ladenlauf(art); zu(Seite.Laden) }, { if (!laeuft) { laeuft = true; hinweis = "Gleicht ab …"

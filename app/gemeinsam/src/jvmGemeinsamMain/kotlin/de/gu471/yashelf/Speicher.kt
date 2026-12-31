@@ -48,6 +48,11 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
         return Bestand.aus(alle, sammlung)
     }
 
+    private fun merker(name: String) = File(tagebuch.parentFile, "gelesen-$name")
+    /** Weggeklickte Hinweise merkt sich jedes Gerät für sich. */
+    fun gelesen(name: String) = merker(name).exists()
+    fun gelesenSetzen(name: String) { merker(name).createNewFile() }
+
     /** Werte setzen: (Kennung, Feld, Wert). Steht sicher auf der Platte, wenn die Funktion zurückkehrt; wirft sonst. */
     @Synchronized fun setzen(eingaben: List<Triple<String, String, String>>): Bestand {
         check(!gesperrt) { "Daten einer neueren Fassung – erst die App aktualisieren" }

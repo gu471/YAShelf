@@ -107,9 +107,9 @@ All optional, as environment variables:
 
 ## Network, privacy and rights
 
-- To look up a book, the app sends its **ISBN** to the German National Library and to Open Library. Nothing else leaves your devices, and nothing is sent to the author.
-- **Title data** from the German National Library is free to use (CC0).
-- **Covers and blurbs are not.** The rights belong to the publishers. Please use them for your own collection only and do not publish them.
+- To look up a book, the app sends its **ISBN** to the German National Library, to Open Library and to K10plus. Nothing else leaves your devices, and nothing is sent to the author.
+- **Title data** from the German National Library and K10plus is free to use (CC0).
+- **Covers and blurbs are not.** The rights belong to the publishers. Please use them for your own collection only and do not publish them. The app points this out on first start.
 
 ## Read more
 

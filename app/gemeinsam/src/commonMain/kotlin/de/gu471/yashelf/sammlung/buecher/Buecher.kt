@@ -25,6 +25,7 @@ object Buecher : Sammlung("buecher", "Buch", "Bücher") {
         override val suche = "Titel, Autor, Reihe, Tag, ISBN …"; override val keinTreffer = "Kein Buch passt zu Suche und Filter."
         override val person = "Autor"; override val ohnePerson = "Autor unbekannt"; override val neu = "Neues Buch"
         override val neuHinweis = "ISBN eingeben, mit oder ohne Striche. Titel, Klappentext und Cover kommen aus dem Netz."; override val nummerBeispiel = "978 …"
+        override val netzHinweis = "Cover und Klappentexte kommen aus dem Netz. Die Rechte liegen bei den Verlagen: bitte nur für die eigene Sammlung nutzen, nicht veröffentlichen."
         override val loeschenFrage = "Dieses Buch wirklich löschen?"; override val scanHinweis = "Barcode auf der Rückseite vor die Kamera halten, ein Buch nach dem anderen."
     }
 }

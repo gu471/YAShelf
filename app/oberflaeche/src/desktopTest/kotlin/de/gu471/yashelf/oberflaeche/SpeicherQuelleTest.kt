@@ -13,7 +13,9 @@ class SpeicherQuelleTest {
     private val bild = ByteArray(2000).also { it[0] = 0xFF.toByte(); it[1] = 0xD8.toByte() }
     private var netz = true
     private fun q() = SpeicherQuelle(Speicher(File(o, "l"), File(o, "p"), "pc"), File(o, "cover"), Buchdaten { u -> if (!netz) throw IOException("kein Netz")
-        when { "api/books" in u -> """{"ISBN:9783551551672":{"title":"Aus dem Netz","number_of_pages":7}}""".encodeToByteArray(); "opac" in u -> bild; else -> null } }, { "2026-12-30" })
+        when { "api/books" in u -> """{"ISBN:9783551551672":{"title":"Aus dem Netz","number_of_pages":7}}""".encodeToByteArray(); "opac/mvb" in u -> bild; else -> null } }, { "2026-12-30" })
+
+    @Test fun netzHinweisBleibtWeggeklickt() { val a = q(); assertTrue(a.netzHinweisOffen); a.netzHinweisGelesen(); assertFalse(a.netzHinweisOffen); assertFalse(q().netzHinweisOffen, "auch nach dem Neustart") }
 
     @Test fun anlegenDoppeltUndUngueltig() = runBlocking {
         val q = q(); val e = q.anlegen("978-3-551-55167-2"); assertEquals("Angelegt: Aus dem Netz", e.meldung)

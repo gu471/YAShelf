@@ -29,9 +29,21 @@ class BuchdatenTest {
         assertEquals("Oktave", f.eintrag.titel); assertEquals(212, f.eintrag.seiten); assertEquals("2018", f.eintrag.erschienen); assertNull(f.bild)
     }
     @Test fun netzfehlerIstKeinLeererTreffer() {
-        val f = Buchdaten { throw IOException("kein Netz") }.suchen(isbn); assertTrue(f.leer); assertEquals(4, f.fehler.size)
+        val f = Buchdaten { throw IOException("kein Netz") }.suchen(isbn); assertTrue(f.leer); assertEquals(5, f.fehler.size)
         val nichts = Buchdaten { u -> if ("sru" in u) antwort() else null }.suchen(isbn); assertTrue(nichts.leer); assertTrue(nichts.fehler.isEmpty())
     }
+    private fun k10(vararg s: String) = Buchdaten { u -> if ("k10plus" in u) antwort(*s) else null }.suchen(isbn).eintrag
+    @Test fun verbundkatalog() {
+        val b = k10(satz(feld("020", "a" to "3551551677"), feld("041", "a" to "spa"), feld("100", "a" to "Adam, Zoe", "0" to "(DE-588)1"), feld("700", "a" to "Zett, Eva", "e" to "HerausgeberIn"), feld("700", "a" to "Bach, Udo", "e" to "VerfasserIn"),
+            feld("245", "a" to "Prueba"), feld("264", "b" to "\"Casa\"", "c" to "2009"), feld("300", "a" to "[32], 431, 8 S"), feld("490", "a" to "Ensayos", "v" to "42")))
+        assertEquals(Buch("isbn-$isbn", isbn, "Prueba", autoren = listOf("Zoe Adam", "Udo Bach"), verlag = "Casa", erschienen = "2009", seiten = 431, sprache = "es"), b, "Verlagsreihe zählt nicht als Reihe")
+    }
+    @Test fun originalschriftVorUmschrift() {
+        val b = k10(satz(feld("020", "a" to isbn), feld("100", "6" to "880-03", "a" to "Probev, Ivan", "e" to "VerfasserIn"), feld("245", "6" to "880-01", "a" to "Proba"), feld("264", "b" to "Dom"), feld("300", "a" to "346 Seiten"),
+            feld("880", "6" to "100-03/Cyrl", "a" to "Пробев, Иван", "e" to "VerfasserIn"), feld("880", "6" to "245-01/Cyrl", "a" to "Проба")))
+        assertEquals("Проба", b.titel); assertEquals(listOf("Иван Пробев"), b.autoren); assertEquals("Dom", b.verlag)
+    }
+    @Test fun verbundkatalogNurBeiLuecken() { val gefragt = mutableListOf<String>(); Buchdaten { u -> gefragt += u; if ("services.dnb" in u) antwort(druck) else null }.suchen(isbn); assertTrue(gefragt.none { "k10plus" in it }) }
     @Test fun ergaenztNurLeeres() {
         val alt = Buch("a", titel = "Meins", reihe = "R"); val e = Buecher.ergaenzt(alt, Buch("b", titel = "X", seiten = 5, reihe = "Q", band = "9"))
         assertEquals(Buch("a", titel = "Meins", reihe = "R", seiten = 5), e)
