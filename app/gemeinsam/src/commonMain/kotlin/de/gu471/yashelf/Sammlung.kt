@@ -57,5 +57,8 @@ open class Texte(s: Sammlung) {
     open val loeschenFrage = "${s.einzahl} wirklich löschen?"
     /** Einmaliger Hinweis zu Inhalten aus dem Netz; gezeigt, bis man ihn wegklickt. */
     open val netzHinweis = "Bilder und Beschreibungen kommen aus dem Netz. Die Rechte daran haben andere: bitte nur für die eigene Sammlung nutzen, nicht veröffentlichen."
+    /** Für Geräte, die nicht auf Deutsch stehen: Dieser Hinweis soll für alle verständlich sein, auch solange die Oberfläche nur deutsch ist. */
+    open val netzHinweisEnglisch = "Images and descriptions come from the internet. Others hold the rights: please use them for your own collection only and do not publish them."
+    fun netzHinweis(sprache: String) = if (sprache == "de") netzHinweis to "Verstanden" else netzHinweisEnglisch to "Got it"
     open val scanHinweis = "Barcode vor die Kamera halten, eins nach dem anderen."
 }

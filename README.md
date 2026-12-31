@@ -37,6 +37,7 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 
 **Programm**
 - Kotlin Multiplatform mit Compose, eine gemeinsame Oberfläche für Handy und Rechner
+- Alles rechnet auf dem Prozessor. Eine Grafikkarte ist nirgends nötig.
 - Oberfläche, Quelltext und Kommentare sind deutsch
 
 **Windows und iOS** werden nicht unterstützt und sind hier auch nicht geplant. Mit Kotlin und Compose ist beides denkbar, wäre aber ein eigenes Projekt. Wer das bauen möchte, darf gern hier anfangen.
@@ -114,6 +115,7 @@ Alles freiwillig, als Umgebungsvariablen:
 
 - [Mitmachen](CONTRIBUTING.md)
 - [Eigene Sammlung bauen](SAMMLUNG-BAUEN.md)
+- [Fotos testen und verbessern](FOTOTEST.md): eine zweite App zum Ausprobieren und Messen
 - [Technik und Erfahrungen](TECHNIK.md)
 - [Datenquellen, auch für andere Sprachen](DATENQUELLEN.md)
 

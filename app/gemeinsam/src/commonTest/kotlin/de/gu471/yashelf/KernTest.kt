@@ -42,6 +42,7 @@ class KernTest {
         assertEquals("1", f(Filter("wolken zett"))); assertEquals("1", f(Filter("uber"))); assertEquals("1", f(Filter("978-3-551-55167-2")))
         assertEquals("3", f(Filter("parabel", erledigt = true))); assertEquals("3", f(Filter(genre = "Horror"))); assertEquals("123", f(Filter(" ")))
     }
+    @Test fun netzHinweisSprache() { val t = Buecher.texte; assertEquals(t.netzHinweis to "Verstanden", t.netzHinweis("de")); for (s in listOf("en", "fr", "ru")) assertEquals(t.netzHinweisEnglisch to "Got it", t.netzHinweis(s)) }
     @Test fun fehlendeBaende() = assertEquals(listOf(1, 3, 4, 5, 6, 7, 8, 9), Liste.fehlendeBaende(l))
     @Test fun bereinigen() {
         assertEquals(Bereinigung.Titel("Die Kinder", "", "Moor-Saga", "1"), Bereinigung.titel("Die Kinder (Moor-Saga, #1)", "", "Moor Saga", "1"))

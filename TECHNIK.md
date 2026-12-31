@@ -58,6 +58,7 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 - Rechte an Titelbildern und Klappentexten gehören den Verlagen: nicht ins Repo.
 
 ## Fotos auswerten
+- Aufnehmen und messen mit der Test-App: `FOTOTEST.md`. Am Handy gilt: einfach, ohne Grafikkarte, ohne Netz.
 - Ablauf: `Fotofuehrung` (vier Punkte) → `Eckensuche` je Foto → `Ausrichten` → `Zusammensetzen` (Spiegelungen ersetzen) → `Schatten`.
 - Alle vier Fotos bewerten jeden Rahmen gemeinsam. Schatten und Lichtflecken wandern, der Buchrand nicht.
 - 42 echte Durchgänge (7 Untergründe, 3 Bücher, ohne und mit Handylicht): 30 gut (Rahmen unter 3 % daneben), 7 brauchbar, 5 schlecht (über 10 %), alle 5 ohne Licht. Das Licht ist deshalb Vorgabe.

@@ -58,6 +58,7 @@ For everyone who works on the app. Collections: `SAMMLUNG-BAUEN.en.md`. Run all 
 - The rights to covers and blurbs belong to the publishers: keep them out of the repo.
 
 ## Photo processing
+- Record and measure with the test app: `FOTOTEST.en.md`. On the phone: simple, no GPU, no network.
 - Sequence: `Fotofuehrung` (four points) → `Eckensuche` (corner detection) for each photo → `Ausrichten` (align) → `Zusammensetzen` (combine, replace reflections) → `Schatten` (shadows).
 - All four photos rate every frame together. Shadows and light spots move, the edge of the book does not.
 - 42 real runs (7 surfaces, 3 books, with and without phone light): 30 good (frame less than 3 % off), 7 usable, 5 bad (more than 10 % off), all 5 without light. This is why the light is on by default.
