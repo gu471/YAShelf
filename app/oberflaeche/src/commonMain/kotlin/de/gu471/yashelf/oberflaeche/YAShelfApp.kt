@@ -1,0 +1,223 @@
+package de.gu471.yashelf.oberflaeche
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import de.gu471.yashelf.*
+import kotlinx.coroutines.launch
+
+sealed interface Seite {
+    data object Liste : Seite
+    data class Einzeln(val id: String) : Seite
+    data class Bearbeiten(val id: String) : Seite
+    data object Neu : Seite
+    /** Übersicht der Lücken, siehe [Sammlung.fehlt]. */
+    data object Fehlt : Seite
+    data object Stapel : Seite
+    /** Nur prüfen, ob etwas schon da ist. */
+    data object Laden : Seite
+    class Zuschneiden(val id: String, val bild: ByteArray, val text: Boolean = false, val ecken: List<Ecke>? = null) : Seite
+    /** Alles mit demselben Genre, Tag, Autor oder derselben Reihe. */
+    data class Gruppe(val art: String, val name: String, val filter: Filter) : Seite
+}
+
+private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Feld.REIHE to r))
+
+@Composable fun YAShelfApp(quelle: Quelle, start: Seite = Seite.Liste) {
+    val f = LocalFarben.current; val art = quelle.sammlung
+    var verlauf by remember { mutableStateOf(listOf(Seite.Liste, start).distinct()) }
+    var filter by remember { mutableStateOf(Filter()) }
+    var nach by remember { mutableStateOf(Sortierung.TITEL) }
+    var absteigend by remember { mutableStateOf(false) }
+    var fehler by remember { mutableStateOf<String?>(null) }
+    var hinweis by remember { mutableStateOf<String?>(null) }      // laufendes oder letztes Laden
+    var laeuft by remember { mutableStateOf(false) }
+    var angelegt by remember { mutableStateOf<Quelle.Ergebnis?>(null) }
+    val ablauf = rememberCoroutineScope()
+    var scan by remember { mutableStateOf(Scanlauf(art)) }; var ladenlauf by remember { mutableStateOf(Ladenlauf(art)) }
+    val laden = { ids: List<String> -> if (!laeuft) { laeuft = true; fehler = null
+        ablauf.launch { try { hinweis = quelle.ergaenzen(ids) { a, b -> hinweis = "Lädt: $a von $b" }.meldung } finally { laeuft = false } } } }
+    val listenStand = rememberLazyListState()
+    val zu = { s: Seite -> verlauf = verlauf + s; if (!laeuft) hinweis = null }
+    val zurueck = { if (verlauf.size > 1) { verlauf = verlauf.dropLast(1); fehler = null } }
+    CompositionLocalProvider(LocalBilder provides quelle::bild) { val geraet = LocalGeraet.current; Column(Modifier.fillMaxSize().background(f.grund).padding(horizontal = 16.dp)) {
+        (fehler ?: quelle.meldung)?.let { Schrift(it, Modifier.fillMaxWidth().padding(top = 12.dp).testTag("meldung"), fett = true, farbe = f.akzent) }
+        hinweis?.let { Schrift(it, Modifier.padding(top = 12.dp).testTag("hinweis"), farbe = f.akzent) }
+        when (val s = verlauf.last()) {
+            Seite.Liste -> {
+                val treffer = remember(quelle.bestand, filter, nach, absteigend) {
+                    Liste.sortiert(quelle.bestand.eintraege.filter { Liste.passt(it, filter, art) }, nach, absteigend) }
+                Suchkopf(quelle.bestand, filter, { filter = it }, nach, absteigend, treffer.size, { angelegt = null; zu(Seite.Neu) }, { zu(Seite.Fehlt) }, { scan = Scanlauf(art); zu(Seite.Stapel) }, { ladenlauf = Ladenlauf(art); zu(Seite.Laden) }, { if (!laeuft) { laeuft = true; hinweis = "Gleicht ab …"
+                    ablauf.launch { try { hinweis = geraet.abgleich!!.second(); quelle.neuLaden() } finally { laeuft = false } } } }, { zu(Seite.Einzeln(it.id)) }) { neu -> if (neu == nach) absteigend = !absteigend else { nach = neu; absteigend = false } }
+                if (treffer.isEmpty()) Schrift(if (quelle.bestand.eintraege.isEmpty()) art.texte.leer else art.texte.keinTreffer, Modifier.padding(vertical = 24.dp), farbe = f.leise)
+                LazyColumn(Modifier.fillMaxSize().testTag("liste"), listenStand) { items(treffer, { it.id }) { Zeile(it, art) { zu(Seite.Einzeln(it.id)) } } }
+            }
+            is Seite.Gruppe -> {
+                val alle = Liste.sortiert(quelle.bestand.eintraege.filter { Liste.passt(it, s.filter, art) }, if (s.art == "Reihe") Sortierung.REIHE else Sortierung.TITEL)
+                Kopf("${s.art}: ${s.name}", zurueck)
+                val luecke = if (s.art == "Reihe") Liste.fehlendeBaende(alle) else emptyList()
+                Schrift("${alle.size} ${if (alle.size == 1) art.einzahl else art.mehrzahl}" + art.zustand?.let { z -> ", ${alle.count(art::erledigt)} ${z.ja.lowercase()}" }.orEmpty() +
+                    if (luecke.isEmpty()) "" else " · fehlt: Band ${luecke.joinToString(", ")}", Modifier.padding(bottom = 10.dp).testTag("gruppeninfo"), farbe = f.leise)
+                Linie()
+                LazyColumn(Modifier.fillMaxSize()) { items(alle, { it.id }) { Zeile(it, art) { zu(Seite.Einzeln(it.id)) } } }
+            }
+            is Seite.Einzeln -> {
+                val b = quelle.bestand.eintraege.firstOrNull { it.id == s.id }
+                Kopf(b?.let(art::name) ?: "${art.einzahl} nicht gefunden", zurueck) { if (b != null) Schild("Bearbeiten", kennung = "bearbeiten") { zu(Seite.Bearbeiten(b.id)) } }
+                if (b != null) Einzelseite(b, quelle.bestand, zu, { laden(listOf(b.id)) }, { bild, text -> zu(Seite.Zuschneiden(b.id, bild.daten, text, bild.ecken)) },
+                    { ablauf.launch { fehler = quelle.coverSetzen(b.id, null)?.let { "Nicht gespeichert: $it" } } }) { werte -> fehler = quelle.setzen(b.id, werte)?.let { "Nicht gespeichert: $it" } }
+            }
+            Seite.Fehlt -> FehltSeite(quelle.bestand, laeuft, zurueck, { zu(Seite.Einzeln(it)) }, laden)
+            Seite.Laden -> LadenSeite(ladenlauf, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
+            Seite.Stapel -> StapelSeite(scan, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
+            is Seite.Zuschneiden -> Zuschneideseite(s.bild, s.text, s.ecken, zurueck) { jpeg -> ablauf.launch { fehler = (if (s.text) quelle.textfotoSetzen(s.id, jpeg) else quelle.coverSetzen(s.id, jpeg))?.let { "Nicht gespeichert: $it" }; if (fehler == null) zurueck() } }
+            Seite.Neu -> NeuSeite(art, zurueck, laeuft, angelegt, { zu(Seite.Einzeln(it)) }) { nummer ->
+                laeuft = true; ablauf.launch { try { angelegt = quelle.anlegen(nummer) } finally { laeuft = false } } }
+            is Seite.Bearbeiten -> quelle.bestand.eintraege.firstOrNull { it.id == s.id }?.let { b ->
+                Bearbeitungsseite(b, quelle.bestand, zurueck, { g -> quelle.genreAnlegen(g).also { fehler = it?.let { t -> "Nicht gespeichert: $t" } } == null },
+                    { fehler = quelle.loeschen(b.id)?.let { "Nicht gelöscht: $it" }; if (fehler == null) verlauf = listOf(Seite.Liste) }) { werte ->
+                    fehler = if (werte.isEmpty()) null else quelle.setzen(b.id, werte)?.let { "Nicht gespeichert: $it" }; if (fehler == null) zurueck() }
+            }
+        }
+    } }
+}
+
+@Composable internal fun Kopf(titel: String, zurueck: () -> Unit, rechts: @Composable () -> Unit = {}) { LocalGeraet.current.zurueckTaste(zurueck); Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    Schild("‹ Zurück", kennung = "zurueck", klick = zurueck); Schrift(titel, Modifier.weight(1f), 21, true, zeilen = 2); rechts()
+} }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Suchkopf(bestand: Bestand, filter: Filter, setzen: (Filter) -> Unit, nach: Sortierung, absteigend: Boolean, anzahl: Int, neu: () -> Unit, fehlt: () -> Unit, scannen: () -> Unit, imLaden: () -> Unit, abgleichen: () -> Unit, pruefen: (Eintrag) -> Unit, sortieren: (Sortierung) -> Unit) {
+    var offen by remember { mutableStateOf<String?>(null) }   // aufgeklappte Auswahl: „sortieren“, „genre“ oder „tag“
+    val art = bestand.sammlung
+    val auf = { was: String -> offen = if (offen == was) null else was }
+    Column(Modifier.padding(vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Eingabezeile(filter.suche, art.texte.suche, "suche", Modifier.weight(1f)) { setzen(filter.copy(suche = it)) }
+            if (LocalGeraet.current.scanner != null) Schild("Scannen", true, "scannen", scannen)
+            Schild("+ ${art.einzahl}", LocalGeraet.current.scanner == null, "neu", neu)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Schild("${nach.anzeige} ${if (absteigend) "↓" else "↑"}", offen == "sortieren", "sortieren") { auf("sortieren") }
+            art.zustand?.let { z -> Schild(when (filter.erledigt) { null -> "Alle"; true -> z.ja; false -> z.nein }, filter.erledigt != null, "filter-gelesen") {
+                setzen(filter.copy(erledigt = when (filter.erledigt) { null -> false; false -> true; true -> null })) } }
+            if (Feld.GENRES in art.felder) Schild(filter.genre?.ifEmpty { "Ohne Genre" } ?: "Genre", filter.genre != null, "filter-genre") { if (filter.genre != null) setzen(filter.copy(genre = null)) else auf("genre") }
+            val tags = bestand.eintraege.flatMap { it.tags }.distinct().sortedBy(::sortierForm)
+            Schild(filter.tag?.ifEmpty { "Ohne Tag" } ?: "Tag", filter.tag != null, "filter-tag") { if (filter.tag != null) setzen(filter.copy(tag = null)) else auf("tag") }
+            Schrift("$anzahl von ${bestand.eintraege.size}", Modifier.padding(top = 6.dp).testTag("anzahl"), 14, farbe = LocalFarben.current.leise)
+            if (LocalGeraet.current.scanner != null) Schild("Im Laden prüfen", kennung = "im-laden", klick = imLaden)
+            LocalGeraet.current.abgleich?.let { (name, _) -> Schild(name, kennung = "abgleich", klick = abgleichen) }
+            bestand.eintraege.count { art.fehlt(it).isNotEmpty() }.let { n -> if (n > 0) Schild("Was fehlt: $n", kennung = "was-fehlt", klick = fehlt) }
+            val fotos = bestand.eintraege.filter { it.textfoto.isNotEmpty() }
+            if (fotos.isNotEmpty() && LocalGeraet.current.texterkennung != null) Schild(if (fotos.size == 1) "1 Klappentext prüfen" else "${fotos.size} Klappentexte prüfen", true, "texte-pruefen") { pruefen(fotos.first()) }
+            if (offen != null) Spacer(Modifier.fillMaxWidth())
+            when (offen) {
+                "sortieren" -> art.sortierungen.forEach { s -> Schild(s.anzeige, s == nach, "sort-${s.name}") { sortieren(s); offen = null } }
+                "genre" -> bestand.genres.filter { g -> bestand.eintraege.any { g in it.genres } }.forEach { g -> Schild(g, kennung = "genre-$g") { setzen(filter.copy(genre = g)); offen = null } }.also { Schild("ohne", kennung = "genre-ohne") { setzen(filter.copy(genre = "")); offen = null } }
+                "tag" -> tags.forEach { t -> Schild(t, kennung = "tag-$t") { setzen(filter.copy(tag = t)); offen = null } }.also { Schild("ohne", kennung = "tag-ohne") { setzen(filter.copy(tag = "")); offen = null } }
+            }
+        }
+    }
+    Linie()
+}
+
+@Composable private fun Zeile(b: Eintrag, art: Sammlung, klick: () -> Unit) {
+    val f = LocalFarben.current
+    Column(Modifier.fillMaxWidth().testTag("buch-${b.id}").clickable(onClick = klick)) {
+        Row(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Cover(b.cover, b.titel, 44.dp)
+            // oben zwei Spalten (Titel + Person | Genre + erledigt), die Reihe darunter über die ganze Breite
+            Column(Modifier.weight(1f)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Schrift(art.name(b), gross = 17, fett = true, zeilen = 2)
+                        Schrift(art.personen(b).joinToString(", ").ifEmpty { art.texte.ohnePerson }, gross = 14, farbe = f.leise, zeilen = 1)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        b.genres.take(3).chunked(2).forEach { Schrift(it.joinToString(", "), gross = 13, farbe = f.leise, zeilen = 1) }
+                        if (art.erledigt(b)) Schrift("✓ ${art.zustand!!.ja.lowercase()}", gross = 13, farbe = f.akzent)
+                    }
+                }
+                if (b.reihe.isNotEmpty()) Schrift(b.reiheMitBand, Modifier.testTag("reihe-${b.id}"), 14, farbe = f.leise, zeilen = 2)
+            }
+        }
+        Linie()
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Einzelseite(b: Eintrag, bestand: Bestand, zu: (Seite) -> Unit, laden: () -> Unit, neuesBild: (Bild, Boolean) -> Unit, bildWeg: () -> Unit, setzen: (Map<Feld, String>) -> Unit) {
+    val f = LocalFarben.current; val art = bestand.sammlung
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 820.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            var auswahl by remember(b.id) { mutableStateOf(false) }; val geraet = LocalGeraet.current
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Cover(b.cover, b.titel, 150.dp)
+                if (geraet.bildwege.isNotEmpty()) Schild(if (b.cover.isEmpty()) "Cover hinzufügen" else "Cover ändern", auswahl, "cover-aendern") { auswahl = !auswahl }
+                if (auswahl) { geraet.bildwege.forEach { (name, weg) -> Schild(name, kennung = "bildweg-$name") { weg { neuesBild(it, false) } } }
+                    if (b.cover.isNotEmpty()) Schild("Entfernen", kennung = "cover-weg") { auswahl = false; bildWeg() } }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (b.untertitel.isNotEmpty()) Schrift(b.untertitel, gross = 17, farbe = f.leise)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            art.personen(b).forEach { a -> Schild(a, kennung = "person-$a") { zu(Seite.Gruppe(art.texte.person, a, Filter(gruppe = art.personen!! to a))) } }
+            art.zustand?.let { z -> val ja = art.erledigt(b); Schild(if (ja) "✓ ${z.ja}" else z.nein, ja, "gelesen") { setzen(mapOf(z.feld to if (ja) "" else "ja")) } }
+        }
+        if (b.reihe.isNotEmpty()) {
+            Schild(b.reiheMitBand, kennung = "reihe") { zu(reihenSeite(b.reihe)) }
+            val reihe = Liste.sortiert(bestand.eintraege.filter { it.reihe == b.reihe }, Sortierung.REIHE); val i = reihe.indexOfFirst { it.id == b.id }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                reihe.getOrNull(i - 1)?.let { v -> Schild("‹ ${v.titel}", kennung = "band-davor") { zu(Seite.Einzeln(v.id)) } }
+                reihe.getOrNull(i + 1)?.let { n -> Schild("${n.titel} ›", kennung = "band-danach") { zu(Seite.Einzeln(n.id)) } }
+            }
+        }
+        if (b.genres.isNotEmpty() || b.tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            b.genres.forEach { g -> Schild(g, kennung = "genre-$g") { zu(Seite.Gruppe("Genre", g, Filter(genre = g))) } }
+            b.tags.forEach { t -> Schild("# $t", kennung = "tag-$t") { zu(Seite.Gruppe("Tag", t, Filter(tag = t))) } }
+        }
+        } }
+        if (art.ergaenzbar(b)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Schild(if (b.gesucht.isEmpty()) "Fehlendes laden" else "Erneut suchen", kennung = "laden", klick = laden)
+            if (b.gesucht.isNotEmpty()) Schrift("Am ${datum(b.gesucht)} gesucht: ${art.fehlt(b).joinToString(", ") { it.name }} nicht gefunden.", gross = 14, farbe = f.leise) }
+        if (Feld.TEXTFOTO in art.felder) Textfoto(b, neuesBild, setzen)
+        SelectionContainer { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (b.anmerkung.isNotEmpty()) Column { Schrift("Anmerkung", gross = 13, farbe = f.leise); Schrift(b.anmerkung, gross = 16) }
+            Schrift(b.beschreibung.ifEmpty { "Noch keine Beschreibung." }, gross = 16, farbe = if (b.beschreibung.isEmpty()) f.leise else f.text)
+            Column { for (feld in art.felder) if (feld.info && b[feld].isNotEmpty())
+                Row { Schrift(feld.name, Modifier.width(120.dp), 14, farbe = f.leise); Schrift(feld.anzeige(b[feld]), gross = 14) } }
+        } }
+    }
+}
+
+/** Klappentext vom Foto: aufnehmen (Handy), erkennen und gegenlesen (Rechner). Gespeichert wird erst mit „Übernehmen“. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Textfoto(b: Eintrag, neuesBild: (Bild, Boolean) -> Unit, setzen: (Map<Feld, String>) -> Unit) {
+    val geraet = LocalGeraet.current; val f = LocalFarben.current; val erkennung = geraet.texterkennung; val laden = LocalBilder.current
+    if (b.textfoto.isEmpty()) { if (geraet.bildwege.isNotEmpty()) { var auf by remember(b.id) { mutableStateOf(false) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Schild("Klappentext vom Foto", auf, "text-foto") { auf = !auf }; if (auf) geraet.bildwege.forEach { (name, weg) -> Schild(name, kennung = "textweg-$name") { weg { neuesBild(it, true) } } } } }
+        return }
+    if (erkennung == null) { Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Schrift("Klappentext-Foto liegt bereit, der Text wird nach dem Abgleich am Rechner erkannt.", Modifier.weight(1f).testTag("text-wartet"), 14, farbe = f.leise); Schild("Verwerfen", kennung = "text-weg") { setzen(mapOf(Feld.TEXTFOTO to "")) } }; return }
+    var text by remember(b.textfoto) { mutableStateOf<String?>(null) }; var fehler by remember(b.textfoto) { mutableStateOf<String?>(null) }
+    LaunchedEffect(b.textfoto) { try { val d = laden(b.textfoto); if (d == null) fehler = "Das Foto fehlt noch auf diesem Rechner." else text = erkennung(d) }
+        catch (e: IllegalStateException) { if (e is kotlin.coroutines.cancellation.CancellationException) throw e; fehler = e.message } }
+    Column(Modifier.fillMaxWidth().background(f.flaeche).padding(14.dp), Arrangement.spacedBy(10.dp)) {
+        Schrift("Klappentext vom Foto", fett = true); Schrift(fehler ?: if (text == null) "Text wird erkannt …" else if (text!!.isBlank()) "Kein Text erkannt." else "Bitte gegenlesen, der Text lässt sich hier ändern." +
+            if (b.beschreibung.isEmpty()) "" else " Übernehmen ersetzt die Beschreibung unten.", Modifier.testTag("text-stand"), 14, farbe = if (fehler != null) f.akzent else f.leise)
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { Cover(b.textfoto, b.titel, 230.dp); text?.let { t -> Eingabezeile(t, "Text", "text-erkannt", Modifier.weight(1f), true) { text = it } } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!text.isNullOrBlank()) Schild("Übernehmen", true, "text-uebernehmen") { setzen(mapOf(Feld.BESCHREIBUNG to text!!.trim(), Feld.TEXTFOTO to "")) }
+            Schild("Verwerfen", kennung = "text-weg") { setzen(mapOf(Feld.TEXTFOTO to "")) } }
+    }
+}

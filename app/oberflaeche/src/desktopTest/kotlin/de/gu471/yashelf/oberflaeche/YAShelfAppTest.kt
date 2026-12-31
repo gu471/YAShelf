@@ -1,0 +1,154 @@
+package de.gu471.yashelf.oberflaeche
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.v2.runComposeUiTest
+import de.gu471.yashelf.*
+import de.gu471.yashelf.sammlung.buecher.*
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalTestApi::class)
+class YAShelfAppTest {
+    private class Probe(vararg b: Buch) : Quelle {
+        private var nr = 0L
+        private val l = b.flatMap { x -> x.werte.map { Aenderung(x.id, it.key.schluessel, it.value, 1, "test", ++nr) } }.toMutableList()
+        override var bestand by mutableStateOf(Bestand.aus(l)); override val meldung: String? = null
+        var kaputt = false
+        private fun dazu(id: String, w: Map<String, String>): String? {
+            if (kaputt) return "Platte voll"
+            w.forEach { l += Aenderung(id, it.key, it.value, 2, "test", ++nr) }; bestand = Bestand.aus(l); return null
+        }
+        override fun setzen(id: String, werte: Map<Feld, String>) = dazu(id, werte.mapKeys { it.key.schluessel }).also { zuletzt = werte }
+        var zuletzt: Map<Feld, String> = emptyMap()
+        override fun genreAnlegen(name: String) = dazu(GENRE_LISTE, mapOf(name to "ja"))
+        override fun loeschen(id: String) = dazu(id, mapOf(GELOESCHT to "ja"))
+        var bildNeu: ByteArray? = null; override suspend fun coverSetzen(id: String, bild: ByteArray?): String? { bildNeu = bild; return null }
+        override suspend fun textfotoSetzen(id: String, bild: ByteArray): String? = dazu(id, mapOf("textfoto" to "t.jpg"))
+        override suspend fun nachschlagen(nummer: String) = when (nummer) { "9783551551672" -> Buch("", titel = "Abgrund", autoren = listOf("Philine Pohlmann")); "9783000002021" -> Buch("", titel = "Fremdes"); else -> null }
+        override fun neuLaden() {}
+        override suspend fun bild(datei: String): ByteArray? = if (datei == "t.jpg") ByteArray(9) else null
+        override suspend fun anlegen(nummer: String): Quelle.Ergebnis { dazu("n$nummer", mapOf("titel" to "Neues $nummer", "isbn" to nummer)); return Quelle.Ergebnis("Angelegt", "n$nummer") }
+        override suspend fun ergaenzen(ids: List<String>, fortschritt: (Int, Int) -> Unit): Quelle.Ergebnis { gesuchteIds = ids; return Quelle.Ergebnis("${ids.size} geprüft") }
+        var gesuchteIds: List<String> = emptyList()
+    }
+    private fun probe() = Probe(Buch("p1", titel = "Abgrund", reihe = "Parabel", band = "1", autoren = listOf("P. Pohlmann"), genres = listOf("Horror")),
+        Buch("p3", titel = "Ebbe", reihe = "Parabel", band = "3", autoren = listOf("P. Pohlmann")), Buch("x", titel = "Zebra", autoren = listOf("A. Adam"), genres = listOf("Horror")))
+
+    @Test fun suchenFilternSortieren() = runComposeUiTest {
+        setContent { YAShelfApp(probe()) }
+        onNodeWithTag("anzahl").assertTextEquals("3 von 3")
+        onNodeWithTag("suche").performTextInput("pohlmann"); onNodeWithTag("anzahl").assertTextEquals("2 von 3"); onNodeWithTag("buch-x").assertDoesNotExist()
+        onNodeWithTag("suche").performTextClearance()
+        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("genre-Horror").performClick(); onNodeWithTag("anzahl").assertTextEquals("2 von 3")
+        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("anzahl").assertTextEquals("3 von 3")
+        fun oben(t: String) = onNodeWithTag(t).getUnclippedBoundsInRoot().top
+        assertTrue(oben("buch-p1") < oben("buch-x"), "beim Start nach Titel"); assertTrue(onNodeWithTag("reihe-p1", useUnmergedTree = true).getUnclippedBoundsInRoot().top > oben("buch-p1"))
+        onNodeWithTag("sortieren").performClick(); onNodeWithTag("sort-TITEL").performClick()
+        assertTrue(oben("buch-x") < oben("buch-p1"), "Titel absteigend")
+    }
+    @Test fun reiheUndGelesen() = runComposeUiTest {
+        val q = probe(); setContent { YAShelfApp(q) }
+        onNodeWithTag("buch-p1").performClick(); onNodeWithTag("band-davor").assertDoesNotExist()
+        onNodeWithTag("reihe").performClick(); onNodeWithTag("gruppeninfo").assertTextEquals("2 Bücher, 0 gelesen · fehlt: Band 2")
+        onNodeWithTag("zurueck").performClick(); onNodeWithTag("band-danach").performClick(); onNodeWithTag("band-davor").assertExists()
+        onNodeWithTag("gelesen").performClick(); assertTrue(q.bestand.eintraege.first { it.id == "p3" }.gelesen)
+        q.kaputt = true; onNodeWithTag("gelesen").performClick(); onNodeWithTag("meldung").assertTextEquals("Nicht gespeichert: Platte voll")
+        repeat(2) { onNodeWithTag("zurueck").performClick() }; onNodeWithTag("liste").assertExists()
+    }
+    @Test fun wasFehlt() = runComposeUiTest {
+        val q = probe(); q.setzen("x", mapOf(Buecher.ISBN to "9783000001017", Feld.GESUCHT to "2026-12-30")); q.setzen("p3", mapOf(Buecher.ISBN to "9783551551672"))
+        setContent { YAShelfApp(q) }; onNodeWithTag("was-fehlt").assertTextEquals("Was fehlt: 3").performClick()
+        fun text(t: String) = onNodeWithTag(t, useUnmergedTree = true)
+        text("luecken-p3").assertTextEquals("Fehlt: Cover, Klappentext, Genres"); text("stand-p3").assertTextEquals("Noch nicht gesucht")
+        text("stand-x").assertTextEquals("Am 30.12.2026 gesucht, im Netz nicht gefunden"); text("stand-p1").assertTextEquals("Ohne ISBN, bitte von Hand ergänzen")
+        onNodeWithTag("nur-genres").assertTextEquals("Genres: 1").performClick(); onNodeWithTag("fehlt-x").assertDoesNotExist(); onNodeWithTag("nur-genres").performClick()
+        onNodeWithTag("offene-suchen").assertTextEquals("1 im Netz suchen").performClick(); waitForIdle(); assertTrue(q.gesuchteIds == listOf("p3")); onNodeWithTag("erneut-suchen").performClick(); waitForIdle(); assertTrue(q.gesuchteIds == listOf("x"))
+        onNodeWithTag("fehlt-x").performClick(); onNodeWithTag("bearbeiten").assertExists(); onNodeWithTag("zurueck").performClick(); onNodeWithTag("fehltliste").assertExists()
+    }
+    @Test fun genreSeite() = runComposeUiTest {
+        setContent { YAShelfApp(probe()) }
+        onNodeWithTag("buch-x").performClick(); onNodeWithTag("genre-Horror").performClick()
+        onNodeWithTag("buch-p1").assertExists(); onNodeWithTag("buch-p3").assertDoesNotExist()
+    }
+    @Test fun bearbeiten() = runComposeUiTest {
+        val q = probe(); setContent { YAShelfApp(q) }
+        onNodeWithTag("buch-x").performClick(); onNodeWithTag("bearbeiten").performClick()
+        onNodeWithTag("feld-seiten").performScrollTo().performTextInput("abc"); onNodeWithTag("speichern").performClick(); onNodeWithText("Seiten: bitte eine Zahl.").assertExists()
+        onNodeWithTag("feld-seiten").performTextReplacement("320"); onNodeWithTag("feld-bewertung").performScrollTo().performTextInput("4,5")
+        onNodeWithTag("neu-genre").performScrollTo().performTextInput("Western"); onNodeWithTag("neu-genre-ok").performClick()
+        onNodeWithTag("neu-genre").performTextInput("horror"); onNodeWithTag("neu-genre-ok").performClick()
+        onNodeWithTag("neu-tag").performScrollTo().performTextInput("Aliens"); onNodeWithTag("neu-tag-ok").performClick()
+        onNodeWithTag("speichern").performClick()
+        val b = q.bestand.eintraege.first { it.id == "x" }
+        assertTrue(b.seiten == 320 && b.bewertung == 4.5 && b.genres == listOf("Horror", "Western") && b.tags == listOf("Aliens"), "$b"); assertTrue("Western" in q.bestand.genres)
+        assertTrue(q.zuletzt.keys == setOf(Buecher.SEITEN, Feld.BEWERTUNG, Feld.GENRES, Feld.TAGS), "nur Geändertes: ${q.zuletzt.keys}")
+        onNodeWithTag("tag-Aliens").assertExists()
+    }
+    @Test fun verwerfenFragtUndFehlerBehaeltEntwurf() = runComposeUiTest {
+        val q = probe(); setContent { YAShelfApp(q, Seite.Bearbeiten("x")) }
+        onNodeWithTag("feld-titel").performScrollTo().performTextReplacement("Y"); onNodeWithTag("zurueck").performClick(); onNodeWithTag("frage-nein").performClick()
+        q.kaputt = true; onNodeWithTag("speichern").performClick(); onNodeWithTag("meldung").assertExists(); onNodeWithTag("feld-titel").assertTextContains("Y")
+        onNodeWithTag("zurueck").performClick(); onNodeWithTag("frage-ja").performClick(); onNodeWithTag("liste").assertExists(); onNodeWithText("Zebra").assertExists()
+    }
+    @Test fun loeschenUndNeu() = runComposeUiTest {
+        val q = probe(); setContent { YAShelfApp(q) }
+        onNodeWithTag("buch-x").performClick(); onNodeWithTag("bearbeiten").performClick(); onNodeWithTag("loeschen").performScrollTo().performClick(); onNodeWithTag("frage-ja").performClick()
+        onNodeWithTag("anzahl").assertTextEquals("2 von 2"); onNodeWithTag("neu").performClick(); onNodeWithTag("isbn").performTextInput("123"); onNodeWithTag("anlegen").performClick()
+        waitForIdle(); onNodeWithTag("neu-oeffnen").performClick(); onNodeWithText("Neues 123").assertExists()
+        repeat(2) { onNodeWithTag("zurueck").performClick() }; onNodeWithTag("anzahl").assertTextEquals("3 von 3")
+    }
+    @Test fun stapelScan() = runComposeUiTest {
+        val q = probe(); var melden: (String) -> Unit = {}; val toene = mutableListOf<Boolean>()
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, m -> melden = m }, rueckmeldung = { toene += it })) { YAShelfApp(q) } }
+        onNodeWithTag("scannen").performClick()
+        runOnIdle { repeat(20) { melden("9783551551672") }; repeat(5) { melden("4006381333931") }; repeat(9) { melden("9783423214124") } }
+        onNodeWithTag("scanstand").assertTextEquals("2 neu, 0 schon vorhanden"); assertTrue(toene == listOf(true, true))
+        onNodeWithTag("scan-0").performClick(); onNodeWithText("Neues 9783551551672").assertExists(); onNodeWithTag("zurueck").performClick()
+        onNodeWithTag("scanstand").assertTextEquals("2 neu, 0 schon vorhanden")   // Liste ist nach dem Öffnen noch da
+    }
+    @Test fun scanlisteSpringtZumNeuesten() = runComposeUiTest {
+        val q = probe(); var melden: (String) -> Unit = {}
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, m -> melden = m })) { YAShelfApp(q, Seite.Stapel) } }
+        fun isbn(n: Int) = "97800000$n".let { a -> (0..9).map { a + it }.first { Isbn.lesen(it) != null } }
+        for (n in 1001..1025) { runOnIdle { repeat(3) { melden(isbn(n)) } }; waitForIdle() }
+        onNodeWithTag("scanstand").assertTextEquals("25 neu, 0 schon vorhanden"); onNodeWithTag("scan-24").assertIsDisplayed(); onNodeWithTag("scan-0").assertDoesNotExist()
+        onNodeWithTag("scanliste").performScrollToIndex(24); onNodeWithTag("scan-24").assertDoesNotExist()
+        runOnIdle { repeat(3) { melden(isbn(1030)) } }; waitForIdle(); onNodeWithTag("scan-25").assertIsDisplayed()
+    }
+    @Test fun ohneGenreUndOhneTag() = runComposeUiTest {
+        setContent { YAShelfApp(probe()) }
+        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("genre-ohne").performClick(); onNodeWithTag("anzahl").assertTextEquals("1 von 3"); onNodeWithTag("buch-p3").assertExists()
+        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("filter-tag").performClick(); onNodeWithTag("tag-ohne").performClick(); onNodeWithTag("anzahl").assertTextEquals("3 von 3")
+    }
+    @Test fun klappentextVomFoto() = runComposeUiTest {
+        val q = probe(); q.setzen("x", mapOf(Feld.TEXTFOTO to "t.jpg", Feld.BESCHREIBUNG to "Alt"))
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(texterkennung = { "Erkannt" })) { YAShelfApp(q) } }
+        onNodeWithTag("texte-pruefen").assertTextEquals("1 Klappentext prüfen").performClick(); onNodeWithTag("text-erkannt").performTextInput("!")
+        assertTrue(q.bestand.eintraege.first { it.id == "x" }.beschreibung == "Alt", "erst mit Übernehmen"); onNodeWithTag("text-uebernehmen").performScrollTo().performClick()
+        val b = q.bestand.eintraege.first { it.id == "x" }; assertTrue("Erkannt" in b.beschreibung && "!" in b.beschreibung && b.textfoto.isEmpty(), "$b"); onNodeWithTag("text-erkannt").assertDoesNotExist()
+    }
+    @Test fun imLadenPruefenLegtNichtsAn() = runComposeUiTest {
+        val q = probe(); q.setzen("x", mapOf(Buecher.ISBN to "9783000001017")); var melden: (String) -> Unit = {}; val gemeldet = mutableListOf<Boolean>()
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, m -> melden = m }, rueckmeldung = { gemeldet += it })) { YAShelfApp(q) } }
+        onNodeWithTag("im-laden").performClick()
+        for ((isbn, urteil) in listOf("9783000001017" to "Hast du schon", "9783551551672" to "Hast du schon, andere Ausgabe", "9783000002021" to "Hast du noch nicht", "9781000003031" to "Diese ISBN hast du nicht")) {
+            runOnIdle { repeat(3) { melden(isbn) } }; waitForIdle(); onNodeWithTag("urteil-$isbn", useUnmergedTree = true).assertTextEquals(urteil) }
+        assertTrue(gemeldet == listOf(false, true, true, true) && q.bestand.eintraege.size == 3, "$gemeldet, ${q.bestand.eintraege.size}")
+    }
+    @Test fun lupeBeimZiehen() = runComposeUiTest {
+        val foto = YAShelfAppTest::class.java.getResource("/foto.png")!!.readBytes()
+        setContent { Thema(false) { YAShelfApp(probe(), Seite.Zuschneiden("x", foto)) } }; waitForIdle()
+        onNodeWithTag("lupe").assertDoesNotExist(); onNodeWithTag("ecke-0").performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(30f, 30f)); moveBy(androidx.compose.ui.geometry.Offset(5f, 5f)) }
+        onNodeWithTag("lupe").assertIsDisplayed()
+        onNodeWithTag("ecke-0").performTouchInput { up() }; onNodeWithTag("lupe").assertDoesNotExist()
+    }
+    @Test fun coverErsetzen() = runComposeUiTest {
+        val q = probe(); val bild = javaClass.getResourceAsStream("/foto.png")!!.readBytes(); var groesse = 0 to 0
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(bildwege = listOf("Datei" to { f -> f(Bild(bild)) }), alsJpeg = { p -> groesse = p.breite to p.hoehe; byteArrayOf(7) })) { YAShelfApp(q, Seite.Einzeln("x")) } }
+        onNodeWithTag("cover-aendern").performClick(); onNodeWithTag("bildweg-Datei").performClick()
+        onNodeWithTag("ecke-0").performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(40f, 40f)) }
+        onNodeWithTag("uebernehmen").performClick(); waitUntil { q.bildNeu != null }
+        assertTrue(q.bildNeu!!.contentEquals(byteArrayOf(7)) && groesse.first in 50..100 && groesse.second in 80..150, "$groesse"); onNodeWithTag("cover-aendern").assertExists()
+    }
+}

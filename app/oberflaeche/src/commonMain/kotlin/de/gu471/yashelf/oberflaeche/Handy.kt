@@ -1,0 +1,121 @@
+package de.gu471.yashelf.oberflaeche
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import de.gu471.yashelf.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+/** Bilddatei, aufrecht. [ecken] = das Buch ist schon entzerrt und liegt dort; ringsum ist etwas Rand zum Nachziehen. */
+class Bild(val daten: ByteArray, val ecken: List<Ecke>? = null)
+
+/** Was das Gerät beisteuert. Leere Vorgaben: Funktion wird nicht angeboten. */
+class Geraet(
+    /** Kamerabild; ruft bei jedem erkannten Barcode auf (sehr oft). */
+    val scanner: (@Composable (Modifier, (String) -> Unit) -> Unit)? = null,
+    /** Spürbare Rückmeldung beim Scannen. */
+    val rueckmeldung: (neu: Boolean) -> Unit = {},
+    /** Wege zu einem Bild: Beschriftung und Aufruf; das Ergebnis ist ein aufrechtes Bild als Datei-Inhalt. */
+    val bildwege: List<Pair<String, ((Bild) -> Unit) -> Unit>> = emptyList(),
+    val alsJpeg: ((Punkte) -> ByteArray)? = null,
+    /** Zurück-Taste des Handys. */
+    val zurueckTaste: @Composable (() -> Unit) -> Unit = {},
+    /** Abgleich per Kabel: Beschriftung des Knopfs und Ablauf (Ergebnistext). */
+    /** Text aus einem Bild lesen (nur Rechner); wirft IllegalStateException mit Meldung. */
+    val texterkennung: (suspend (ByteArray) -> String)? = null,
+    val abgleich: Pair<String, suspend () -> String>? = null,
+)
+val LocalGeraet = staticCompositionLocalOf { Geraet() }
+
+internal data class Scanzeile(val lauf: Int, val nr: String, val schonDa: Boolean)
+
+/** Ein Scan-Durchgang. Lebt länger als die Seite: Ein Buch zwischendurch zu öffnen verliert weder Liste noch laufende Suchen. */
+internal class Scanlauf(art: Sammlung) {
+    val stapel = Stapel(lesen = art::nummerLesen); val zeilen = mutableStateListOf<Scanzeile>(); val fehler = mutableStateMapOf<String, String>()
+    val start = kotlin.time.TimeSource.Monotonic.markNow()
+}
+
+/** Kamera bleibt offen, kein Tippen je Buch. */
+@Composable internal fun StapelSeite(lauf: Scanlauf, ablauf: kotlinx.coroutines.CoroutineScope, quelle: Quelle, zurueck: () -> Unit, oeffnen: (String) -> Unit) {
+    val geraet = LocalGeraet.current; val f = LocalFarben.current; val stapel = lauf.stapel; val zeilen = lauf.zeilen; val fehler = lauf.fehler
+    Kopf("${quelle.sammlung.mehrzahl} scannen", zurueck)
+    geraet.scanner?.invoke(Modifier.fillMaxWidth().height(260.dp)) { code ->
+        stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { i -> quelle.bestand.eintraege.any { quelle.sammlung.nummer(it) == i } }?.let { (nr, art) ->
+            val neu = art == Stapel.Art.NEU; geraet.rueckmeldung(neu); zeilen.add(0, Scanzeile(zeilen.size, nr, !neu))
+            if (neu) ablauf.launch { val e = quelle.anlegen(nr); if (e.id == null || quelle.bestand.eintraege.none { quelle.sammlung.nummer(it) == nr && it.titel.isNotEmpty() }) fehler[nr] = e.meldung }
+        } }
+    val neue = zeilen.count { !it.schonDa }
+    Schrift(if (zeilen.isEmpty()) quelle.sammlung.texte.scanHinweis else "$neue neu, ${zeilen.size - neue} schon vorhanden",
+        Modifier.padding(vertical = 12.dp).testTag("scanstand"), farbe = f.leise)
+    // Neuestes steht oben; ohne das hielte die Liste an der bisherigen Stelle fest
+    val stand = rememberLazyListState(); LaunchedEffect(zeilen.size) { if (zeilen.isNotEmpty()) stand.scrollToItem(0) }
+    LazyColumn(Modifier.testTag("scanliste"), stand) { items(zeilen, { it.lauf }) { z ->
+        val b = quelle.bestand.eintraege.firstOrNull { quelle.sammlung.nummer(it) == z.nr }
+        Row(Modifier.fillMaxWidth().testTag("scan-${z.lauf}").clickable(enabled = b != null) { b?.let { oeffnen(it.id) } }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Cover(b?.cover.orEmpty(), b?.titel.orEmpty(), 34.dp)
+            Column(Modifier.weight(1f)) {
+                Schrift(b?.titel?.ifEmpty { null } ?: z.nr, fett = true, zeilen = 2)
+                Schrift(if (z.schonDa) "Schon vorhanden" else fehler[z.nr] ?: if (b?.titel.isNullOrEmpty()) "Wird gesucht …" else "Neu", gross = 13, farbe = if (z.schonDa) f.akzent else f.leise)
+            }
+        }
+        Linie()
+    } }
+}
+
+/** Ecken des Covers anfassen, dann wird das Bild gerade gezogen und zugeschnitten. */
+@Composable internal fun Zuschneideseite(bild: ByteArray, text: Boolean, vorschlag: List<Ecke>?, abbrechen: () -> Unit, fertig: (ByteArray) -> Unit) {
+    val geraet = LocalGeraet.current; val f = LocalFarben.current; val ablauf = rememberCoroutineScope()
+    val b = remember(bild) { runCatching { bild.decodeToImageBitmap() }.getOrNull() }
+    var ecken by remember(bild) { mutableStateOf(vorschlag ?: .06f.let { r -> listOf(Ecke(r, r), Ecke(1 - r, r), Ecke(1 - r, 1 - r), Ecke(r, 1 - r)) }) }
+    var stand by remember(bild) { mutableStateOf(if (b == null || text) "" else if (vorschlag != null) "Automatisch zugeschnitten, bitte prüfen." else "Sucht die Ecken …") }; var zieht by remember { mutableStateOf<Int?>(null) }; var angefasst by remember(bild) { mutableStateOf(false) }
+    // Vorschlag; wer schon zieht, behält seine Ecken. Beim Klappentext nicht: gesucht ist der Textblock, nicht der Buchrand
+    if (!text && vorschlag == null) LaunchedEffect(b) { if (b != null) { val e = withContext(Dispatchers.Default) { val p = IntArray(b.width * b.height); b.readPixels(p); Eckensuche.finden(Punkte(p, b.width, b.height)) }
+        if (!angefasst && e != null) ecken = e; stand = if (e == null) "Ecken nicht sicher erkannt." else "Ecken vorgeschlagen, bitte prüfen." } }
+    var rechnet by remember { mutableStateOf(false) }; var fehler by remember { mutableStateOf<String?>(null) }
+    Kopf(if (text) "Klappentext zuschneiden" else "Cover zuschneiden", abbrechen) { if (b != null) Schild(if (rechnet) "Rechnet …" else "Übernehmen", true, "uebernehmen") { if (!rechnet) { rechnet = true
+        ablauf.launch { try { fertig(withContext(Dispatchers.Default) { val p = IntArray(b.width * b.height); b.readPixels(p); geraet.alsJpeg!!(Entzerren.geradeziehen(Punkte(p, b.width, b.height), ecken, if (text) 2400 else 1200)) }) }
+            catch (e: IllegalArgumentException) { fehler = "Das geht so nicht: ${e.message}" } finally { rechnet = false } } } } }
+    if (b == null) { Schrift("Dieses Bild lässt sich nicht lesen.", fett = true, farbe = f.akzent); return }
+    Schrift(fehler ?: if (text && vorschlag != null) "Die ganze Rückseite ist ausgewählt, das genügt meist. Die vier Punkte lassen sich ziehen." else if (text) "Die vier Punkte um den Textblock ziehen, ohne Bilder und Barcode." else "$stand Die vier Punkte lassen sich ziehen.".trim(), Modifier.padding(bottom = 12.dp), farbe = f.leise)
+    BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = 24.dp), Alignment.Center) {
+        val faktor = minOf(maxWidth.value / b.width, maxHeight.value / b.height); val w = (b.width * faktor).dp; val h = (b.height * faktor).dp
+        val d = LocalDensity.current; val pw = with(d) { w.toPx() }; val ph = with(d) { h.toPx() }; val griff = 44.dp; val halb = with(d) { griff.toPx() / 2 }
+        Box(Modifier.size(w, h)) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawImage(b, dstOffset = IntOffset.Zero, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium)
+                for (i in 0..3) { val a = ecken[i]; val z = ecken[(i + 1) % 4]; drawLine(f.akzent, Offset(a.x * size.width, a.y * size.height), Offset(z.x * size.width, z.y * size.height), 3.dp.toPx()) }
+            }
+            ecken.forEachIndexed { i, e -> Box(Modifier.offset { IntOffset((e.x * pw - halb).roundToInt(), (e.y * ph - halb).roundToInt()) }.size(griff).testTag("ecke-$i")
+                .pointerInput(bild, pw, ph) { detectDragGestures({ zieht = i }, { zieht = null }, { zieht = null }) { c, zug -> c.consume(); angefasst = true; val alt = ecken[i]
+                    ecken = ecken.toMutableList().also { it[i] = Ecke((alt.x + zug.x / pw).coerceIn(0f, 1f), (alt.y + zug.y / ph).coerceIn(0f, 1f)) } } }, Alignment.Center) {
+                Box(Modifier.size(22.dp).background(f.akzent, CircleShape).border(2.dp, Color.White, CircleShape)) } }
+            // Lupe: Der Finger verdeckt die Ecke; gezeigt wird sie dreifach vergrößert in der gegenüberliegenden oberen Ecke
+            zieht?.let { i -> val e = ecken[i]; val gr = 130.dp
+                Canvas(Modifier.align(if (e.x < .5f && e.y < .5f) Alignment.TopEnd else if (e.y < .5f) Alignment.TopStart else if (e.x < .5f) Alignment.TopEnd else Alignment.TopStart).size(gr).testTag("lupe").border(2.dp, f.akzent).clipToBounds()) {
+                    drawRect(Color.Black); val m = 3f; val mitte = size.width / 2
+                    drawImage(b, dstOffset = IntOffset((mitte - e.x * pw * m).roundToInt(), (mitte - e.y * ph * m).roundToInt()), dstSize = IntSize((pw * m).roundToInt(), (ph * m).roundToInt()))
+                    for (n in listOf((i + 1) % 4, (i + 3) % 4)) { val z = ecken[n]; drawLine(f.akzent, Offset(mitte, mitte), Offset(mitte + (z.x - e.x) * pw * m, mitte + (z.y - e.y) * ph * m), 1.5.dp.toPx()) }
+                } }
+        }
+    }
+}

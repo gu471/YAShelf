@@ -1,0 +1,77 @@
+package de.gu471.yashelf
+
+/** Vergleichsform: klein, Umlaute wie im Telefonbuch-Alltag (ä = a, ß = ss), Zeichen wie „’“ oder „.“ egal. */
+fun sortierForm(s: String): String = buildString {
+    for (c in s.lowercase()) when (c) {
+        'ä', 'à', 'á', 'â' -> append('a'); 'ö', 'ó', 'ô' -> append('o'); 'ü', 'ú', 'û' -> append('u')
+        'é', 'è', 'ê', 'ë' -> append('e'); 'í', 'î', 'ï' -> append('i'); 'ç' -> append('c'); 'ñ' -> append('n'); 'ß' -> append("ss")
+        else -> if (c.isLetterOrDigit()) append(c) else if (isNotEmpty() && last() != ' ') append(' ')
+    }
+}.trim()
+
+/** Zum Sortieren: Zahlen nach ihrem Wert, „Parabel 2“ vor „Parabel 10“. */
+fun sortierSchluessel(s: String): String = Regex("""\d+""").replace(sortierForm(s)) { it.value.padStart(8, '0') }
+
+/** Titel zum Sortieren. Beginnt er mit dem Reihennamen, zählt dort die Bandnummer: „Parabel: Am Rand“ (Band 1) vor „Parabel 2“. */
+fun titelSchluessel(b: Eintrag): String {
+    val t = sortierSchluessel(b.titel); val r = sortierSchluessel(b.reihe); val z = b.bandZahl
+    if (r.isEmpty() || z == null || !(t == r || t.startsWith("$r "))) return t
+    return "$r ${z.toInt().toString().padStart(8, '0')} ${((z % 1) * 100).toInt().toString().padStart(2, '0')} $t"
+}
+
+/** „Philine P. Pohlmann“ → „pohlmann philine p“. */
+fun nachnameZuerst(name: String): String = sortierForm(name.substringAfterLast(' ') + " " + name.substringBeforeLast(' ', ""))
+
+/** Eine Art zu sortieren; [wert] null = ohne Angabe, steht immer am Ende. */
+class Sortierung(val name: String, val anzeige: String, val wert: (Eintrag) -> Comparable<*>?) {
+    companion object {
+        /** Sortierung nach einem Feld, passend zu seiner Art; Listen zählen nach ihrem ersten Eintrag. */
+        fun nach(f: Feld, anzeige: String = f.name) = Sortierung(f.schluessel.uppercase(), anzeige) { e -> when (f.art) {
+            Art.ZAHL -> e[f].toIntOrNull(); Art.BEWERTUNG -> e[f].toDoubleOrNull(); Art.JA_NEIN -> e[f] == "ja"; Art.DATUM -> e[f].ifEmpty { null }
+            Art.LISTE -> e.liste(f).firstOrNull()?.let(::sortierForm); else -> e[f].ifEmpty { null }?.let(::sortierForm) } }
+        fun nachPerson(anzeige: String, f: Feld) = Sortierung("PERSON", anzeige) { e -> e.liste(f).firstOrNull()?.let(::nachnameZuerst) }
+        val TITEL = Sortierung("TITEL", "Titel", ::titelSchluessel); val REIHE = Sortierung("REIHE", "Reihe und Band") { it.reihe.ifEmpty { null }?.let(::sortierSchluessel) }
+        val ERSCHIENEN = nach(Feld.ERSCHIENEN); val GENRE = nach(Feld.GENRES, "Genre"); val BEWERTUNG = nach(Feld.BEWERTUNG); val HINZUGEFUEGT = nach(Feld.HINZUGEFUEGT)
+    }
+}
+
+/** Alle Einschränkungen gelten zusammen; null = egal, bei [genre] und [tag] leer = Einträge ohne. [gruppe] = dieser Wert steht in diesem Feld (Autor, Reihe …). */
+data class Filter(val suche: String = "", val erledigt: Boolean? = null, val genre: String? = null, val tag: String? = null, val gruppe: Pair<Feld, String>? = null)
+
+object Liste {
+    /** Jedes Suchwort muss irgendwo im Eintrag vorkommen (auch als Wortteil). Eine ganze Nummer (ISBN …) geht mit und ohne Striche. */
+    fun passt(e: Eintrag, f: Filter, s: Sammlung): Boolean {
+        if (f.erledigt != null && s.erledigt(e) != f.erledigt) return false
+        if (f.genre != null && (if (f.genre.isEmpty()) e.genres.isNotEmpty() else f.genre !in e.genres)) return false
+        if (f.tag != null && (if (f.tag.isEmpty()) e.tags.isNotEmpty() else f.tag !in e.tags)) return false
+        f.gruppe?.let { (feld, wert) -> if (if (feld.art == Art.LISTE) wert !in e.liste(feld) else wert != e[feld]) return false }
+        if (f.suche.isBlank()) return true
+        s.nummerLesen(f.suche)?.let { return s.nummer(e) == it }
+        val text = sortierForm(s.felder.filter { it.suchbar }.joinToString(" ") { e[it] })
+        return sortierForm(f.suche).split(' ').all { it in text }
+    }
+
+    /** Sortiert; Einträge ohne Wert stehen immer am Ende, auch absteigend. Bei Gleichstand: Reihe/Band, dann Titel. */
+    fun sortiert(eintraege: List<Eintrag>, nach: Sortierung, absteigend: Boolean = false): List<Eintrag> {
+        val wert = nach.wert
+        val danach = compareBy<Eintrag>({ sortierSchluessel(it.reihe) }, { it.bandZahl ?: Double.MAX_VALUE }, { sortierSchluessel(it.titel) }, { it.id })
+        val (mit, ohne) = eintraege.partition { wert(it) != null }
+        @Suppress("UNCHECKED_CAST")   // je Sortierung liefert wert() immer denselben Typ
+        val haupt = Comparator<Eintrag> { a, b -> compareValues(wert(a) as Comparable<Any>, wert(b) as Comparable<Any>) }
+        return mit.sortedWith((if (absteigend) haupt.reversed() else haupt).then(danach)) + ohne.sortedWith(danach)
+    }
+
+    /** Dasselbe Werk in anderer Ausgabe: gleicher Titel und eine gemeinsame Person nach Nachname (fehlt sie, zählt der Titel allein). */
+    fun andereAusgabe(eintraege: List<Eintrag>, b: Eintrag, s: Sammlung): Eintrag? {
+        fun namen(x: Eintrag) = s.personen(x).map { sortierForm(it).substringAfterLast(' ') }.toSet()
+        val t = sortierForm(b.titel); if (t.isEmpty()) return null
+        return eintraege.firstOrNull { x -> (sortierForm(x.titel) == t || x.untertitel.isNotEmpty() && sortierForm(x.titel + " " + x.untertitel) == t || b.untertitel.isNotEmpty() && sortierForm(b.titel + " " + b.untertitel) == sortierForm(x.titel)) &&
+            (namen(x).isEmpty() || namen(b).isEmpty() || namen(x).any { it in namen(b) }) }
+    }
+
+    /** Lücken einer Reihe: Bände 1 bis zum höchsten vorhandenen, die fehlen. */
+    fun fehlendeBaende(eintraege: List<Eintrag>): List<Int> {
+        val da = eintraege.mapNotNull { it.bandZahl }.filter { it % 1.0 == 0.0 }.map { it.toInt() }.toSet()
+        return (1..(da.maxOrNull() ?: 0).coerceAtMost(200)).filter { it !in da }
+    }
+}

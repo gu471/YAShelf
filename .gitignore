@@ -1,0 +1,15 @@
+# Bauergebnisse liegen im Cache-Ordner (siehe bau); falls doch etwas hier entsteht:
+build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+
+# Schlüssel und eigene Daten gehören nie ins Repo
+*.p12
+*.jks
+*.keystore
+*.jsonl
+*.csv
+daten/
+aufnahmen/

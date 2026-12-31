@@ -1,0 +1,89 @@
+package de.gu471.yashelf.oberflaeche
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import de.gu471.yashelf.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicInteger
+
+/** [Quelle] über [Speicher] und [Datenquelle]; für Linux und Android. Cover: unveränderliche Dateien `<kennung>-<prüfsumme>.jpg`. */
+class SpeicherQuelle(val speicher: Speicher, private val cover: File, private val daten: Datenquelle? = datenquelle(speicher.sammlung),
+                     private val heute: () -> String = { java.time.LocalDate.now().toString() }) : Quelle {
+    override var bestand by mutableStateOf(speicher.laden()); private set
+    override var meldung by mutableStateOf(meldungText()); private set
+    private fun meldungText() = speicher.probleme.takeIf { it.isNotEmpty() }?.let { (if (speicher.gesperrt) "App veraltet, Eingabe gesperrt. " else "") + "Nicht gelesen: " + it.joinToString("; ") }
+
+    private fun sicher(f: () -> Unit): String? = try { f(); null } catch (e: Exception) { e.printStackTrace(); e.message ?: e.toString() }
+    override fun setzen(id: String, werte: Map<Feld, String>) = sicher { bestand = speicher.setzen(werte.map { Triple(id, it.key.schluessel, it.value) }) }
+    override fun genreAnlegen(name: String) = sicher { bestand = speicher.setzen(listOf(Triple(sammlung.genreListe, name.trim(), "ja"))) }
+    override fun loeschen(id: String) = sicher { bestand = speicher.setzen(listOf(Triple(id, GELOESCHT, "ja"))) }
+    override fun neuLaden() { bestand = speicher.laden(); meldung = meldungText() }
+    override suspend fun coverSetzen(id: String, bild: ByteArray?) = bildSetzen(id, bild, Feld.COVER, id)
+    override suspend fun textfotoSetzen(id: String, bild: ByteArray) = bildSetzen(id, bild, Feld.TEXTFOTO, "$id-text")
+    private suspend fun bildSetzen(id: String, bild: ByteArray?, feld: Feld, name: String): String? = try {
+        setzen(id, if (bild == null) mapOf(feld to "", Feld.GESUCHT to "") else mapOf(feld to withContext(Dispatchers.IO) { bildSpeichern(name, bild) }))
+    } catch (e: java.io.IOException) { e.printStackTrace(); e.message ?: e.toString() }
+    override suspend fun bild(datei: String): ByteArray? = withContext(Dispatchers.IO) { File(cover, File(datei).name).takeIf { it.isFile }?.readBytes() }
+
+    private fun bildSpeichern(id: String, d: ByteArray): String {
+        val name = "$id-" + MessageDigest.getInstance("SHA-256").digest(d).take(4).joinToString("") { "%02x".format(it) } + if (d[0] == 0x89.toByte()) ".png" else ".jpg"
+        val ziel = File(cover, name); if (ziel.exists()) return name
+        if (!cover.isDirectory && !cover.mkdirs()) throw java.io.IOException("Ordner $cover nicht anlegbar")
+        val tmp = File(cover, ".$name.tmp"); tmp.outputStream().use { it.write(d); it.fd.sync() }
+        if (!tmp.renameTo(ziel)) { tmp.delete(); throw java.io.IOException("Umbenennen nach $ziel fehlgeschlagen") }
+        return name
+    }
+
+    override suspend fun anlegen(nummer: String): Quelle.Ergebnis {
+        val art = sammlung.nummer.name; val nr = sammlung.nummerLesen(nummer) ?: return Quelle.Ergebnis("„$nummer“ ist keine gültige $art.")
+        bestand.eintraege.firstOrNull { sammlung.nummer(it) == nr }?.let { return Quelle.Ergebnis("Schon vorhanden: ${it.titel.ifEmpty { nr }}", it.id) }
+        val id = sammlung.kennung(nr)
+        // erst die Nummer sichern, dann suchen: ohne Netz oder bei Abbruch ist das Stück trotzdem erfasst
+        sicher { speicher.anlegen(listOf(Eintrag(id, mapOf(sammlung.nummer to nr, Feld.HINZUGEFUEGT to heute())))); bestand = speicher.bestand() }?.let { return Quelle.Ergebnis("Nicht gespeichert: $it") }
+        val fehler = einesErgaenzen(bestand.eintraege.first { it.id == id }).fehler
+        val titel = bestand.eintraege.firstOrNull { it.id == id }?.titel.orEmpty()
+        return Quelle.Ergebnis(when { titel.isNotEmpty() -> "Angelegt: $titel"; fehler != null -> "$art gespeichert, aber keine Verbindung ($fehler). Später „Fehlendes laden“."
+            daten == null -> "$art gespeichert. Bitte von Hand ausfüllen."; else -> "$art gespeichert, aber keine Quelle kennt sie. Bitte von Hand ausfüllen." }, id)
+    }
+
+    override suspend fun nachschlagen(nummer: String) = withContext(Dispatchers.IO) { daten?.suchen(nummer, mitBild = false, mitText = false)?.eintrag?.takeIf { it.titel.isNotEmpty() } }
+
+    private class Ergaenzt(val felder: Set<Feld> = emptySet(), val fehler: String? = null, val gedrosselt: Boolean = false)
+
+    /** Sucht nur, was fehlt. [angaben] = false: die Nationalbibliothek nicht fragen (gedrosselt), nur ein Cover holen. */
+    private suspend fun einesErgaenzen(b: Eintrag, angaben: Boolean = true): Ergaenzt = if (daten == null) Ergaenzt() else try {
+        val f = withContext(Dispatchers.IO) { daten.suchen(sammlung.nummer(b), mitBild = b.cover.isEmpty(), mitAngaben = angaben && sammlung.angabenFehlen(b), mitText = b.beschreibung.isEmpty()) }
+        // Stand von jetzt, nicht von vor dem Laden: inzwischen Eingegebenes bleibt
+        val alt = bestand.eintraege.firstOrNull { it.id == b.id }
+        if (alt == null) Ergaenzt() else {
+            val bild = f.bild?.takeIf { alt.cover.isEmpty() }?.let { withContext(Dispatchers.IO) { bildSpeichern(b.id, it) } }
+            val neu = sammlung.ergaenzt(alt, if (bild != null) f.eintrag.mit(Feld.COVER, bild) else f.eintrag)
+            // Nur eine vollständige, störungsfreie Suche zählt als „gesucht“; sonst bleibt der Eintrag für das nächste Mal vorgemerkt
+            val fertig = angaben && f.fehler.isEmpty() && sammlung.fehlt(neu).isNotEmpty()
+            val werte = sammlung.felder.filter { neu[it] != alt[it] }.associateWith { neu[it] } + if (fertig && alt.gesucht != heute()) mapOf(Feld.GESUCHT to heute()) else emptyMap()
+            val fehler = if (werte.isEmpty()) null else setzen(b.id, werte)?.let { "nicht gespeichert: $it" }
+            Ergaenzt(if (fehler == null) werte.keys else emptySet(), fehler ?: f.fehler.firstOrNull(), f.gedrosselt)
+        }
+    } catch (e: java.io.IOException) { e.printStackTrace(); Ergaenzt(fehler = e.message ?: e.toString()) }
+
+    override suspend fun ergaenzen(ids: List<String>, fortschritt: (Int, Int) -> Unit): Quelle.Ergebnis = coroutineScope {
+        val fertig = AtomicInteger(); val grenze = Semaphore(2); val gedrosselt = java.util.concurrent.atomic.AtomicBoolean()
+        val offen = bestand.eintraege.filter { it.id in ids && sammlung.ergaenzbar(it) }
+        if (offen.isEmpty()) return@coroutineScope Quelle.Ergebnis("Es fehlt nichts.")
+        fortschritt(0, offen.size)
+        val funde = offen.map { b -> async { grenze.withPermit {
+            // nach der ersten Absage nicht weiter anklopfen, sonst dauert die Sperre länger
+            val e = if (gedrosselt.get() && sammlung.angabenFehlen(b)) einesErgaenzen(b, false).let { Ergaenzt(it.felder, it.fehler ?: "gedrosselt", true) } else einesErgaenzen(b)
+            if (e.gedrosselt) gedrosselt.set(true)
+            fortschritt(fertig.incrementAndGet(), offen.size); e } } }.awaitAll()
+        fun zahl(f: Feld) = funde.count { f in it.felder }
+        val fehler = funde.mapNotNull { it.fehler }.sortedBy { it == "gedrosselt" }
+        Quelle.Ergebnis("${zahl(Feld.BESCHREIBUNG)} Beschreibungen, ${zahl(Feld.COVER)} Cover und ${zahl(Feld.GENRES)} Genres ergänzt (${offen.size} ${sammlung.mehrzahl} geprüft)." +
+            if (fehler.isEmpty()) "" else " Bei ${fehler.size} gab es Fehler (${fehler.first()}).")
+    }
+}

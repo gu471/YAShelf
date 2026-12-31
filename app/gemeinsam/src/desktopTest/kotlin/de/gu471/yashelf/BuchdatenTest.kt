@@ -1,0 +1,68 @@
+package de.gu471.yashelf
+
+import de.gu471.yashelf.sammlung.buecher.*
+import java.io.IOException
+import kotlin.test.*
+
+class BuchdatenTest {
+    private val isbn = "9783551551672"
+    private fun feld(tag: String, vararg u: Pair<String, String>) = "<datafield tag=\"$tag\">" + u.joinToString("") { "<subfield code=\"${it.first}\">${it.second}</subfield>" } + "</datafield>"
+    private fun satz(vararg f: String) = "<record xmlns=\"http://www.loc.gov/MARC21/slim\">${f.joinToString("")}</record>"
+    private fun antwort(vararg s: String) = "<r xmlns=\"http://www.loc.gov/zing/srw/\"><records>${s.joinToString("") { "<record><recordData>$it</recordData></record>" }}</records></r>".encodeToByteArray()
+    private val druck = satz(feld("020", "a" to isbn), feld("041", "a" to "ger"), feld("100", "a" to "Adam, A. B.", "4" to "aut"), feld("700", "a" to "Zett, Eva", "4" to "trl"),
+        feld("245", "a" to "\u0098Die\u009c Probe", "b" to "Roman"), feld("264", "b" to "Verlag X", "c" to "Februar 2021"), feld("300", "a" to "383 Seiten"),
+        feld("490", "a" to "Piper", "v" to "30503"), feld("800", "t" to "Probenreihe", "v" to "[Band 2]"), feld("653", "a" to "(Produktform)Paperback"), feld("653", "a" to "Aliens"), feld("653", "a" to "Bestseller"),
+        feld("856", "3" to "Inhaltstext", "u" to "https://x/blurb"))
+    private val online = satz(feld("020", "a" to isbn), feld("245", "a" to "Online"), feld("300", "a" to "Online-Ressource"))
+    private val fremd = satz(feld("020", "a" to "9783423214124"), feld("245", "a" to "Fremd"), feld("300", "a" to "9 Seiten"))
+    private val bild = ByteArray(2000).also { it[0] = 0xFF.toByte(); it[1] = 0xD8.toByte() }
+
+    @Test fun nationalbibliothek() {
+        val f = Buchdaten { u -> when { "sru" in u -> antwort(fremd, online, druck); "blurb" in u -> "<html><head>x</head><body>A &amp; B<br/><br/>C&#8211;D<br/>Quelle/Source: <a>b</a></body></html>".encodeToByteArray(); "dnb.de/opac" in u -> bild; else -> null } }.suchen(isbn)
+        assertEquals(Buch("isbn-$isbn", isbn, "Die Probe", "", listOf("A. B. Adam"), listOf("Eva Zett"), "Verlag X", "2021", 383, "de", reihe = "Probenreihe", band = "2",
+            beschreibung = "A & B\n\nC–D", schlagworte = listOf("Aliens")), f.eintrag)
+        assertContentEquals(bild, f.bild); assertTrue(f.fehler.isEmpty())
+    }
+    @Test fun ersatzquelleUndPlatzhalterbild() {
+        val ol = """{"ISBN:$isbn":{"title":"Oktave","subtitle":"Science Fiction Thriller","authors":[{"name":"T. A"}],"pagination":"212","publish_date":"Apr 06, 2018"}}"""
+        val f = Buchdaten { u -> when { "sru" in u -> antwort(fremd); "api/books" in u -> ol.encodeToByteArray(); "opac" in u -> "<html>".encodeToByteArray(); else -> null } }.suchen(isbn)
+        assertEquals("Oktave", f.eintrag.titel); assertEquals(212, f.eintrag.seiten); assertEquals("2018", f.eintrag.erschienen); assertNull(f.bild)
+    }
+    @Test fun netzfehlerIstKeinLeererTreffer() {
+        val f = Buchdaten { throw IOException("kein Netz") }.suchen(isbn); assertTrue(f.leer); assertEquals(4, f.fehler.size)
+        val nichts = Buchdaten { u -> if ("sru" in u) antwort() else null }.suchen(isbn); assertTrue(nichts.leer); assertTrue(nichts.fehler.isEmpty())
+    }
+    @Test fun ergaenztNurLeeres() {
+        val alt = Buch("a", titel = "Meins", reihe = "R"); val e = Buecher.ergaenzt(alt, Buch("b", titel = "X", seiten = 5, reihe = "Q", band = "9"))
+        assertEquals(Buch("a", titel = "Meins", reihe = "R", seiten = 5), e)
+        val p = Buch("a", titel = "Parabel: Am Rand der Wüste"); assertEquals(p, Buecher.ergaenzt(p, Buch("b", untertitel = Bereinigung.titel("Parabel", "am Rand der Wüste ; Roman", "", "").untertitel)))
+    }
+    @Test fun genres() {
+        fun g(vararg f: String, gattung: String = "", ddc: String = "830") = Buchdaten.genres(f.toList(), listOf(gattung), listOf(ddc, "B"))
+        assertEquals(listOf("Science-Fiction", "Horror"), g("(VLB-WN)2131: Taschenbuch / Belletristik/Science Fiction", "horror", "weltraumhorror"))
+        assertEquals(listOf("Science-Fiction", "Thriller"), g("(BISAC Subject Heading)FIC028020", "(BISAC Subject Heading)FIC015000", "(BISAC Subject Heading)PET006000", "SF", "Thriller"), "nur der erste BISAC-Code zählt")
+        assertEquals(listOf("Science-Fiction", "Space Opera"), g("SpaceOpera")); assertEquals(listOf("Thriller"), g(gattung = "Krimis, Thriller, Spionage"))
+        assertEquals(listOf("Sachbuch"), g(ddc = "153.4")); assertEquals(emptyList(), g(gattung = "Belletristische Darstellung"))
+    }
+    @Test fun nurFehlendesHolen() {
+        val gefragt = mutableListOf<String>(); val d = Buchdaten { gefragt += it; null }
+        d.suchen("9783551551672", mitAngaben = false); assertEquals(true, gefragt.isNotEmpty() && gefragt.none { "services.dnb.de" in it || "api/books" in it }, "$gefragt")
+        gefragt.clear(); d.suchen("9783551551672", mitBild = false); assertEquals(true, gefragt.none { "cover" in it }, "$gefragt")
+    }
+    @Test fun erkanntenTextOrdnen() = assertEquals("Ein Raumschiff fliegt los.\n\nSci-Fi am Rand", erkanntenTextOrdnen("Ein Raum-\nschiff fliegt\nlos.\n\n~ — =\n\nSci-Fi\nam Rand\n\u000c"))
+    @Test fun bildresteFallenWegWoerterBleiben() {
+        fun w(zeile: Int, sicher: Int, t: String, absatz: Int = 1) = "5\t1\t1\t$absatz\t$zeile\t1\t0\t0\t9\t9\t$sicher\t$t"
+        assertEquals("Es war Gravitation da\n\nEnde", ausTsv(listOf("level\t…", w(1, 95, "Es"), w(1, 90, "war"), w(1, 20, "Gravitation"), w(1, 40, "ur"), w(1, 96, "da"),
+            w(1, 91, "Ende", 2), w(1, 25, "RER", 3), w(1, 30, "eEn", 3)).joinToString("\n")).text)
+    }
+    @Test fun fotofuehrungLoestViermalAus() {
+        val f = Fotofuehrung(); val form = .75f; val offen = mutableListOf<Int>()
+        fun buch(mx: Float, my: Float, b: Float = .5f) = listOf(Ecke(mx - b / 2, my - .3f), Ecke(mx + b / 2, my - .3f), Ecke(mx + b / 2, my + .3f), Ecke(mx - b / 2, my + .3f))
+        assertEquals(null, f.bild(null, 9.0, form).ziel); assertEquals("Etwas weiter weg.", f.bild(buch(.5f, .5f, .9f), 9.0, form).hinweis)
+        repeat(9) { assertEquals(false, f.bild(buch(.5f, .5f), 9.0, form).ausloesen, "Mitte ist kein Punkt") }
+        for ((x, y) in listOf(.6f to .62f, .4f to .62f, .4f to .38f, .6f to .38f)) { var n = 0
+            while (true) { val s = f.bild(buch(x, y), if (n < 5) 1.0 else 9.0, form); n++; if (s.ausloesen) { offen += s.ziel!!; f.erledigt += s.ziel!!; break }; check(n < 12) { s.hinweis } }
+            assertEquals(true, n >= 7, "unscharf zählt nicht: $n") }
+        assertEquals(setOf(0, 1, 2, 3), offen.toSet()); assertEquals(false, f.bild(buch(.6f, .62f), 9.0, form).ausloesen)
+    }
+}

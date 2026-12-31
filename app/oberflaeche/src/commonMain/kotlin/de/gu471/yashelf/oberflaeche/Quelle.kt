@@ -1,0 +1,29 @@
+package de.gu471.yashelf.oberflaeche
+
+import de.gu471.yashelf.*
+
+/** Zugriff der Oberfläche auf Daten und Netz. Funktionen mit Text als Ergebnis: Fehlermeldung, null = gespeichert. */
+interface Quelle {
+    /** Die gerade gezeigte Sammlung. */
+    val sammlung: Sammlung get() = bestand.sammlung
+    val bestand: Bestand
+    /** Dauerhafter Hinweis (unlesbare Dateien, gesperrt). */
+    val meldung: String?
+    fun setzen(id: String, werte: Map<Feld, String>): String?
+    fun genreAnlegen(name: String): String?
+    fun loeschen(id: String): String?
+    /** Eigenes Bild als Cover (null = Cover entfernen; „Fehlendes laden“ holt dann wieder das aus dem Netz). */
+    suspend fun coverSetzen(id: String, bild: ByteArray?): String?
+    /** Foto der Beschreibung für die Texterkennung am Rechner ablegen. */
+    suspend fun textfotoSetzen(id: String, bild: ByteArray): String?
+    /** Dateien neu einlesen, z. B. nach dem Abgleich. */
+    fun neuLaden()
+    suspend fun bild(datei: String): ByteArray?
+    /** Neuen Eintrag zur Nummer (ISBN …) anlegen, Angaben und Cover aus dem Netz. */
+    suspend fun anlegen(nummer: String): Ergebnis
+    /** Nur nachsehen, nichts speichern; null = nicht gefunden oder kein Netz. */
+    suspend fun nachschlagen(nummer: String): Eintrag?
+    /** Leere Felder und fehlende Cover aus dem Netz füllen; [fortschritt] bekommt (fertig, gesamt). */
+    suspend fun ergaenzen(ids: List<String>, fortschritt: (Int, Int) -> Unit): Ergebnis
+    data class Ergebnis(val meldung: String, val id: String? = null)
+}

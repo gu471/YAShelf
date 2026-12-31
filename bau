@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# bau – baut YAShelf. Ohne Angabe: alle Tests. Zwischendateien liegen in ~/.cache/yashelf (änderbar mit YASHELF_CACHE).
+#   ./bau                       alle Tests
+#   ./bau :desktop:run          Entwicklungsfassung starten (eigene Testdaten im Cache-Ordner)
+#   ./bau freigeben             committeten Stand testen und als Betriebsfassung einfrieren (Menüeintrag „YAShelf“)
+#   ./bau installieren          Handy-App bauen und per adb installieren (Daten bleiben)
+#   ./bau apk                   Handy-App nur bauen
+#   ./bau testapp               Foto-Testprogramm „YAShelf-Test“ bauen und installieren (Gegenstück: ./fototest)
+#   ./bau <gradle-aufgabe …>    beliebige Gradle-Aufgaben
+# Eigener Signaturschlüssel, mehrere Handys: siehe README.
+set -euo pipefail
+PROJEKT=$(cd "$(dirname "$0")" && pwd)
+export YASHELF_CACHE=${YASHELF_CACHE:-$HOME/.cache/yashelf}
+export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64} ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/sdk}
+[[ -x $JAVA_HOME/bin/javac ]] || { echo "bau: JDK 21 fehlt (z. B. sudo apt install openjdk-21-jdk) oder JAVA_HOME setzen" >&2; exit 1; }
+[[ -d $ANDROID_HOME ]] || { echo "bau: Android-SDK fehlt in $ANDROID_HOME, sonst ANDROID_HOME setzen" >&2; exit 1; }
+gradle() {
+  bash "$PROJEKT/app/gradlew" -p "$PROJEKT/app" --project-cache-dir "$YASHELF_CACHE/gradle-projekt" \
+    -Pkotlin.project.persistent.dir="$YASHELF_CACHE/kotlin" --parallel "$@"
+}
+TESTS=(:gemeinsam:desktopTest :oberflaeche:desktopTest :desktop:test)
+if [[ ${1:-} == freigeben ]]; then
+  [[ -z $(git -C "$PROJEKT" status --porcelain) ]] || { echo "bau: erst committen – freigegeben wird nur ein Commit-Stand" >&2; exit 1; }
+  FASSUNG=$(git -C "$PROJEKT" rev-parse --short HEAD)
+  ZIEL=$HOME/.local/share/yashelf/programm
+  rm -rf "$ZIEL.neu"
+  gradle "${TESTS[@]}" :desktop:freigabe -Pziel="$ZIEL.neu/lib"
+  echo "$FASSUNG $(date '+%Y-%m-%d %H:%M')" > "$ZIEL.neu/FASSUNG"
+  rm -rf "$ZIEL.alt"; if [[ -d $ZIEL ]]; then mv "$ZIEL" "$ZIEL.alt"; fi   # vorige Fassung bleibt zum Zurückgehen
+  mv "$ZIEL.neu" "$ZIEL"
+  echo "bau: Fassung $FASSUNG freigegeben → $ZIEL"
+elif [[ ${1:-} == installieren || ${1:-} == apk || ${1:-} == testapp ]]; then
+  ART=release; PAKET=de.gu471.yashelf; if [[ $1 == testapp ]]; then ART=fototest; PAKET=de.gu471.yashelf.fototest; fi
+  [[ -n ${YASHELF_SIGNATUR_DATEI:-} ]] || echo "bau: kein eigener Signaturschlüssel, nehme den Debug-Schlüssel dieses Rechners" >&2
+  gradle --console=plain -q ":android:assemble${ART^}"
+  APK=$YASHELF_CACHE/build/android/outputs/apk/$ART/android-$ART.apk; ls -la "$APK"
+  [[ $1 != apk ]] || exit 0
+  ADB=$ANDROID_HOME/platform-tools/adb
+  # YASHELF_HANDY = Suchmuster für „adb devices -l“, falls mehrere Geräte angeschlossen sind
+  mapfile -t HANDYS < <("$ADB" devices -l | grep ' device ' | grep -i -- "${YASHELF_HANDY:-.}" | cut -d' ' -f1)
+  [[ ${#HANDYS[@]} == 1 ]] || { "$ADB" devices -l >&2; echo "bau: kein (oder mehr als ein) passendes Handy per USB-Debugging verbunden" >&2; exit 1; }
+  "$ADB" -s "${HANDYS[0]}" install -r "$APK"
+  # gleich vollständig übersetzen: sonst rechnet der Sucher in der ersten Zeit nach dem Installieren etwa halb so schnell
+  "$ADB" -s "${HANDYS[0]}" shell cmd package compile -m speed -f "$PAKET"
+else
+  [[ $# -gt 0 ]] || set -- "${TESTS[@]}"
+  gradle "$@"
+fi

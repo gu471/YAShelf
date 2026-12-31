@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test-App „YAShelf-Test“: nur Fotos, keine Bücherliste. Klartext-HTTP, weil sie nur im Heimnetz mit ../fototest spricht. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="YAShelf-Test" tools:replace="android:label" android:usesCleartextTraffic="true">
+        <activity android:name=".HandyActivity" tools:node="remove" />
+        <activity android:name=".TestActivity" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
