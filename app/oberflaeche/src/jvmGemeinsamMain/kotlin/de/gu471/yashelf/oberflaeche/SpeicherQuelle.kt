@@ -72,7 +72,10 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
         return Quelle.Ergebnis(tr("Angelegt: {0}", eintrag.titel), id)
     }
 
-    override suspend fun einspielen(plan: Importplan) = sicher { speicher.einspielen(plan.neu, plan.aenderungen); bestand = speicher.bestand() }
+    override var letzte by mutableStateOf(speicher.letzte); private set
+    override suspend fun einspielen(plan: Importplan, art: String) = sicher { try { speicher.einspielen(plan.neu, plan.aenderungen) { neu -> Letzte(art, heute(), neu, plan.aenderungen.size) } } finally { bestand = speicher.bestand(); letzte = speicher.letzte } }
+    override suspend fun zuruecknehmen() = sicher { try { speicher.zuruecknehmen() } finally { bestand = speicher.bestand(); letzte = speicher.letzte } }
+    override fun zurueckholen(id: String) = sicher { bestand = speicher.setzen(listOf(Triple(id, GELOESCHT, ""))) }
 
     override suspend fun nummerNachtragen(id: String, nummer: String): Quelle.Ergebnis {
         val art = sammlung.nummer.name; val nr = sammlung.nummerLesen(nummer) ?: return Quelle.Ergebnis(tr("„{0}“ ist keine gültige {1}.", nummer, art))

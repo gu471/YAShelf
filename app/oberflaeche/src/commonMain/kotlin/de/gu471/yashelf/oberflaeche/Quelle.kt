@@ -38,8 +38,13 @@ interface Quelle {
     suspend fun anlegenOhneNummer(eintrag: Eintrag, trotzdem: Boolean = false): Ergebnis = Ergebnis("")
     /** Eintrag ohne Nummer bekommt eine, zieht dafür auf deren Kennung um ([Ergebnis.id]). Aus dem Netz holt das noch nichts. Hat schon ein anderer diese Nummer: [Ergebnis.doppelt] mit dessen Kennung, nichts geändert. */
     suspend fun nummerNachtragen(id: String, nummer: String): Ergebnis = Ergebnis("")
-    /** Ergebnis eines CSV-Imports speichern, ganz oder gar nicht. */
-    suspend fun einspielen(plan: Importplan): String? = null
+    /** Viele Einträge auf einmal speichern, ganz oder gar nicht. [art] wie in [Letzte]; es ist danach die [letzte]. */
+    suspend fun einspielen(plan: Importplan, art: String = "import"): String? = null
+    /** Was sich mit [zuruecknehmen] zurücknehmen lässt. */
+    val letzte: Letzte? get() = null
+    suspend fun zuruecknehmen(): String? = null
+    /** Gelöschtes wieder zeigen, siehe [Bestand.geloescht]. */
+    fun zurueckholen(id: String): String? = null
     /** Siehe [zusammengefuehrt]; [weg] wird gelöscht. */
     fun zusammenfuehren(bleibt: String, weg: String): String? = null
     /** [doppelt]: dasselbe Stück steht schon da, mit anderer oder ohne Nummer. */

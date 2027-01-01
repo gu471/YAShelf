@@ -73,14 +73,28 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
     fun anlegen(eintraege: List<Eintrag>): List<Eintrag> = einspielen(eintraege, emptyList())
 
     /** Wie [anlegen], dazu Änderungen an vorhandenen; alles in einem Zug, also ganz oder gar nicht. */
-    @Synchronized fun einspielen(eintraege: List<Eintrag>, aenderungen: List<Pair<Eintrag, Map<Feld, String>>>): List<Eintrag> {
+    @Synchronized fun einspielen(eintraege: List<Eintrag>, aenderungen: List<Pair<Eintrag, Map<Feld, String>>>, merken: (Int) -> Letzte? = { null }): List<Eintrag> {
         val da = Bestand.aus(alle, sammlung).alle.map { it.id }.toSet()
         val neu = eintraege.filter { it.id !in da }.distinctBy { it.id }
         val bekannt = alle.map { it.id }.toSet()   // früher gelöscht: auch leere Werte schreiben, sonst scheint Altes durch
+        val von = naechste
         setzen(neu.flatMap { b -> listOf(Triple(b.id, GELOESCHT, "")) + (if (sammlung == SAMMLUNGEN.first()) emptyList() else listOf(Triple(b.id, SAMMLUNG, sammlung.schluessel))) +
             sammlung.felder.map { it to b[it] }.filter { it.second.isNotEmpty() || b.id in bekannt }.map { Triple(b.id, it.first.schluessel, it.second) } } + aenderungen.flatMap { (e, w) -> w.map { Triple(e.id, it.key.schluessel, it.value) } })
+        merken(neu.size)?.let { l -> if (naechste > von) letzteDatei.writeText(listOf(von, naechste - 1, l.art, l.tag, l.neu, l.geaendert).joinToString("\t")) }
         return neu
     }
+
+    /** Merkzettel nur für dieses Gerät: Nummern der letzten großen Änderung. Die alten Werte selbst stehen in den Paketen. */
+    private val letzteDatei get() = File(tagebuch.parentFile, "letzte-aenderung.tsv")
+    private fun letzteGelesen() = letzteDatei.takeIf { it.isFile }?.readText()?.trim()?.split('\t')?.takeIf { it.size == 6 && listOf(0, 1, 4, 5).all { i -> it[i].toLongOrNull() != null } }
+    val letzte: Letzte? @Synchronized get() = letzteGelesen()?.let { Letzte(it[2], it[3], it[4].toInt(), it[5].toInt()) }
+
+    /** Die letzte große Änderung zurücknehmen: alte Werte neu schreiben, neu Angelegtes löschen. Was inzwischen jemand anders gesetzt hat, auch auf einem anderen Gerät, bleibt. */
+    @Synchronized fun zuruecknehmen() { val z = letzteGelesen() ?: return; val nummern = z[0].toLong()..z[1].toLong()
+        val (meine, andere) = alle.partition { it.geraet == geraet && it.nummer in nummern }; val jetzt = Bestand.geltende(alle); val vorher = Bestand.geltende(andere)
+        val angelegt = meine.filter { it.feld == GELOESCHT }.map { it.id }.toSet()
+        setzen(angelegt.filter { jetzt[it]?.get(GELOESCHT)?.wert != "ja" }.map { Triple(it, GELOESCHT, "ja") } + meine.filter { it.id !in angelegt && jetzt[it.id]?.get(it.feld) === it }.map { Triple(it.id, it.feld, vorher[it.id]?.get(it.feld)?.wert.orEmpty()) })
+        letzteDatei.delete() }
 
     /** [ziel] schreiben und [weg] löschen, in einem Zug. Ein schon vorhandenes Ziel bekommt nur, was sich ändert: Sonst überschriebe es neuere Eingaben anderer Geräte. */
     @Synchronized fun umziehen(ziel: Eintrag, weg: String) {

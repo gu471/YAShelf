@@ -29,7 +29,8 @@ class YAShelfAppTest {
         var bildNeu: ByteArray? = null; override suspend fun coverSetzen(id: String, bild: ByteArray?): String? { bildNeu = bild; return null }
         override suspend fun textfotoSetzen(id: String, bild: ByteArray): String? = dazu(id, mapOf("textfoto" to "t.jpg"))
         override suspend fun nachschlagen(nummer: String) = when (nummer) { "9783551551672" -> Buch("", titel = "Abgrund", autoren = listOf("Philine Pohlmann")); "9783000002021" -> Buch("", titel = "Fremdes"); else -> null }
-        override suspend fun einspielen(plan: Importplan): String? { if (kaputt) return "Platte voll"; plan.neu.forEach { e -> dazu(e.id, e.werte.mapKeys { it.key.schluessel }) }; plan.aenderungen.forEach { (e, w) -> setzen(e.id, w) }; return null }
+        override var letzte by mutableStateOf<Letzte?>(null); override suspend fun zuruecknehmen(): String? { letzte = null; return null }; override fun zurueckholen(id: String) = dazu(id, mapOf(GELOESCHT to ""))
+        override suspend fun einspielen(plan: Importplan, art: String): String? { if (kaputt) return "Platte voll"; letzte = Letzte(art, datumHeute, plan.neu.size, plan.aenderungen.size); plan.neu.forEach { e -> dazu(e.id, e.werte.mapKeys { it.key.schluessel }) }; plan.aenderungen.forEach { (e, w) -> setzen(e.id, w) }; return null }
         override val datumHeute = "2027-01-01"; override fun neuLaden() {}
         override suspend fun bild(datei: String): ByteArray? = if (datei == "t.jpg") ByteArray(9) else null
         override suspend fun anlegen(nummer: String, wunsch: Boolean): Quelle.Ergebnis { dazu("n$nummer", mapOf("titel" to "Neues $nummer", "isbn" to nummer, "wunsch" to if (wunsch) "ja" else "")); return Quelle.Ergebnis("Angelegt", "n$nummer") }
@@ -216,6 +217,26 @@ class YAShelfAppTest {
         onNodeWithTag("csv-import").performClick(); onNodeWithTag("verwerfen-x").performScrollTo().performClick(); onNodeWithTag("csv-uebernehmen").assertDoesNotExist()
         onNodeWithTag("aenderungen-alle").performScrollTo().performClick(); onNodeWithTag("csv-uebernehmen").assertExists()
         val lang = "Wort ".repeat(40); val (a, b) = vergleich(lang + "eins", lang + "zwei"); assertTrue(a.startsWith("… ") && a.endsWith("eins") && a.length < 50 && b.endsWith("zwei")); assertEquals("a" to "b", vergleich("a", "b"))
+    }
+    @Test fun mehrereScannen() = runComposeUiTest { var erkannt: (String) -> Unit = {}
+        val q = Probe(Buch("a", isbn = "9783000000010", titel = "A"), Buch("b", isbn = "9783000000027", titel = "B", tags = listOf("Regal 3")), Buch("w", isbn = "9783000000034", titel = "W").mit(Feld.WUNSCH, "ja"), Buch("o", titel = "Ohne"))
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, e -> erkannt = e })) { YAShelfApp(q) } }
+        fun scan(nr: String) = runOnIdle { repeat(2) { erkannt(nr) } }
+        onNodeWithTag("viele").performClick(); onNodeWithTag("viele-tags-dazu").performClick(); onNodeWithTag("viele-wert").performTextInput("regal 3"); onNodeWithTag("viele-weiter").performClick()
+        onNodeWithTag("viele-was").assertTextEquals("Tag dazu: Regal 3 ✎")   // vorhandene Schreibweise gilt
+        scan("9783000000034"); onNodeWithTag("viele-meldung").assertTextEquals("Steht auf deiner Wunschliste: W"); scan("9783551551672"); onNodeWithTag("viele-meldung").assertTextEquals("Nicht in der App: 9783551551672"); onNodeWithTag("viele-anwenden").assertDoesNotExist()
+        scan("9783000000010"); onNodeWithTag("viele-meldung").assertTextEquals("Dazu: A"); scan("9783000000027"); onNodeWithTag("viele-anzahl").assertTextEquals("2 ausgewählt, bei 1 ist es schon so")
+        onNodeWithTag("zurueck").performClick(); onNodeWithTag("viele").performClick(); onNodeWithTag("viele-a").assertExists()   // Gescanntes bleibt
+        onNodeWithTag("viele-ankreuzen").performClick(); onNodeWithTag("viele-o").performClick(); onNodeWithTag("viele-anwenden").assertTextEquals("Auf 2 anwenden").performClick()
+        onNodeWithTag("hinweis").assertTextEquals("2 geändert"); assertEquals(listOf("A", "B", "Ohne"), q.bestand.alle.filter { "Regal 3" in it.tags }.map { it.titel }.sorted())
+        onNodeWithTag("zurueck-anbieten").performClick(); onNodeWithTag("letzte").assertTextEquals("0 neu, 2 geändert"); onNodeWithTag("rueckgaengig").performClick(); assertTrue(q.letzte != null, "erst nach Rückfrage"); onNodeWithTag("rueckgaengig-ja").performClick(); onNodeWithTag("hinweis").assertTextEquals("Zurückgenommen."); onNodeWithTag("letzte").assertDoesNotExist()
+    }
+    @Test fun mehrereAnkreuzenAmRechner() = runComposeUiTest { val q = probe(); setContent { YAShelfApp(q) }
+        onNodeWithTag("suche").performTextInput("pohlmann"); onNodeWithTag("viele").performClick(); onNodeWithTag("viele-gelesen-dazu").performClick(); onNodeWithTag("viele-x").assertDoesNotExist()
+        onNodeWithTag("viele-alle").assertTextEquals("Alle 2").performClick(); onNodeWithTag("viele-p1").performClick(); onNodeWithTag("viele-anwenden").performClick(); onNodeWithTag("hinweis").assertTextEquals("1 geändert"); assertEquals(listOf("p3"), q.bestand.alle.filter { it.gelesen }.map { it.id })
+    }
+    @Test fun papierkorb() = runComposeUiTest { val q = probe(); setContent { YAShelfApp(q) }; onNodeWithTag("papierkorb-oeffnen").assertDoesNotExist()
+        runOnIdle { q.loeschen("x") }; onNodeWithTag("papierkorb-oeffnen").performClick(); onNodeWithTag("holen-x").performClick(); assertTrue(q.bestand.eintrag("x") != null); onNodeWithTag("geloescht-x").assertDoesNotExist()
     }
     @Test fun genreSeite() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }

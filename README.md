@@ -28,6 +28,8 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 - **Andere Ausgabe suchen:** Kennt keine Quelle die ISBN, sucht die App nach Titel und Autor und übernimmt, was in jeder Ausgabe gleich ist (Autor, Reihe, Band, Sprache)
 - **Cover fotografieren:** Die App führt durch vier Fotos, zieht sie gerade und setzt sie zusammen. Das mildert Spiegelungen, klappt aber nicht immer. Harte Schatten und stark glänzende Umschläge bleiben schwierig.
 - **Klappentext fotografieren:** Die Texterkennung läuft auf dem Rechner. Das Ergebnis sollte man gegenlesen.
+- **Mehrere ändern:** vielen Büchern auf einmal einen Tag oder ein Genre geben oder sie auf gelesen setzen, ausgewählt per Scan oder Häkchen. So bekommt ein ganzes Regal in einem Zug den Tag „Regal 3“
+- **Papierkorb:** Gelöschtes zurückholen, den letzten Import oder „Mehrere ändern“ zurücknehmen
 - **CSV-Export:** alle Bücher als Tabelle für LibreOffice, Excel und andere, auch mit Wünschen und Verleih
 - **CSV-Import:** eigene Tabellen und die von Goodreads, StoryGraph, Openreads und LibraryThing, mit Vorschau. Spaltennamen werden in 14 Sprachen erkannt, alles andere ordnet man selbst zu
 - **Abgleichen:** Handy und Rechner über das USB-Kabel oder verschlüsselt im WLAN, mehrere Rechner über ein beliebiges Programm zum Ordnerabgleich

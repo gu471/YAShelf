@@ -27,6 +27,22 @@ class SpeicherTest {
         File(pakete, "mini-1-1.jsonl").writeText("{\"format\":99}\n"); File(pakete, "pc-1-2 (1).jsonl").writeText("x")
         val g = s("pc"); assertTrue(g.gesperrt); assertEquals(2, g.probleme.size); assertFailsWith<IllegalStateException> { g.setzen(listOf(Triple("a", "b", "c"))) }
     }
+    @Test fun grosseAenderungZuruecknehmen() {
+        val a = Buch("a", titel = "A", verlag = "Alt", tags = listOf("x")); val b = Buch("b", titel = "B"); val t = s("pc"); t.anlegen(listOf(a, b)); assertNull(t.letzte); t.zuruecknehmen()
+        t.einspielen(listOf(Buch("n", titel = "Neu")), listOf(a to mapOf(Buecher.VERLAG to "Neu", Feld.TAGS to "x\ny"), b to mapOf(Buecher.SEITEN to "9", Buecher.VERLAG to "V"))) { Letzte("import", "2027-01-01", it, 2) }
+        t.setzen(listOf(Triple("b", "verlag", "Von Hand"))); t.veroeffentlichen()
+        val l = s("laptop"); l.setzen(listOf(Triple("a", "tags", "z"))); l.veroeffentlichen(); assertNull(l.letzte, "nur auf dem Gerät selbst")
+        val n = s("pc"); assertEquals(Letzte("import", "2027-01-01", 1, 2), n.letzte, "übersteht Neustart und Ablegen als Paket"); n.zuruecknehmen(); val nach = s("pc").laden()
+        assertEquals(a.mit(Feld.TAGS, "z"), nach.eintrag("a"), "Eingabe vom anderen Gerät bleibt"); assertEquals(b.mit(Buecher.VERLAG, "Von Hand"), nach.eintrag("b")); assertEquals(listOf("Neu"), nach.geloescht.map { it.titel }); assertNull(n.letzte)
+        File(o, "pc/letzte-aenderung.tsv").writeText("kaputt"); assertNull(n.letzte); n.zuruecknehmen()
+    }
+    @Test fun papierkorb() {
+        val t = s("pc"); t.anlegen(listOf(buch, Buch("b", titel = "B"), Buch("leer"))); for (i in listOf("b", buch.id, "leer")) t.setzen(listOf(Triple(i, GELOESCHT, "ja")))
+        assertEquals(listOf(buch.id, "b"), t.bestand().geloescht.map { it.id }, "Neuestes zuerst, Namenloses nicht"); assertEquals(buch, t.setzen(listOf(Triple(buch.id, GELOESCHT, ""))).eintraege.single(), "vollständig zurück")
+    }
+    @Test fun handgriff() { val b = Buch("a", titel = "A", tags = listOf("x"), gelesen = true)
+        assertEquals(mapOf(Feld.TAGS to "x\ny"), Handgriff(Feld.TAGS, true, "y").auf(b)); assertEquals(emptyMap(), Handgriff(Feld.TAGS, true, "x").auf(b)); assertEquals(mapOf(Feld.TAGS to ""), Handgriff(Feld.TAGS, false, "x").auf(b)); assertEquals(emptyMap(), Handgriff(Feld.TAGS, false, "q").auf(b))
+        assertEquals(emptyMap(), Handgriff(Buecher.GELESEN, true).auf(b)); assertEquals(mapOf(Buecher.GELESEN to ""), Handgriff(Buecher.GELESEN, false).auf(b)) }
     @Test fun geloeschtesBuchNeuAnlegenZeigtNichtsAltes() {
         val t = s("pc"); t.anlegen(listOf(buch)); assertTrue(t.setzen(listOf(Triple(buch.id, GELOESCHT, "ja"))).eintraege.isEmpty())
         val neu = Buch(buch.id, isbn = buch.isbn, titel = "N"); t.anlegen(listOf(neu)); assertEquals(neu, t.laden().eintraege.single())

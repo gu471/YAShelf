@@ -24,7 +24,7 @@ import de.gu471.yashelf.*
         Schild(tr("Speichern"), geaendert.isNotEmpty(), "speichern") { fehler = geaendert.firstNotNullOfOrNull { (k, w) -> k.pruefen(w) }; if (fehler == null) speichern(geaendert.mapValues { (k, w) -> if (k.art == Art.BEWERTUNG) w.replace(',', '.') else w }) } }
     fehler?.let { Schrift(it, Modifier.padding(bottom = 10.dp), fett = true, farbe = f.akzent) }
     frage?.let { was -> Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Schrift(if (was == "loeschen") art.texte.loeschenFrage else tr("Änderungen verwerfen?"), fett = true)
+        Schrift(if (was == "loeschen") art.texte.loeschenFrage + " " + tr("Zurückholen geht über den Papierkorb.") else tr("Änderungen verwerfen?"), fett = true)
         Schild(tr("Ja"), true, "frage-ja") { if (was == "loeschen") loeschen() else zurueck() }; Schild(tr("Nein"), kennung = "frage-nein") { frage = null } } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 820.dp).padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Schild(tr("Habe ich"), werte[Feld.WUNSCH].isNullOrEmpty(), "ist-da") { setze(Feld.WUNSCH, "") }; Schild(tr("Wunsch"), werte[Feld.WUNSCH] == "ja", "ist-wunsch") { setze(Feld.WUNSCH, "ja") } }

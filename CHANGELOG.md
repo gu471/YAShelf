@@ -15,6 +15,8 @@ Was sich für Nutzer ändert, das Neueste zuerst. Kleinigkeiten stehen nur in de
 - **Bücher ohne Strichcode:** Die Kamera liest die gedruckte ISBN. Ganz ohne ISBN geht es über Titel und Autor, am Handy auch mit der Kamera.
 - **ISBN nachtragen** und **Zusammenführen**, wenn dasselbe Buch mit und ohne ISBN eingetragen ist.
 - **Andere Ausgabe suchen:** Kennt keine Quelle die ISBN, hilft die Suche nach Titel und Autor.
+- **Mehrere ändern:** Tag, Genre oder „Gelesen“ für viele Bücher auf einmal, ausgewählt per Scan oder Häkchen.
+- **Papierkorb:** Gelöschtes zurückholen, den letzten Import oder „Mehrere ändern“ zurücknehmen.
 - **CSV-Export:** alle Bücher als Tabelle speichern, am Handy unter „Mehr“.
 - **CSV-Import** mit Vorschau, in der sich App und Tabelle vergleichen und einzelne Angaben verwerfen lassen: eigene Tabellen, Goodreads, StoryGraph, Openreads, LibraryThing und andere. Erkennt Spaltennamen in 14 Sprachen. Die Formate der anderen Apps sind nach deren Beschreibungen gebaut und noch nicht mit echten Dateien erprobt.
 

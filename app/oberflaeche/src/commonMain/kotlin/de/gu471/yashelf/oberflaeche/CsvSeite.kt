@@ -29,7 +29,7 @@ import de.gu471.yashelf.*
             (ganz.neu.size - plan.neu.size + ganz.aenderungen.sumOf { it.second.size } - plan.aenderungen.sumOf { it.second.size }).let { if (it == 0) null else tr("{0} verworfen", it) }).joinToString("\n"), Modifier.testTag("csv-stand"), fett = true)
         Schrift(tr("Was schon in der App steht:"), farbe = f.leise)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Schild(tr("Nur Lücken füllen"), !gilt, "csv-luecken") { gilt = false }; Schild(tr("Tabelle gilt"), gilt, "csv-gilt") { gilt = true } }
-        Schrift(if (gilt) tr("Abweichende Angaben werden überschrieben, das lässt sich nicht zurücknehmen. Leere Zellen löschen nichts.") else tr("Vorhandene Angaben bleiben, wie sie sind. „Tabelle gilt“ zeigt auch, was abweicht."), gross = 13, farbe = f.leise)
+        Schrift(if (gilt) tr("Abweichende Angaben werden überschrieben. Leere Zellen löschen nichts.") else tr("Vorhandene Angaben bleiben, wie sie sind. „Tabelle gilt“ zeigt auch, was abweicht."), gross = 13, farbe = f.leise)
         Teil(tr("Ausgelassen"), plan.ausgelassen, "csv-ausgelassen"); Teil(tr("Hinweise"), plan.hinweise, "csv-hinweise")
 
         Linie(); Schrift(tr("Spalten"), fett = true)

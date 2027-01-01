@@ -15,6 +15,8 @@ What changes for users, newest first. Small things are only in the commits. Ther
 - **Books without a barcode:** the camera reads the printed ISBN. Books with no ISBN at all are added by title and author, on the phone also with the camera.
 - **Add ISBN** and **Merge**, for when the same book is there with and without an ISBN.
 - **Find another edition:** if no source knows the ISBN, searching by title and author helps.
+- **Change several:** tag, genre or "Read" for many books at once, picked by scanning or ticking.
+- **Trash:** restore deleted books, undo the last import or "Change several".
 - **CSV export:** save all books as a table, on the phone under "More".
 - **CSV import** with a preview that compares app and table and lets you discard single details: your own tables, Goodreads, StoryGraph, Openreads, LibraryThing and others. Recognises column names in 14 languages. The formats of other apps follow their descriptions and have not been tried with real files yet.
 
