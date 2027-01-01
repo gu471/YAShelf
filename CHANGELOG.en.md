@@ -12,6 +12,7 @@ What changes for users, newest first. Small things are only in the commits. The 
 - **Ready-made downloads:** APK for the phone, `.deb` and `.tar.gz` for Linux.
 - **First start:** on the PC you can choose the folder for your books and change it later. If it is missing, for example because a drive is not connected, the app asks.
 - **Updates:** if you like, the app looks for new versions and installs them, even automatically. Nothing happens without your permission.
+- **Logo** next to the name and as window icon.
 - **About YAShelf:** version and licences, at the bottom of the menu.
 - **Wish list:** note down books you want, including missing volumes of a series. "Check in store" recognises them.
 - **Lending:** note who has a book and since when, with a view of its own for everything you have lent.

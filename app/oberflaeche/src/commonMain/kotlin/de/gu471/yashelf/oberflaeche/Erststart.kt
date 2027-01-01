@@ -72,7 +72,7 @@ interface Updates {
     var ordner by remember { mutableStateOf(ort?.ordner.orEmpty()) }; var suchen by remember { mutableStateOf<Boolean?>(null) }; var installieren by remember { mutableStateOf<Boolean?>(null) }
     var fehler by remember { mutableStateOf<String?>(null) }; var laeuft by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(f.grund).verticalScroll(rememberScrollState()).widthIn(max = 700.dp).padding(20.dp, 24.dp), Arrangement.spacedBy(12.dp)) {
-        Schrift(if (fehlt) tr("Ordner nicht gefunden") else tr("Willkommen bei YAShelf"), gross = 24, fett = true)
+        Titel(text = if (fehlt) tr("Ordner nicht gefunden") else tr("Willkommen bei YAShelf"), gross = 24)
         if (fehlt) { Schrift(tr("Deine Bücher liegen laut Einstellung hier, der Ordner ist aber gerade nicht da: {0}", ort?.ordner.orEmpty()), Modifier.testTag("ordner-fehlt")); Schrift(tr("Liegt er auf einem anderen Laufwerk, schließe es an. Oder wähle unten einen anderen Ordner."), farbe = f.leise)
             Row { Schild(tr("Noch einmal nachsehen"), true, "nochmal", nochmal) }; Linie() }
         if (ort != null) { Schrift(tr("Wo sollen deine Bücher liegen?"), fett = true); Schrift(tr("Ein Ordner, den ein anderes Programm zwischen deinen Rechnern abgleicht, geht auch. Später änderbar in den Einstellungen."), gross = 14, farbe = f.leise); Ordnerwahl(ort, ordner) { ordner = it; fehler = null } }

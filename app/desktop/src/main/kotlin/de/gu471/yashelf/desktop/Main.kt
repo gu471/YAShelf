@@ -125,7 +125,7 @@ fun main(args: Array<String>) {
                 var ordner by remember { mutableStateOf(DATEN.takeIf { ortBekannt() }) }; var fragen by remember { mutableStateOf(updates != null && updates.suchen == null) }
                 var offen by remember { mutableStateOf<SpeicherQuelle?>(null) }
                 Window({ runCatching { offen?.speicher?.veroeffentlichen() }.onFailure { it.printStackTrace() }; exitApplication() },
-                    rememberWindowState(size = DpSize(900.dp, 900.dp)), title = if (BETRIEB) "YAShelf" else "YAShelf (Entw.)") {
+                    rememberWindowState(size = DpSize(900.dp, 900.dp)), title = if (BETRIEB) "YAShelf" else "YAShelf (Entw.)", icon = remember { if (BETRIEB) Fenstersymbol() else Fenstersymbol(androidx.compose.ui.graphics.Color(0xFFD9822B)) }) {
                     val ort = remember { if (BETRIEB) DatenortAmRechner(window, { offen }) { ordner = it } else null }
                     Thema(dunkel(anfang)) { if (ordner == null || fragen) { val ohneOrt = remember { ordner == null }; Erststart(if (ohneOrt) ort else null, updates.takeIf { fragen }, fehlt = ohneOrt && EINSTELLUNGEN[DATENORDNER] != null, nochmal = { if (ortBekannt()) ordner = DATEN }) { fragen = false } }
                         else key(ordner) { val q = remember { quelle().also { offen = it } }; val g = remember { rechner(q, window, ort, updates) }; CompositionLocalProvider(LocalGeraet provides g) { YAShelfApp(q) } } }
