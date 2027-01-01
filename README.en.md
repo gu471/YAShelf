@@ -129,7 +129,7 @@ All optional, as environment variables:
    - No ISBN at all: "Add books", "Type", then "Without ISBN". The camera reads title and author best from the title page inside, often not from decorative lettering on the cover.
 2. **Fill the gaps:** "Missing" shows what the search did not find. If no source knows the ISBN, try "Find another edition" on the book's page. Enter the rest by hand or photograph it.
 3. **Sync:** connect the phone and click "Sync phone" on the PC.
-   - Without a cable: pair once (on the PC "Wi-Fi", "Pair a phone"; on the phone "Wi-Fi" in the menu, "Pair a PC", then scan the code). After that it is enough to have YAShelf open on the phone. Both must be on the same Wi-Fi; guest networks often keep devices apart.
+   - Without a cable: pair once (on the PC "Set up Wi-Fi", "Pair a phone"; on the phone "Set up Wi-Fi" in the menu, "Pair a PC", then scan the code). After that it is enough to have YAShelf open on the phone. Both must be on the same Wi-Fi; guest networks often keep devices apart.
 4. **Back up:** copy the data folder regularly. Everything is in there.
 
 ## Network, privacy and rights

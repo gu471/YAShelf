@@ -21,7 +21,7 @@ class Bestand private constructor(val sammlung: Sammlung, /** Auch die Wünsche;
     /** Die Einträge derselben Liste wie [e]: Wünsche oder Vorhandenes. */
     fun gleicheListe(e: Eintrag) = if (e.wunsch) wuensche else eintraege
     companion object {
-        private val JUENGER = compareBy<Aenderung>({ it.zeit }, { it.geraet }, { it.nummer })
+        internal val JUENGER = compareBy<Aenderung>({ it.zeit }, { it.geraet }, { it.nummer })
 
         /** Je Kennung und Feld die jüngste Eingabe. */
         fun geltende(aenderungen: Collection<Aenderung>): Map<String, Map<String, Aenderung>> { val gilt = HashMap<String, HashMap<String, Aenderung>>()

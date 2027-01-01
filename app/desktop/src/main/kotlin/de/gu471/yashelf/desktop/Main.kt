@@ -115,10 +115,10 @@ fun main(args: Array<String>) {
         "--bild" -> bilder(File(args[1]))
         else -> {
             fensterklasseSetzen(if (BETRIEB) "yashelf" else "yashelf-entwicklung")
-            val q = quelle()
+            val q = quelle(); val anfang = systemDunkel()
             application {
                 Window({ runCatching { q.speicher.veroeffentlichen() }.onFailure { it.printStackTrace() }; exitApplication() },
-                    rememberWindowState(size = DpSize(900.dp, 900.dp)), title = if (BETRIEB) "YAShelf" else "YAShelf (Entw.)") { val g = remember { rechner(q, window) }; Thema { CompositionLocalProvider(LocalGeraet provides g) { YAShelfApp(q) } } }
+                    rememberWindowState(size = DpSize(900.dp, 900.dp)), title = if (BETRIEB) "YAShelf" else "YAShelf (Entw.)") { val g = remember { rechner(q, window) }; Thema(dunkel(anfang)) { CompositionLocalProvider(LocalGeraet provides g) { YAShelfApp(q) } } }
             }
         }
     }

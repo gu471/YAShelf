@@ -67,11 +67,12 @@ internal class Scanlauf(art: Sammlung, wunsch: Boolean = false) {
 
 internal enum class Leseweg { STRICHCODE, GEDRUCKT, TIPPEN }
 
-/** Strichcode oder, umgeschaltet, die gedruckte Nummer lesen; beides meldet Nummern an [erkannt]. [tippen]: dritter Weg statt der Kamera. */
+/** [was]: was mit dem Gescannten geschieht, steht über dem Bild. Strichcode oder, umgeschaltet, die gedruckte Nummer lesen; beides meldet Nummern an [erkannt]. [tippen]: dritter Weg statt der Kamera. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun Nummernkamera(art: Sammlung, weg: MutableState<Leseweg> = remember { mutableStateOf(Leseweg.STRICHCODE) }, tippen: (@Composable () -> Unit)? = null, erkannt: (String) -> Unit) { val geraet = LocalGeraet.current; val m = Modifier.fillMaxWidth().height(260.dp)
+@Composable internal fun Nummernkamera(art: Sammlung, was: String, weg: MutableState<Leseweg> = remember { mutableStateOf(Leseweg.STRICHCODE) }, tippen: (@Composable () -> Unit)? = null, erkannt: (String) -> Unit) { val geraet = LocalGeraet.current; val m = Modifier.fillMaxWidth().height(260.dp)
     if (geraet.scanner == null) { tippen?.invoke(); return }
     val text = geraet.textkamera?.takeIf { art.nummerImText }
+    if (weg.value != Leseweg.TIPPEN || tippen == null) Schrift(was, Modifier.fillMaxWidth().background(LocalFarben.current.akzent).padding(horizontal = 12.dp, vertical = 7.dp).testTag("kamera-was"), 14, true, LocalFarben.current.aufAkzent, 3)
     if (weg.value == Leseweg.TIPPEN && tippen != null) tippen() else if (weg.value == Leseweg.GEDRUCKT && text != null) text(m) { z -> art.nummerAusText(z.joinToString("\n"))?.let(erkannt) } else geraet.scanner.invoke(m, erkannt)
     if (text != null || tippen != null) FlowRow(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("Strichcode"), weg.value == Leseweg.STRICHCODE, "lesen-code") { weg.value = Leseweg.STRICHCODE }
         if (text != null) Schild(tr("Gedruckte {0}", art.nummer.name), weg.value == Leseweg.GEDRUCKT, "lesen-text") { weg.value = Leseweg.GEDRUCKT }
@@ -87,7 +88,7 @@ internal enum class Leseweg { STRICHCODE, GEDRUCKT, TIPPEN }
     fun getippt() { val t = lauf.text.trim(); if (t.isEmpty()) return; val nr = art.nummerLesen(t) ?: t; lauf.text = ""; aufnehmen(nr, !da(nr)) }
     Kopf(tr("{0} aufnehmen", art.mehrzahl), zurueck)
     Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("Habe ich"), !lauf.wunsch, "neu-da") { lauf.wunsch = false }; Schild(tr("Wunsch"), lauf.wunsch, "neu-wunsch") { lauf.wunsch = true } }
-    Nummernkamera(art, lauf.weg, { Column(Modifier.widthIn(max = 520.dp), Arrangement.spacedBy(10.dp)) { Schrift(art.texte.neuHinweis, farbe = f.leise)
+    Nummernkamera(art, if (lauf.wunsch) tr("Auf die Wunschliste setzen") else tr("{0} aufnehmen", art.mehrzahl), lauf.weg, { Column(Modifier.widthIn(max = 520.dp), Arrangement.spacedBy(10.dp)) { Schrift(art.texte.neuHinweis, farbe = f.leise)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Eingabezeile(lauf.text, art.texte.nummerBeispiel, "isbn", Modifier.weight(1f).onPreviewKeyEvent { if (it.key == Key.Enter && it.type == KeyEventType.KeyDown) { getippt(); true } else false }) { lauf.text = it }
             Schild(tr("Anlegen"), true, "anlegen") { getippt() } }

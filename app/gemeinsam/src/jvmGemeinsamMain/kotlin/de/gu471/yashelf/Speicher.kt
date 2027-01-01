@@ -89,11 +89,18 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
     private fun letzteGelesen() = letzteDatei.takeIf { it.isFile }?.readText()?.trim()?.split('\t')?.takeIf { it.size == 6 && listOf(0, 1, 4, 5).all { i -> it[i].toLongOrNull() != null } }
     val letzte: Letzte? @Synchronized get() = letzteGelesen()?.let { Letzte(it[2], it[3], it[4].toInt(), it[5].toInt()) }
 
-    /** Die letzte große Änderung zurücknehmen: alte Werte neu schreiben, neu Angelegtes löschen. Was inzwischen jemand anders gesetzt hat, auch auf einem anderen Gerät, bleibt. */
-    @Synchronized fun zuruecknehmen() { val z = letzteGelesen() ?: return; val nummern = z[0].toLong()..z[1].toLong()
-        val (meine, andere) = alle.partition { it.geraet == geraet && it.nummer in nummern }; val jetzt = Bestand.geltende(alle); val vorher = Bestand.geltende(andere)
+    /** Was [zuruecknehmen] täte, zum Ansehen vorher. */
+    @Synchronized fun ruecknahmen(): List<Ruecknahme> { val z = letzteGelesen() ?: return emptyList(); val nummern = z[0].toLong()..z[1].toLong()
+        val (meine, andere) = alle.partition { it.geraet == geraet && it.nummer in nummern }; val jetzt = Bestand.geltende(alle)
+        // nur, was älter ist: Spätere Eingaben sind nicht „vorher“
+        val je = meine.associateBy { it.id to it.feld }; val vorher = Bestand.geltende(andere.filter { a -> je[a.id to a.feld]?.let { Bestand.JUENGER.compare(a, it) < 0 } == true })
         val angelegt = meine.filter { it.feld == GELOESCHT }.map { it.id }.toSet()
-        setzen(angelegt.filter { jetzt[it]?.get(GELOESCHT)?.wert != "ja" }.map { Triple(it, GELOESCHT, "ja") } + meine.filter { it.id !in angelegt && jetzt[it.id]?.get(it.feld) === it }.map { Triple(it.id, it.feld, vorher[it.id]?.get(it.feld)?.wert ?: if (it.id == sammlung.genreListe && it.feld in sammlung.genres) "ja" else "") })   // vorgegebene Genres gibt es auch ohne Eingabe
+        return angelegt.map { Ruecknahme(it, GELOESCHT, "", "", jetzt[it]?.get(GELOESCHT)?.wert == "ja") } + meine.filter { it.id !in angelegt }.map { Ruecknahme(it.id, it.feld,
+            vorher[it.id]?.get(it.feld)?.wert ?: if (it.id == sammlung.genreListe && it.feld in sammlung.genres) "ja" else "", it.wert, jetzt[it.id]?.get(it.feld) !== it) } }   // vorgegebene Genres gibt es auch ohne Eingabe
+
+    /** Die letzte große Änderung zurücknehmen: alte Werte neu schreiben, neu Angelegtes löschen. Was inzwischen jemand anders gesetzt hat, auch auf einem anderen Gerät, bleibt. */
+    @Synchronized fun zuruecknehmen() { if (letzteGelesen() == null) return
+        setzen(ruecknahmen().filter { !it.bleibt }.map { Triple(it.id, it.feld, if (it.feld == GELOESCHT) "ja" else it.vorher) })
         letzteDatei.delete() }
 
     /** [ziel] schreiben und [weg] löschen, in einem Zug. Ein schon vorhandenes Ziel bekommt nur, was sich ändert: Sonst überschriebe es neuere Eingaben anderer Geräte. */

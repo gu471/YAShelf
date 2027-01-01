@@ -22,3 +22,6 @@ fun umbenennen(b: Bestand, feld: Feld, alt: String, neu: String?): Importplan {
 
 /** Die letzte Änderung an vielen Einträgen auf diesem Gerät, solange sie sich zurücknehmen lässt. [art]: „import“ oder „viele“. */
 data class Letzte(val art: String, val tag: String, val neu: Int, val geaendert: Int)
+
+/** Eine Angabe aus der letzten großen Änderung. [feld]: Schlüssel; [GELOESCHT] = neu angelegt. [bleibt]: seitdem anders gesetzt oder schon gelöscht, wird nicht zurückgenommen. */
+data class Ruecknahme(val id: String, val feld: String, val vorher: String, val jetzt: String, val bleibt: Boolean)

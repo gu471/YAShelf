@@ -29,7 +29,7 @@ class YAShelfAppTest {
         var bildNeu: ByteArray? = null; override suspend fun coverSetzen(id: String, bild: ByteArray?): String? { bildNeu = bild; return null }
         override suspend fun textfotoSetzen(id: String, bild: ByteArray): String? = dazu(id, mapOf("textfoto" to "t.jpg"))
         override suspend fun nachschlagen(nummer: String) = when (nummer) { "9783551551672" -> Buch("", titel = "Abgrund", autoren = listOf("Philine Pohlmann")); "9783000002021" -> Buch("", titel = "Fremdes"); else -> null }
-        override var letzte by mutableStateOf<Letzte?>(null); override suspend fun zuruecknehmen(): String? { letzte = null; return null }; override fun zurueckholen(id: String) = dazu(id, mapOf(GELOESCHT to ""))
+        override var letzte by mutableStateOf<Letzte?>(null); var zurueckzunehmen = emptyList<Ruecknahme>(); override fun ruecknahmen() = zurueckzunehmen; override suspend fun zuruecknehmen(): String? { letzte = null; return null }; override fun zurueckholen(id: String) = dazu(id, mapOf(GELOESCHT to ""))
         override suspend fun einspielen(plan: Importplan, art: String): String? { if (kaputt) return "Platte voll"; letzte = Letzte(art, datumHeute, plan.neu.size, plan.aenderungen.size); plan.genreListe.forEach { (g, da) -> dazu(GENRE_LISTE, mapOf(g to if (da) "ja" else "")) }; plan.neu.forEach { e -> dazu(e.id, e.werte.mapKeys { it.key.schluessel }) }; plan.aenderungen.forEach { (e, w) -> setzen(e.id, w) }; return null }
         override val datumHeute = "2027-01-01"; override fun neuLaden() {}
         override suspend fun bild(datei: String): ByteArray? = if (datei == "t.jpg") ByteArray(9) else null
@@ -258,6 +258,17 @@ class YAShelfAppTest {
         onNodeWithTag("ordnen-genres").performClick(); onNodeWithTag("dran-Krimi", useUnmergedTree = true).assertTextEquals("nicht benutzt"); onNodeWithTag("ordnen-liste").performScrollToNode(hasTestTag("ordnen-Horror")); onNodeWithTag("ordnen-Horror").performClick(); onNodeWithTag("ordnen-name").performTextReplacement("Grusel"); onNodeWithTag("ordnen-umbenennen").performClick(); waitForIdle()
         assertTrue(q.bestand.eintrag("a")!!.genres == listOf("Grusel") && "Horror" !in q.bestand.genres && "Grusel" in q.bestand.genres)
         onNodeWithTag("zurueck").performClick(); onNodeWithTag("filter-tag").assertTextEquals("Tag"); onNodeWithTag("anzahl").assertTextEquals("2")
+    }
+    @Test fun papierkorbZeigtWasGeaendertWurde() = runComposeUiTest { val q = Probe(Buch("a", titel = "A")); q.letzte = Letzte("viele", "2027-01-01", 1, 7)
+        q.zurueckzunehmen = listOf(Ruecknahme("a", "tags", "x", "x\ny", false), Ruecknahme("a", "gelesen", "", "ja", true), Ruecknahme("n", GELOESCHT, "", "", false), Ruecknahme(GENRE_LISTE, "Horror", "ja", "", false)) + (1..6).map { Ruecknahme("z$it", "verlag", "", "V", false) }
+        setContent { YAShelfApp(q) }; im("papierkorb-oeffnen"); val l = onNodeWithTag("papierkorb"); onNodeWithTag("war-a-tags").assertTextEquals("Tags: + y"); onNodeWithTag("war-a-gelesen").assertTextEquals("Gelesen: Nein → Ja"); onNodeWithText("Seitdem noch einmal geändert, bleibt so.").assertExists()
+        onNodeWithTag("war-genres").assertTextEquals("Liste der Genres: − Horror"); l.performScrollToNode(hasTestTag("war-alle")); onNodeWithTag("war-z6").assertDoesNotExist(); onNodeWithTag("war-alle").assertTextEquals("Alle 8 zeigen").performClick(); l.performScrollToNode(hasTestTag("war-z6"))
+    }
+    @Test fun kameraSagtWasGeschieht() = runComposeUiTest { setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, _ -> })) { YAShelfApp(probe()) } }
+        im("neu"); onNodeWithTag("kamera-was").assertTextEquals("Bücher aufnehmen"); onNodeWithTag("neu-wunsch").performClick(); onNodeWithTag("kamera-was").assertTextEquals("Auf die Wunschliste setzen"); onNodeWithTag("zurueck").performClick()
+        im("im-laden"); onNodeWithTag("kamera-was").assertTextEquals("Im Laden prüfen"); onNodeWithTag("zurueck").performClick()
+        im("viele"); onNodeWithTag("viele-tags-dazu").performClick(); onNodeWithTag("viele-wert").performTextInput("Regal 3"); onNodeWithTag("viele-wert-dazu").performClick(); onNodeWithTag("viele-gelesen-dazu").performClick(); onNodeWithTag("viele-weiter").performClick()
+        onNodeWithTag("kamera-was").assertTextEquals("Mehrere ändern · Tag dazu: Regal 3, Gelesen")
     }
     @Test fun mehrereGenresFiltern() = runComposeUiTest { setContent { YAShelfApp(Probe(Buch("a", titel = "A", genres = listOf("Horror", "Krimi")), Buch("b", titel = "B", genres = listOf("Horror")), Buch("c", titel = "C"))) }
         onNodeWithTag("filter-genre").performClick(); onNodeWithTag("genre-Horror").performClick(); onNodeWithTag("filter-genre").assertTextEquals("Horror"); onNodeWithTag("genre-Krimi").performClick(); onNodeWithTag("anzahl").assertTextEquals("1 von 3"); onNodeWithTag("filter-genre").assertTextEquals("2 Genres")

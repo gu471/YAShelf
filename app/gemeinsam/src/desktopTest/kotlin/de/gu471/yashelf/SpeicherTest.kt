@@ -32,7 +32,8 @@ class SpeicherTest {
         t.einspielen(listOf(Buch("n", titel = "Neu")), listOf(a to mapOf(Buecher.VERLAG to "Neu", Feld.TAGS to "x\ny"), b to mapOf(Buecher.SEITEN to "9", Buecher.VERLAG to "V"))) { Letzte("import", "2027-01-01", it, 2) }
         t.setzen(listOf(Triple("b", "verlag", "Von Hand"))); t.veroeffentlichen()
         val l = s("laptop"); l.setzen(listOf(Triple("a", "tags", "z"))); l.veroeffentlichen(); assertNull(l.letzte, "nur auf dem Gerät selbst")
-        val n = s("pc"); assertEquals(Letzte("import", "2027-01-01", 1, 2), n.letzte, "übersteht Neustart und Ablegen als Paket"); n.zuruecknehmen(); val nach = s("pc").laden()
+        val n = s("pc"); assertEquals(Letzte("import", "2027-01-01", 1, 2), n.letzte, "übersteht Neustart und Ablegen als Paket")
+        assertEquals(setOf(Ruecknahme("n", GELOESCHT, "", "", false), Ruecknahme("a", "verlag", "Alt", "Neu", false), Ruecknahme("a", "tags", "x", "x\ny", true), Ruecknahme("b", "seiten", "", "9", false), Ruecknahme("b", "verlag", "", "V", true)), n.ruecknahmen().toSet()); n.zuruecknehmen(); val nach = s("pc").laden()
         assertEquals(a.mit(Feld.TAGS, "z"), nach.eintrag("a"), "Eingabe vom anderen Gerät bleibt"); assertEquals(b.mit(Buecher.VERLAG, "Von Hand"), nach.eintrag("b")); assertEquals(listOf("Neu"), nach.geloescht.map { it.titel }); assertNull(n.letzte)
         File(o, "pc/letzte-aenderung.tsv").writeText("kaputt"); assertNull(n.letzte); n.zuruecknehmen()
     }

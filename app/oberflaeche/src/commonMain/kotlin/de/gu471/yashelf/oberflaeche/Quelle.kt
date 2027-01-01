@@ -42,6 +42,7 @@ interface Quelle {
     suspend fun einspielen(plan: Importplan, art: String = "import"): String? = null
     /** Was sich mit [zuruecknehmen] zurücknehmen lässt. */
     val letzte: Letzte? get() = null
+    fun ruecknahmen(): List<Ruecknahme> = emptyList()
     suspend fun zuruecknehmen(): String? = null
     /** Gelöschtes wieder zeigen, siehe [Bestand.geloescht]. */
     fun zurueckholen(id: String): String? = null

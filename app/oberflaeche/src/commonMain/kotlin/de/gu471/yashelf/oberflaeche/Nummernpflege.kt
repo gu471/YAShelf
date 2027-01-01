@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
                 Schild(if (laeuft) tr("Sucht …") else tr("Speichern"), !laeuft && text.isNotBlank(), "nummer-speichern") { los() } }
             if (geraet.scanner != null) { Schild(if (kamera) tr("Kamera aus") else tr("Mit der Kamera lesen"), kamera, "nummer-kamera") { kamera = !kamera }
                 // füllt nur das Feld, gespeichert wird von Hand
-                if (kamera) Nummernkamera(art) { code -> if (kamera) art.nummerLesen(code)?.let { if (it != text) geraet.rueckmeldung(true); text = it; fehler = null; gleicheNummer = null; kamera = false } } }
+                if (kamera) Nummernkamera(art, tr("{0} nachtragen", art.nummer.name)) { code -> if (kamera) art.nummerLesen(code)?.let { if (it != text) geraet.rueckmeldung(true); text = it; fehler = null; gleicheNummer = null; kamera = false } } }
         }
     }
     fehler?.let { Schrift(it, Modifier.testTag("nummer-fehler"), fett = true, farbe = f.akzent) }

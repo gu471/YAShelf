@@ -61,7 +61,7 @@ internal class Sammellauf(art: Sammlung) {
     FlowRow(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
         Schild(lauf.handgriffe.joinToString(", ") { name(it) } + " ✎", kennung = "viele-was") { lauf.fertig = false }
         if (kamera) { Schild(tr("Scannen"), scannt, "viele-scannen") { lauf.scannt = true }; Schild(tr("Liste"), !scannt, "viele-ankreuzen") { lauf.scannt = false } } }
-    if (scannt) Nummernkamera(art) { code -> lauf.stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { false }?.let { (nr, _) ->
+    if (scannt) Nummernkamera(art, tr("Mehrere ändern") + " · " + lauf.handgriffe.joinToString(", ") { name(it) }) { code -> lauf.stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { false }?.let { (nr, _) ->
         val e = bestand.alle.firstOrNull { art.nummer(it) == nr }; val neu = e != null && !e.wunsch && e.id !in lauf.gewaehlt; if (e != null && !e.wunsch) { lauf.gewaehlt.remove(e.id); lauf.gewaehlt.add(0, e.id) }; geraet.rueckmeldung(neu)
         lauf.meldung = if (e == null) tr("Nicht in der App: {0}", nr) else if (e.wunsch) tr("Steht auf deiner Wunschliste: {0}", art.name(e)) else if (neu) tr("Dazu: {0}", art.name(e)) else tr("Schon ausgewählt: {0}", art.name(e)) } }
     if (scannt) Schrift(lauf.meldung.ifEmpty { tr("Ein Stück nach dem anderen vor die Kamera halten. Antippen nimmt es wieder heraus.") }, Modifier.padding(top = 10.dp).testTag("viele-meldung"), farbe = if (lauf.meldung.isEmpty()) f.leise else f.akzent, zeilen = 2)
@@ -88,9 +88,13 @@ internal class Sammellauf(art: Sammlung) {
         Linie() } }
 }
 
+private const val WENIGE = 5
+
 /** Gelöschtes zurückholen und die letzte große Änderung zurücknehmen. */
-@Composable internal fun PapierkorbSeite(bestand: Bestand, letzte: Letzte?, zurueck: () -> Unit, rueckgaengig: () -> Unit, holen: (String) -> Unit) {
+@Composable internal fun PapierkorbSeite(bestand: Bestand, letzte: Letzte?, aenderungen: List<Ruecknahme>, zurueck: () -> Unit, rueckgaengig: () -> Unit, holen: (String) -> Unit) {
     val art = bestand.sammlung; val f = LocalFarben.current; var frage by remember(letzte) { mutableStateOf(false) }
+    var alles by remember(letzte) { mutableStateOf(false) }; val listen = aenderungen.filter { it.id == art.genreListe }
+    val jeEintrag = remember(aenderungen) { aenderungen.filter { it.id != art.genreListe && it.vorher != it.jetzt || it.feld == GELOESCHT }.groupBy { it.id }.toList() }
     Kopf(tr("Papierkorb"), zurueck)
     LazyColumn(Modifier.fillMaxSize().testTag("papierkorb"), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         if (letzte != null) item { Column(Modifier.fillMaxWidth().background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp), Arrangement.spacedBy(8.dp)) {
@@ -99,6 +103,18 @@ internal class Sammellauf(art: Sammlung) {
             Schrift(tr("Zurücknehmen stellt die alten Angaben wieder her. Was du danach selbst geändert hast, bleibt.") + if (letzte.neu > 0) " " + tr("Neue Einträge kommen in den Papierkorb.") else "", gross = 13, farbe = f.leise)
             if (!frage) Schild(tr("Zurücknehmen …"), kennung = "rueckgaengig") { frage = true }
             else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Schrift(tr("Wirklich zurücknehmen?")); Schild(tr("Ja"), true, "rueckgaengig-ja", rueckgaengig); Schild(tr("Nein"), kennung = "rueckgaengig-nein") { frage = false } } } }
+        if (letzte != null && jeEintrag.size + listen.size > 0) { item { Schrift(tr("Was geändert wurde:"), fett = true) }
+            if (listen.isNotEmpty()) item { Schrift(tr("Liste der Genres: {0}", listen.joinToString(", ") { (if (it.jetzt == "ja") "+ " else "− ") + art.genreName(it.feld) }), Modifier.testTag("war-genres"), 14) }
+            items(if (alles) jeEintrag else jeEintrag.take(WENIGE), { "war-${it.first}" }) { (id, was) -> val e = bestand.eintrag(id) ?: bestand.geloescht.firstOrNull { it.id == id }
+                Column(Modifier.fillMaxWidth().testTag("war-$id"), Arrangement.spacedBy(2.dp)) { Schrift(e?.let(art::name) ?: id, fett = true, zeilen = 2)
+                    for (r in was) { val feld = art.felder.firstOrNull { it.schluessel == r.feld }
+                        if (r.feld == GELOESCHT) Schrift(if (r.bleibt) tr("neu dazugekommen, schon gelöscht") else tr("neu dazugekommen"), gross = 14)
+                        else if (feld != null) { fun zeige(w: String) = if (feld.art == Art.JA_NEIN && w.isEmpty()) tr("Nein") else feld.lesbar(w, art)
+                            val alt = r.vorher.alsListe(); val neu = r.jetzt.alsListe(); val nurListe = feld.art == Art.LISTE && alt.toSet() != neu.toSet()   // Listen: nur, was dazukam oder wegfiel
+                            Schrift(feld.name + ": " + if (nurListe) ((neu - alt.toSet()).map { "+ " + zeige(it) } + (alt - neu.toSet()).map { "− " + zeige(it) }).joinToString(", ") else zeige(r.vorher) + " → " + zeige(r.jetzt), Modifier.testTag("war-$id-${r.feld}"), 14, zeilen = 4)
+                            if (r.bleibt) Schrift(tr("Seitdem noch einmal geändert, bleibt so."), gross = 13, farbe = f.akzent) } } } }
+            if (jeEintrag.size > WENIGE && !alles) item { Schild(tr("Alle {0} zeigen", jeEintrag.size), kennung = "war-alle") { alles = true } }
+            item { Linie() } }
         item { Schrift(if (bestand.geloescht.isEmpty()) tr("Nichts gelöscht.") else tr("Gelöscht, das Neueste zuerst. Es bleibt in den Dateien und lässt sich zurückholen."), farbe = f.leise) }
         items(bestand.geloescht, { it.id }) { e -> val nummerDa = art.nummer(e).isNotEmpty() && bestand.alle.any { art.nummer(it) == art.nummer(e) }
             Row(Modifier.fillMaxWidth().testTag("geloescht-${e.id}"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Cover(e.cover, e.titel, 34.dp)

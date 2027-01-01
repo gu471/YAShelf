@@ -26,7 +26,7 @@ internal class Ladenlauf(art: Sammlung) {
 @Composable internal fun LadenSeite(lauf: Ladenlauf, ablauf: CoroutineScope, quelle: Quelle, zurueck: () -> Unit, oeffnen: (String) -> Unit) {
     val art = quelle.sammlung; val geraet = LocalGeraet.current; val f = LocalFarben.current
     Kopf(tr("Habe ich das schon?"), zurueck)
-    Nummernkamera(art) { code ->
+    Nummernkamera(art, tr("Im Laden prüfen")) { code ->
         lauf.stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { false }?.let { (nr, _) ->
             val da = quelle.bestand.eintraege.any { quelle.sammlung.nummer(it) == nr }; geraet.rueckmeldung(!da); lauf.nummern.remove(nr); lauf.nummern.add(0, nr)
             if (!da && lauf.gefunden[nr]?.eintrag == null) { lauf.gefunden.remove(nr); ablauf.launch { lauf.gefunden[nr] = Nachgeschlagen(quelle.nachschlagen(nr)) } }

@@ -128,7 +128,7 @@ Alles freiwillig, als Umgebungsvariablen:
    - Gar keine ISBN: „Bücher aufnehmen“, „Eintippen“, dann „Ohne ISBN“. Die Kamera liest Titel und Autor am besten von der Titelseite innen, verzierte Schrift auf dem Cover oft nicht.
 2. **Lücken schließen:** „Was fehlt“ zeigt, was die Suche nicht gefunden hat. Kennt keine Quelle die ISBN, hilft beim Buch „Andere Ausgabe suchen“. Den Rest trägt man von Hand ein oder fotografiert ihn.
 3. **Abgleichen:** Handy anstecken, am Rechner „Handy abgleichen“.
-   - Ohne Kabel: einmal koppeln (am Rechner „WLAN“, „Handy koppeln“; am Handy im Menü „WLAN“, „Rechner koppeln“ und den Code scannen). Danach genügt es, YAShelf am Handy offen zu haben. Beide müssen im selben WLAN sein; Gastnetze trennen Geräte oft voneinander.
+   - Ohne Kabel: einmal koppeln (am Rechner „WLAN einrichten“, „Handy koppeln“; am Handy im Menü „WLAN einrichten“, „Rechner koppeln“ und den Code scannen). Danach genügt es, YAShelf am Handy offen zu haben. Beide müssen im selben WLAN sein; Gastnetze trennen Geräte oft voneinander.
 4. **Sichern:** Den Datenordner regelmäßig kopieren. Darin steckt alles.
 
 ## Netz, Datenschutz und Rechte

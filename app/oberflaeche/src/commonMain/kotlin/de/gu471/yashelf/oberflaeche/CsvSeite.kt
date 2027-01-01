@@ -64,7 +64,7 @@ import de.gu471.yashelf.*
     }
 }
 
-private fun Feld.lesbar(w: String, art: Sammlung) = when { w.isEmpty() -> tr("leer"); this == Feld.GENRES -> w.alsListe().joinToString(", ", transform = art::genreName); this.art == Art.JA_NEIN -> tr("Ja"); else -> anzeige(w) }
+internal fun Feld.lesbar(w: String, art: Sammlung) = when { w.isEmpty() -> tr("leer"); this == Feld.GENRES -> w.alsListe().joinToString(", ", transform = art::genreName); this.art == Art.JA_NEIN -> tr("Ja"); else -> anzeige(w) }
 
 /** Lange Texte, die gleich anfangen, erst kurz vor dem ersten Unterschied beginnen lassen, sonst sähen beide gleich aus. */
 internal fun vergleich(a: String, b: String): Pair<String, String> { val gleich = a.commonPrefixWith(b).length; if (gleich < 80) return a to b

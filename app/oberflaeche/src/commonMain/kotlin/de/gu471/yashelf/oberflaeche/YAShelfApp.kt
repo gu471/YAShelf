@@ -91,7 +91,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                 if (quelle.letzte != null || b.geloescht.isNotEmpty()) Punkt(tr("Papierkorb"), "papierkorb-oeffnen") { zu(Seite.Papierkorb) } else null)),
             Abschnitt(tr("Abgleich und Tabellen"), listOfNotNull(geraet.abgleich?.let { (name, abgleichen) -> Punkt(name, "abgleich") { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
                     ablauf.launch { try { hinweis = abgleichen(); quelle.neuLaden() } finally { laeuft = false } } } } },
-                if (geraet.wlan != null) Punkt(tr("WLAN"), "wlan") { zu(Seite.Wlan) } else null,
+                if (geraet.wlan != null) Punkt(tr("WLAN einrichten"), "wlan") { zu(Seite.Wlan) } else null,
                 if (b.alle.isNotEmpty()) geraet.ablegen?.let { ablegen -> Punkt(tr("CSV-Export"), "csv") { fehler = null; ablegen("yashelf-${art.schluessel}-${quelle.datumHeute}.csv", quelle.bestand.alsCsv().encodeToByteArray()) { r ->
                     r.onSuccess { hinweis = tr("Gespeichert: {0}, {1} Einträge", it, quelle.bestand.alle.size) }.onFailure { fehler = tr("Nicht gespeichert: {0}", it.message) } } } } else null,
                 geraet.oeffnen?.let { oeffnen -> Punkt(tr("CSV-Import"), "csv-import") { fehler = null; oeffnen { r -> r.mapCatching { (name, d) -> Seite.Import(name, CsvImport.tabelle(CsvImport.text(d))) }.onSuccess(zu).onFailure { fehler = tr("Nicht gelesen: {0}", it.message) } } } }))) }
@@ -143,7 +143,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                 einspielen(plan, "viele", verlauf) { // ein Filter auf den alten Namen fände nichts mehr
                     filter = if (feld == Feld.TAGS) filter.copy(tags = filter.tags.copy(werte = filter.tags.werte - alt)) else filter.copy(genres = filter.genres.copy(werte = filter.genres.werte - alt))
                     if (neu == null) tr("„{0}“ gelöscht, {1} geändert", name, plan.aenderungen.size) else tr("„{0}“ heißt jetzt „{1}“, {2} geändert", name, if (feld == Feld.GENRES) art.genreName(neu) else neu, plan.aenderungen.size) } }
-            Seite.Papierkorb -> PapierkorbSeite(quelle.bestand, quelle.letzte, zurueck, { if (!laeuft) { laeuft = true; ablauf.launch { try { fehler = quelle.zuruecknehmen()?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) hinweis = tr("Zurückgenommen.") } finally { laeuft = false } } } }) { id -> fehler = quelle.zurueckholen(id)?.let { tr("Nicht gespeichert: {0}", it) } }
+            Seite.Papierkorb -> PapierkorbSeite(quelle.bestand, quelle.letzte, remember(quelle.letzte, quelle.bestand) { quelle.ruecknahmen() }, zurueck, { if (!laeuft) { laeuft = true; ablauf.launch { try { fehler = quelle.zuruecknehmen()?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) hinweis = tr("Zurückgenommen.") } finally { laeuft = false } } } }) { id -> fehler = quelle.zurueckholen(id)?.let { tr("Nicht gespeichert: {0}", it) } }
             Seite.Laden -> LadenSeite(ladenlauf, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
             Seite.Stapel -> StapelSeite(scan, ablauf, quelle, zurueck, { zu(Seite.OhneNummer(scan.wunsch)) }) { zu(Seite.Einzeln(it)) }
             is Seite.Zuschneiden -> Zuschneideseite(s.bild, s.text, s.ecken, zurueck) { jpeg -> ablauf.launch { fehler = (if (s.text) quelle.textfotoSetzen(s.id, jpeg) else quelle.coverSetzen(s.id, jpeg))?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) zurueck() } }
