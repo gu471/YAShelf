@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test app "YAShelf-Test": photos only, no book list. Cleartext HTTP, because it only talks to ../phototest in the home network. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="YAShelf-Test" tools:replace="android:label" android:usesCleartextTraffic="true">
+        <activity android:name=".PhoneActivity" tools:node="remove" />
+        <activity android:name=".TestActivity" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

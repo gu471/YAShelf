@@ -1,0 +1,25 @@
+# What the finished programs contain: name	licence	file with the text	platform (both, phone, computer). The page "About YAShelf" is made from this.
+Kotlin, kotlinx.coroutines, kotlinx.serialization, atomicfu	Apache-2.0	Apache-2.0.txt	both
+Compose Multiplatform, Jetpack Compose, AndroidX	Apache-2.0	Apache-2.0.txt	both
+JSpecify, JetBrains Annotations	Apache-2.0	Apache-2.0.txt	both
+ZXing	Apache-2.0	Apache-2.0.txt	computer
+JetBrains Runtime API	Apache-2.0	Apache-2.0.txt	computer
+Skiko	Apache-2.0	Apache-2.0.txt	computer
+Skia	BSD-3-Clause	Skia.txt	computer
+FreeType	FreeType License	FreeType.txt	computer
+HarfBuzz	Old MIT	HarfBuzz.txt	computer
+ICU	Unicode License v3	ICU.txt	computer
+libpng	libpng License	libpng.txt	both
+libjpeg-turbo	BSD-3-Clause, IJG	libjpeg-turbo.txt	both
+libjpeg	IJG	libjpeg.txt	both
+libwebp	BSD-3-Clause	libwebp.txt	computer
+Expat	MIT	Expat.txt	computer
+zlib	zlib License	zlib.txt	both
+Wuffs, piex	Apache-2.0	Apache-2.0.txt	computer
+CameraX	Apache-2.0	Apache-2.0.txt	phone
+libyuv	BSD-3-Clause	libyuv.txt	phone
+zxing-cpp	Apache-2.0	Apache-2.0.txt	phone
+Tesseract, Tesseract4Android, tessdata	Apache-2.0	Apache-2.0.txt	phone
+Leptonica	BSD-2-Clause	Leptonica.txt	phone
+Jakarta Inject	Apache-2.0	Apache-2.0.txt	phone
+Adobe DNG SDK	DNG SDK License	DNG-SDK.txt	computer

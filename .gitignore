@@ -1,15 +1,15 @@
-# Bauergebnisse liegen im Cache-Ordner (siehe bau); falls doch etwas hier entsteht:
+# Build output goes to the cache folder (see build); in case something ends up here anyway:
 build/
 .gradle/
 .kotlin/
 local.properties
 *.apk
 
-# Schlüssel und eigene Daten gehören nie ins Repo
+# Keys and your own data never belong in the repository
 *.p12
 *.jks
 *.keystore
 *.jsonl
 *.csv
-daten/
-aufnahmen/
+/data/
+/recordings/

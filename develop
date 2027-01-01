@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# develop – build the current state and start it with test data (menu entry "YAShelf (dev)"). Output: develop.log in the cache folder.
+PROJECT=$(cd "$(dirname "$0")" && pwd); LOG=${YASHELF_CACHE:-$HOME/.cache/yashelf}/develop.log
+mkdir -p "$(dirname "$LOG")"; echo "=== $(date '+%F %T')" > "$LOG"
+notify-send -a YAShelf -t 4000 "YAShelf (dev)" "Building and starting …" 2>/dev/null
+bash "$PROJECT/build" --console=plain :desktop:run >> "$LOG" 2>&1 || { notify-send -a YAShelf "YAShelf (dev)" "Error, see log: $LOG"; exit 1; }

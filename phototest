@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# phototest – counterpart of the app "YAShelf-Test": receives its photos in the home network, composes them on this computer and shows everything in the terminal.
+#   bash phototest         start (Ctrl+C stops). Connect the phone by cable the first time: that is how it gets address and key.
+# Books and reference pictures: ~/.cache/yashelf/phototest/books.tsv. Install the test app: bash build testapp
+set -euo pipefail
+FOLDER=${YASHELF_CACHE:-$HOME/.cache/yashelf}/phototest; PORT=8790; LIB=$FOLDER/lib; mkdir -p "$FOLDER"
+[[ -f $FOLDER/books.tsv ]] || { echo "phototest: $FOLDER/books.tsv is missing (per line: title, tab, reference picture)" >&2; exit 1; }
+[[ -d $LIB ]] || { echo "phototest: program missing, please build it: bash build :desktop:bundle -Ptarget=$LIB" >&2; exit 1; }
+[[ -s $FOLDER/key ]] || (umask 077; head -c 24 /dev/urandom | base64 | tr -d '+/=\n' > "$FOLDER/key")
+IP=$(LC_ALL=C ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+[[ -n $IP ]] || { echo "phototest: no network" >&2; exit 1; }
+ADB=${ANDROID_HOME:-$HOME/Android/sdk}/platform-tools/adb
+mapfile -t PHONES < <("$ADB" devices | awk '$2=="device"{print $1}')
+if [[ ${#PHONES[@]} == 1 ]] && "$ADB" -s "${PHONES[0]}" shell pm path de.gu471.yashelf.phototest >/dev/null; then
+  "$ADB" -s "${PHONES[0]}" shell am start -n de.gu471.yashelf.phototest/de.gu471.yashelf.TestActivity --es address "$IP:$PORT" --es key "$(cat "$FOLDER/key")" >/dev/null
+  echo "Phone is on the cable: test app opened, address handed over. You can unplug the cable now."
+else echo "No phone with the test app on the cable. It uses the address from last time (now: $IP:$PORT)."; fi
+exec "${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}/bin/java" -cp "$LIB/*" de.gu471.yashelf.desktop.MainKt --phototest "$IP" "$PORT" "$FOLDER"

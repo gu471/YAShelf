@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-# entwickeln – aktuellen Stand bauen und mit Testdaten starten (Menüeintrag „YAShelf (Entw.)“). Ausgabe: entwickeln.log im Cache-Ordner.
-PROJEKT=$(cd "$(dirname "$0")" && pwd); LOG=${YASHELF_CACHE:-$HOME/.cache/yashelf}/entwickeln.log
-mkdir -p "$(dirname "$LOG")"; echo "=== $(date '+%F %T')" > "$LOG"
-notify-send -a YAShelf -t 4000 "YAShelf (Entw.)" "Wird gebaut und gestartet …" 2>/dev/null
-bash "$PROJEKT/bau" --console=plain :desktop:run >> "$LOG" 2>&1 || { notify-send -a YAShelf "YAShelf (Entw.)" "Fehler – Protokoll: $LOG"; exit 1; }

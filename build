@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# build – builds YAShelf. Without an argument: all tests. Intermediate files go to ~/.cache/yashelf (change with YASHELF_CACHE).
+#   ./build                       all tests
+#   ./build :desktop:run          start the development version (its own test data in the cache folder)
+#   ./build release               test the committed state and freeze it as the release version (menu entry "YAShelf")
+#   ./build install               build the phone app and install it via adb (data is kept)
+#   ./build apk                   only build the phone app
+#   ./build packages              test the committed state and build the downloads: APK, .deb and .tar.gz with checksums
+#   ./build testapp               build and install the photo test program "YAShelf-Test" (counterpart: ./phototest)
+#   ./build <gradle task …>       any Gradle tasks
+# Your own signing key, several phones: see README.
+set -euo pipefail
+PROJECT=$(cd "$(dirname "$0")" && pwd)
+export YASHELF_CACHE=${YASHELF_CACHE:-$HOME/.cache/yashelf}
+export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64} ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/sdk}
+[[ -x $JAVA_HOME/bin/javac ]] || { echo "build: JDK 21 is missing (e.g. sudo apt install openjdk-21-jdk), or set JAVA_HOME" >&2; exit 1; }
+[[ -d $ANDROID_HOME ]] || { echo "build: no Android SDK in $ANDROID_HOME, otherwise set ANDROID_HOME" >&2; exit 1; }
+gradle() {
+  bash "$PROJECT/app/gradlew" -p "$PROJECT/app" --project-cache-dir "$YASHELF_CACHE/gradle-project" \
+    -Pkotlin.project.persistent.dir="$YASHELF_CACHE/kotlin" --parallel "$@"
+}
+TESTS=(:core:desktopTest :ui:desktopTest :desktop:test)
+if [[ ${1:-} == release ]]; then
+  [[ -z $(git -C "$PROJECT" status --porcelain) ]] || { echo "build: commit first – only a committed state is released" >&2; exit 1; }
+  BUILD=$(git -C "$PROJECT" rev-parse --short HEAD)
+  TARGET=$HOME/.local/share/yashelf/program
+  rm -rf "$TARGET.new"
+  gradle "${TESTS[@]}" :desktop:bundle -Ptarget="$TARGET.new/lib"
+  echo "$BUILD $(date '+%Y-%m-%d %H:%M')" > "$TARGET.new/BUILD"
+  rm -rf "$TARGET.old"; if [[ -d $TARGET ]]; then mv "$TARGET" "$TARGET.old"; fi   # the previous build stays, to go back to
+  mv "$TARGET.new" "$TARGET"
+  echo "build: $BUILD released → $TARGET"
+elif [[ ${1:-} == packages ]]; then
+  [[ -n ${YASHELF_SIGNING_FILE:-} ]] || { echo "build: downloads need your own signing key, see README" >&2; exit 1; }
+  TRIAL=${YASHELF_TRIAL_VERSION:-}   # trial of the updates: another version, your own server (YASHELF_UPDATE_URL), no commit and no tests
+  [[ -n $TRIAL || -z ${YASHELF_UPDATE_URL:-} ]] || { echo "build: YASHELF_UPDATE_URL only together with YASHELF_TRIAL_VERSION" >&2; exit 1; }
+  [[ -n $TRIAL || -z $(git -C "$PROJECT" status --porcelain) ]] || { echo "build: commit first – packages are only made from a committed state" >&2; exit 1; }
+  for p in dpkg-deb fakeroot gzip sha256sum openssl; do command -v "$p" >/dev/null || { echo "build: $p is missing" >&2; exit 1; }; done
+  VERSION=${TRIAL:-$(cat "$PROJECT/VERSION")}; TARGET=$YASHELF_CACHE/packages/${TRIAL:+trial-}$VERSION; [[ -z $TRIAL ]] || TESTS=(); B=$YASHELF_CACHE/packages/work; rm -rf "$TARGET" "$B"; mkdir -p "$TARGET" "$B"
+  SOURCE_DATE_EPOCH=$(git -C "$PROJECT" log -1 --format=%ct); export SOURCE_DATE_EPOCH   # same timestamps for the same commit
+  gradle "${TESTS[@]}" :desktop:bundle -Ptarget="$B/lib" :android:assembleRelease
+  cp "$YASHELF_CACHE/build/android/outputs/apk/release/android-release.apk" "$TARGET/YAShelf-$VERSION.apk"
+  "$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)" verify --min-sdk-version 30 "$TARGET/YAShelf-$VERSION.apk"
+  # Archive: one folder to unpack
+  T=$B/YAShelf-$VERSION; install -d "$T"; cp -r "$B/lib" "$T/lib"; cp -r "$PROJECT/licenses" "$PROJECT/LICENSE" "$T/"; echo "$VERSION" > "$T/VERSION"; echo tar > "$T/PACKAGE"
+  install -m 755 "$PROJECT/linux/yashelf" "$T/"; install -m 644 "$PROJECT"/linux/{yashelf.desktop,menu-entry.sh,README.txt} "$PROJECT/icons/yashelf.svg" "$T/"; chmod -R u=rwX,go=rX "$T"
+  tar -C "$B" --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" -c "YAShelf-$VERSION" | gzip -9n > "$TARGET/YAShelf-$VERSION-linux-x64.tar.gz"
+  # Debian/Ubuntu
+  D=$B/deb; install -d "$D/DEBIAN" "$D/usr/bin" "$D/usr/lib/yashelf" "$D/usr/share/applications" "$D/usr/share/icons/hicolor/scalable/apps" "$D/usr/share/doc/yashelf"
+  cp -r "$B/lib" "$D/usr/lib/yashelf/"; echo "$VERSION" > "$D/usr/lib/yashelf/VERSION"; echo deb > "$D/usr/lib/yashelf/PACKAGE"; install -m 755 "$PROJECT/linux/yashelf" "$D/usr/lib/yashelf/"; ln -s ../lib/yashelf/yashelf "$D/usr/bin/yashelf"
+  install -m 644 "$PROJECT/linux/yashelf.desktop" "$D/usr/share/applications/"; install -m 644 "$PROJECT/icons/yashelf.svg" "$D/usr/share/icons/hicolor/scalable/apps/"
+  cp -r "$PROJECT/licenses" "$D/usr/share/doc/yashelf/"
+  printf 'YAShelf, https://gitlab.com/gu471/YAShelf\nLicence: GPL-3.0, full text in /usr/share/common-licenses/GPL-3\nLibraries: see licenses/LIST.tsv\n' > "$D/usr/share/doc/yashelf/copyright"
+  chmod -R u=rwX,go=rX "$D"
+  cat > "$D/DEBIAN/control" <<CONTROL
+Package: yashelf
+Version: $VERSION
+Architecture: amd64
+Maintainer: gu471 <prog@gu471.de>
+Installed-Size: $(du -sk "$D/usr" | cut -f1)
+Depends: openjdk-21-jre | java21-runtime | java-runtime (>= 21)
+Recommends: tesseract-ocr, tesseract-ocr-deu, tesseract-ocr-eng
+Suggests: adb
+Section: misc
+Priority: optional
+Homepage: https://gitlab.com/gu471/YAShelf
+Description: your own book collection
+ Scan, search, sort and lend books, keep track of series and wishes.
+ Syncs with the Android app by cable or encrypted over Wi-Fi.
+CONTROL
+  fakeroot dpkg-deb --build "$D" "$TARGET/yashelf_${VERSION}_amd64.deb" >/dev/null
+  # Description for the update check, signed with the signing key (layout: Update.kt)
+  file() { printf 'file\t%s\t%s\t%s\t%s\n' "$1" "$2" "$(stat -c %s "$TARGET/$2")" "$(sha256sum "$TARGET/$2" | cut -d' ' -f1)"; }
+  news() { awk -v v="$VERSION" '/^## /{an=($2==v)} an&&/^- /{sub(/^- /,""); gsub(/\*\*|`/,""); gsub(/\t/," "); print}' "$PROJECT/$2" | head -40 | sed "s/^/new-$1\t/"; }
+  { printf 'YAShelf-Update 2\nversion\t%s\n' "$VERSION"; file apk "YAShelf-$VERSION.apk"; file tar "YAShelf-$VERSION-linux-x64.tar.gz"; file deb "yashelf_${VERSION}_amd64.deb"; news en CHANGELOG.md; news de CHANGELOG.de.md; } > "$TARGET/latest.txt"
+  openssl dgst -sha256 -sign <(openssl pkcs12 -in "$YASHELF_SIGNING_FILE" -passin env:YASHELF_SIGNING_PASSWORD -nocerts -noenc) "$TARGET/latest.txt" | base64 -w0 > "$TARGET/latest.txt.sig"
+  openssl dgst -sha256 -verify <(openssl x509 -in "$PROJECT/update-certificate.pem" -noout -pubkey) -signature <(base64 -d "$TARGET/latest.txt.sig") "$TARGET/latest.txt" || { echo "build: key does not match update-certificate.pem" >&2; exit 1; }
+  rm -rf "$B"; (cd "$TARGET" && sha256sum -- * > SHA256SUMS && ls -la && echo "build: downloads for $VERSION → $TARGET")
+elif [[ ${1:-} == install || ${1:-} == apk || ${1:-} == testapp ]]; then
+  KIND=release; PACKAGE=de.gu471.yashelf; if [[ $1 == testapp ]]; then KIND=phototest; PACKAGE=de.gu471.yashelf.phototest; fi
+  [[ -n ${YASHELF_SIGNING_FILE:-} ]] || echo "build: no signing key of your own, using the debug key of this computer" >&2
+  gradle --console=plain -q ":android:assemble${KIND^}"
+  APK=$YASHELF_CACHE/build/android/outputs/apk/$KIND/android-$KIND.apk; ls -la "$APK"
+  [[ $1 != apk ]] || exit 0
+  ADB=$ANDROID_HOME/platform-tools/adb
+  # YASHELF_PHONE = search pattern for "adb devices -l" in case several devices are connected
+  mapfile -t PHONES < <("$ADB" devices -l | grep ' device ' | grep -i -- "${YASHELF_PHONE:-.}" | cut -d' ' -f1)
+  [[ ${#PHONES[@]} == 1 ]] || { "$ADB" devices -l >&2; echo "build: no (or more than one) matching phone connected via USB debugging" >&2; exit 1; }
+  "$ADB" -s "${PHONES[0]}" install -r "$APK"
+  # compile completely right away: otherwise the viewfinder runs at about half speed for a while after installing
+  "$ADB" -s "${PHONES[0]}" shell cmd package compile -m speed -f "$PACKAGE"
+else
+  [[ $# -gt 0 ]] || set -- "${TESTS[@]}"
+  gradle "$@"
+fi

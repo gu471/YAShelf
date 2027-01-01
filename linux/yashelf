@@ -1,28 +1,28 @@
 #!/usr/bin/env bash
-# YAShelf starten (fertiges Paket). Daten: ~/.local/share/yashelf/daten, änderbar mit YASHELF_DATEN. Protokoll: ~/.cache/yashelf/starten.log
-ORT=$(dirname "$(readlink -f "$0")")
-# Geladenes Update (nur entpacktes Archiv): beim Start gegen das Alte tauschen, aber nie unter einem laufenden YAShelf. Das Vorige bleibt in „alt“.
-if [[ -w $ORT && $(cat "$ORT/PAKET" 2>/dev/null) == tar ]]; then
-  exec 9>"$ORT/.laeuft"
-  WARTEN=0; [[ ! -f $ORT/neu/VERSION ]] || WARTEN=5   # gerade erst geschlossen: kurz warten, bis das alte Programm ganz zu ist
-  if flock -w $WARTEN 9; then
-    if [[ -f $ORT/neu/VERSION ]]; then
-      rm -rf "$ORT/alt"; mkdir "$ORT/alt"; gut=1; shopt -s nullglob
-      for f in "$ORT"/neu/*; do n=${f##*/}; [[ ! -e $ORT/$n ]] || mv "$ORT/$n" "$ORT/alt/$n" || { gut=0; break; }; mv "$f" "$ORT/$n" || { gut=0; break; }; done
-      if [[ $gut == 1 ]]; then rm -rf "$ORT/neu"; else for f in "$ORT"/alt/*; do n=${f##*/}; rm -rf "${ORT:?}/$n"; mv "$f" "$ORT/$n"; done; rm -rf "$ORT/neu"; fi
-      exec 9>&-; exec "$ORT/yashelf" "$@"
+# Start YAShelf (ready-made package). Data: ~/.local/share/yashelf/data, change with YASHELF_DATA. Log: ~/.cache/yashelf/start.log
+HERE=$(dirname "$(readlink -f "$0")")
+# Downloaded update (unpacked archive only): swap it in on startup, but never under a running YAShelf. The previous version stays in "old".
+if [[ -w $HERE && $(cat "$HERE/PACKAGE" 2>/dev/null) == tar ]]; then
+  exec 9>"$HERE/.running"
+  WAIT=0; [[ ! -f $HERE/new/VERSION ]] || WAIT=5   # only just closed: wait a moment until the old program is completely gone
+  if flock -w $WAIT 9; then
+    if [[ -f $HERE/new/VERSION ]]; then
+      rm -rf "$HERE/old"; mkdir "$HERE/old"; good=1; shopt -s nullglob
+      for f in "$HERE"/new/*; do n=${f##*/}; [[ ! -e $HERE/$n ]] || mv "$HERE/$n" "$HERE/old/$n" || { good=0; break; }; mv "$f" "$HERE/$n" || { good=0; break; }; done
+      if [[ $good == 1 ]]; then rm -rf "$HERE/new"; else for f in "$HERE"/old/*; do n=${f##*/}; rm -rf "${HERE:?}/$n"; mv "$f" "$HERE/$n"; done; rm -rf "$HERE/new"; fi
+      exec 9>&-; exec "$HERE/yashelf" "$@"
     fi
   fi
 fi
-LOG=${YASHELF_CACHE:-$HOME/.cache/yashelf}/starten.log; mkdir -p "$(dirname "$LOG")"
-deutsch() { [[ ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} == de* ]]; }
-meldung() { echo "$1" | tee -a "$LOG" >&2; notify-send -a YAShelf -i yashelf YAShelf "$1" 2>/dev/null || true; }
-# Java ab 21 mit Fenstern (Pakete mit „headless“ im Namen reichen nicht)
-taugt() { local v; [[ -x $1/bin/java && -e $1/lib/libawt_xawt.so && -r $1/release ]] || return 1; v=$(sed -n 's/^JAVA_VERSION="\([0-9]*\).*/\1/p' "$1/release"); [[ ${v:-0} -ge 21 ]]; }
-JAVA=; PFAD=$(command -v java || true); [[ -z $PFAD ]] || PFAD=$(dirname "$(dirname "$(readlink -f "$PFAD")")")
-for j in "${JAVA_HOME:-}" /usr/lib/jvm/*21* "$PFAD" /usr/lib/jvm/*; do if [[ -n $j ]] && taugt "$j"; then JAVA=$j/bin/java; break; fi; done
-if [[ -z $JAVA ]]; then if deutsch; then meldung "Java 21 oder neuer fehlt (z. B. Paket openjdk-21-jre)."; else meldung "Java 21 or newer is missing (e.g. package openjdk-21-jre)."; fi; exit 1; fi
-echo "=== $(date '+%F %T') Start $(cat "$ORT/VERSION") mit $JAVA" >> "$LOG"
-"$JAVA" --add-opens java.desktop/sun.awt.X11=ALL-UNNAMED --enable-native-access=ALL-UNNAMED -Dyashelf.betrieb=ja -Dyashelf.ort="$ORT" -cp "$ORT/lib/*" de.gu471.yashelf.desktop.MainKt "$@" 2>&1 | tee -a "$LOG"; r=${PIPESTATUS[0]}
-case $r in 0) ;; 3) if deutsch; then meldung "YAShelf läuft schon."; else meldung "YAShelf is already running."; fi ;; *) if deutsch; then meldung "Fehler, Protokoll: $LOG"; else meldung "Error, see log: $LOG"; fi ;; esac
+LOG=${YASHELF_CACHE:-$HOME/.cache/yashelf}/start.log; mkdir -p "$(dirname "$LOG")"
+german() { [[ ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} == de* ]]; }
+message() { echo "$1" | tee -a "$LOG" >&2; notify-send -a YAShelf -i yashelf YAShelf "$1" 2>/dev/null || true; }
+# Java 21 or newer with window support (packages with "headless" in their name are not enough)
+suitable() { local v; [[ -x $1/bin/java && -e $1/lib/libawt_xawt.so && -r $1/release ]] || return 1; v=$(sed -n 's/^JAVA_VERSION="\([0-9]*\).*/\1/p' "$1/release"); [[ ${v:-0} -ge 21 ]]; }
+JAVA=; JPATH=$(command -v java || true); [[ -z $JPATH ]] || JPATH=$(dirname "$(dirname "$(readlink -f "$JPATH")")")
+for j in "${JAVA_HOME:-}" /usr/lib/jvm/*21* "$JPATH" /usr/lib/jvm/*; do if [[ -n $j ]] && suitable "$j"; then JAVA=$j/bin/java; break; fi; done
+if [[ -z $JAVA ]]; then if german; then message "Java 21 oder neuer fehlt (z. B. Paket openjdk-21-jre)."; else message "Java 21 or newer is missing (e.g. package openjdk-21-jre)."; fi; exit 1; fi
+echo "=== $(date '+%F %T') start of $(cat "$HERE/VERSION") with $JAVA" >> "$LOG"
+"$JAVA" --add-opens java.desktop/sun.awt.X11=ALL-UNNAMED --enable-native-access=ALL-UNNAMED -Dyashelf.release=yes -Dyashelf.home="$HERE" -cp "$HERE/lib/*" de.gu471.yashelf.desktop.MainKt "$@" 2>&1 | tee -a "$LOG"; r=${PIPESTATUS[0]}
+case $r in 0) ;; 3) if german; then message "YAShelf läuft schon."; else message "YAShelf is already running."; fi ;; *) if german; then message "Fehler, Protokoll: $LOG"; else message "Error, see log: $LOG"; fi ;; esac
 exit "$r"

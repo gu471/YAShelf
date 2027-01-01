@@ -1,4 +1,4 @@
-// YAShelf – Gradle-Projekt. Gebaut wird über ../bau (setzt Java, SDK, Cache-Ordner).
+// YAShelf – Gradle project. Build it with ../build (sets Java, SDK and cache folder).
 pluginManagement {
     repositories {
         google()
@@ -12,10 +12,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // nur für die Texterkennung am Handy, alles andere darf von dort nicht kommen
+        // only for text recognition on the phone, nothing else may come from there
         exclusiveContent { forRepository { maven("https://jitpack.io") }; filter { includeGroup("cz.adaptech.tesseract4android") } }
     }
 }
 
 rootProject.name = "yashelf"
-include(":gemeinsam", ":oberflaeche", ":desktop", ":android")
+include(":core", ":ui", ":desktop", ":android")

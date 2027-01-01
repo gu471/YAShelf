@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# start – release version (your own data), behind the menu entry "YAShelf". Only starts what "./build release" has frozen.
+# Data: ~/.local/share/yashelf/data (change with YASHELF_DATA). Output: start.log in the cache folder.
+PROGRAM=$HOME/.local/share/yashelf/program; LOG=${YASHELF_CACHE:-$HOME/.cache/yashelf}/start.log
+mkdir -p "$(dirname "$LOG")"
+german() { [[ ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} == de* ]]; }
+message() { local m=$1; if german; then m=$2; fi; notify-send -a YAShelf "YAShelf" "$m" 2>/dev/null; echo "$m" | tee -a "$LOG" >&2; }
+[[ -f $PROGRAM/BUILD ]] || { message "No release on this computer yet – in the project folder: bash build release" "Noch keine freigegebene Fassung auf diesem Rechner – im Projektordner: bash build release"; exit 1; }
+echo "=== $(date '+%F %T') start of build $(cat "$PROGRAM/BUILD")" >> "$LOG"
+"${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}/bin/java" --add-opens java.desktop/sun.awt.X11=ALL-UNNAMED -Dyashelf.release=yes \
+  -cp "$PROGRAM/lib/*" de.gu471.yashelf.desktop.MainKt "$@" 2>&1 | tee -a "$LOG"; r=${PIPESTATUS[0]}
+case $r in 0) ;; 3) message "YAShelf is already running." "YAShelf läuft schon." ;; *) message "Error on startup, see log: $LOG" "Fehler beim Start, Protokoll: $LOG" ;; esac
+exit "$r"

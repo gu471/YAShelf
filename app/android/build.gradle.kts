@@ -1,61 +1,61 @@
-// Handy-App. Bauen und installieren: ../bau installieren
+// Phone app. Build and install: ../build install
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Eigener Signaturschlüssel über die Umgebung (siehe README). Ohne ihn wird mit dem Debug-Schlüssel dieses Rechners signiert: zum Ausprobieren gut,
-// aber ein Update von einem anderen Rechner geht dann nur mit Deinstallieren, und die Daten auf dem Handy wären weg.
-val signaturDatei: String? = System.getenv("YASHELF_SIGNATUR_DATEI")?.takeIf { it.isNotBlank() }
-val signaturPasswort: String? = System.getenv("YASHELF_SIGNATUR_PW")
-if (signaturDatei != null && (!file(signaturDatei).exists() || signaturPasswort.isNullOrEmpty())) throw GradleException("YASHELF_SIGNATUR_DATEI ist gesetzt, aber die Datei oder YASHELF_SIGNATUR_PW fehlt")
+// Your own signing key via the environment (see README). Without it, the debug key of this computer is used: fine for trying things out,
+// but an update built on another computer then needs an uninstall, and the data on the phone would be gone.
+val signingFile: String? = System.getenv("YASHELF_SIGNING_FILE")?.takeIf { it.isNotBlank() }
+val signingPassword: String? = System.getenv("YASHELF_SIGNING_PASSWORD")
+if (signingFile != null && (!file(signingFile).exists() || signingPassword.isNullOrEmpty())) throw GradleException("YASHELF_SIGNING_FILE is set, but the file or YASHELF_SIGNING_PASSWORD is missing")
 
-// Sprachdaten der Texterkennung aus dem Tesseract dieses Rechners (Pakete tesseract-ocr-deu, -eng; anderer Ort: YASHELF_TESSDATA). Fehlen sie, entsteht die App ohne Textkamera.
-val sprachdaten = layout.buildDirectory.dir("sprachdaten").get().asFile
+// Language data for text recognition from the Tesseract of this computer (packages tesseract-ocr-deu, -eng; other place: YASHELF_TESSDATA). Without it the app is built without the text camera.
+val languageData = layout.buildDirectory.dir("languagedata").get().asFile
 val tessdata: File? = (listOfNotNull(System.getenv("YASHELF_TESSDATA")) + listOf("/usr/share/tesseract-ocr/5/tessdata", "/usr/share/tessdata", "/usr/share/tesseract/tessdata")).map(::File).firstOrNull { File(it, "eng.traineddata").isFile }
-if (tessdata == null) logger.warn("Sprachdaten von Tesseract nicht gefunden: Die App entsteht ohne Textkamera (YASHELF_TESSDATA setzen)")
-val sprachdatenHolen = tasks.register<Sync>("sprachdatenHolen") { tessdata?.let { from(it) { include("deu.traineddata", "eng.traineddata") } }; into(File(sprachdaten, "tessdata")) }
-tasks.named("preBuild") { dependsOn(sprachdatenHolen) }
+if (tessdata == null) logger.warn("Tesseract language data not found: building the app without the text camera (set YASHELF_TESSDATA)")
+val copyLanguageData = tasks.register<Sync>("copyLanguageData") { tessdata?.let { from(it) { include("deu.traineddata", "eng.traineddata") } }; into(File(languageData, "tessdata")) }
+tasks.named("preBuild") { dependsOn(copyLanguageData) }
 
-// Version steht in ../VERSION. Die Nummer für Android muss mit jeder Fassung steigen: 1.2.3 → 10203
-val fassung = System.getenv("YASHELF_PROBEVERSION")?.takeIf { it.isNotBlank() } ?: rootProject.file("../VERSION").readText().trim()
-val fassungTeile = fassung.split('.').map { it.toInt() }.also { require(it.size == 3 && it.all { n -> n in 0..99 }) { "VERSION muss wie 1.2.3 aussehen: $fassung" } }
+// The version is in ../VERSION. The number for Android has to rise with every release: 1.2.3 → 10203
+val appVersion = System.getenv("YASHELF_TRIAL_VERSION")?.takeIf { it.isNotBlank() } ?: rootProject.file("../VERSION").readText().trim()
+val versionParts = appVersion.split('.').map { it.toInt() }.also { require(it.size == 3 && it.all { n -> n in 0..99 }) { "VERSION must look like 1.2.3: $appVersion" } }
 
 android {
-    sourceSets.getByName("main").assets.directories.add(sprachdaten.path)
+    sourceSets.getByName("main").assets.directories.add(languageData.path)
     namespace = "de.gu471.yashelf"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "de.gu471.yashelf"
         minSdk = 30
         targetSdk = 36
-        versionCode = fassungTeile[0] * 10_000 + fassungTeile[1] * 100 + fassungTeile[2]
-        versionName = fassung
-        manifestPlaceholders["klartext"] = (System.getenv("YASHELF_UPDATE_ADRESSE").orEmpty().startsWith("http:")).toString()   // unverschlüsselt nur bei Proben im eigenen Netz
+        versionCode = versionParts[0] * 10_000 + versionParts[1] * 100 + versionParts[2]
+        versionName = appVersion
+        manifestPlaceholders["cleartext"] = (System.getenv("YASHELF_UPDATE_URL").orEmpty().startsWith("http:")).toString()   // unencrypted only for trials in your own network
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {
-        if (signaturDatei != null) create("fest") {
-            storeFile = file(signaturDatei); storeType = "pkcs12"; keyAlias = System.getenv("YASHELF_SIGNATUR_ALIAS") ?: "yashelf"
-            storePassword = signaturPasswort; keyPassword = signaturPasswort
+        if (signingFile != null) create("own") {
+            storeFile = file(signingFile); storeType = "pkcs12"; keyAlias = System.getenv("YASHELF_SIGNING_ALIAS") ?: "yashelf"
+            storePassword = signingPassword; keyPassword = signingPassword
         }
     }
     buildTypes {
-        // Ohne Debug: rund 3–4× schneller
-        getByName("release") { signingConfig = signingConfigs.getByName(if (signaturDatei != null) "fest" else "debug"); isMinifyEnabled = false }
-        // Zweite App „YAShelf-Test“ (src/fototest): gleiche Kamera, eigener Speicher, schickt Fotos an ../fototest auf dem Rechner
-        create("fototest") { initWith(getByName("release")); applicationIdSuffix = ".fototest"; matchingFallbacks += "release" }
+        // Without debug: about 3–4× faster
+        getByName("release") { signingConfig = signingConfigs.getByName(if (signingFile != null) "own" else "debug"); isMinifyEnabled = false }
+        // Second app "YAShelf-Test" (src/phototest): same camera, own storage, sends photos to ../phototest on the computer
+        create("phototest") { initWith(getByName("release")); applicationIdSuffix = ".phototest"; matchingFallbacks += "release" }
     }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
 
 dependencies {
-    implementation(project(":oberflaeche"))
+    implementation(project(":ui"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.camera:camera-camera2:1.7.0")
     implementation("androidx.camera:camera-lifecycle:1.7.0")
     implementation("androidx.camera:camera-view:1.7.0")
-    implementation("io.github.zxing-cpp:android:3.2.3")   // Barcodes, offline, Apache-Lizenz
-    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")   // Text lesen, offline, Apache-Lizenz
+    implementation("io.github.zxing-cpp:android:3.2.3")   // barcodes, offline, Apache licence
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")   // text recognition, offline, Apache licence
 }

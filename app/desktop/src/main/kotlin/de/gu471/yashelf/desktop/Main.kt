@@ -14,167 +14,167 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import de.gu471.yashelf.*
-import de.gu471.yashelf.sammlung.buecher.*
-import de.gu471.yashelf.oberflaeche.*
+import de.gu471.yashelf.collection.books.*
+import de.gu471.yashelf.ui.*
 import java.io.File
 import kotlin.system.exitProcess
 
 private val HOME = File(System.getProperty("user.home"))
-/** Anpassen ohne Quelltext: Umgebungsvariablen, siehe README. */
-private fun umgebung(name: String) = System.getenv(name)?.takeIf { it.isNotBlank() }
-private val CACHE = umgebung("YASHELF_CACHE")?.let(::File) ?: File(HOME, ".cache/yashelf")
+/** Customizing without touching the source: environment variables, see README. */
+private fun env(name: String) = System.getenv(name)?.takeIf { it.isNotBlank() }
+private val CACHE = env("YASHELF_CACHE")?.let(::File) ?: File(HOME, ".cache/yashelf")
 
-private val BETRIEB = System.getProperty("yashelf.betrieb") == "ja"
+private val PRODUCTION = System.getProperty("yashelf.betrieb") == "ja"
 
-/** Betrieb = echte Daten (nur mit -Dyashelf.betrieb=ja), sonst Entwicklung mit eigenen Daten im Cache-Ordner. */
-private fun speicher(): Speicher {
-    alleinSperren(LOKAL)
-    return Speicher(LOKAL, File(DATEN, "pakete"), GERAET)
+/** Production = real data (only with -Dyashelf.betrieb=ja), otherwise development with its own data in the cache folder. */
+private fun store(): Store {
+    lockExclusively(LOCAL_DIR)
+    return Store(LOCAL_DIR, File(DATA, "pakete"), DEVICE)
 }
 
-private var sperre: java.nio.channels.FileLock? = null   // festhalten, sonst gibt die Speicherbereinigung sie frei
+private var fileLock: java.nio.channels.FileLock? = null   // keep a reference, otherwise the garbage collector frees them
 
-/** Zwei offene Fenster würden dieselben laufenden Nummern vergeben und Eingaben verlieren → das zweite beendet sich (Code 3). */
-private fun alleinSperren(lokal: File) {
-    if (sperre != null) return
-    lokal.mkdirs()
-    sperre = java.io.RandomAccessFile(File(lokal, "sperre"), "rw").channel.tryLock()
-    if (sperre == null) { System.err.println("YAShelf läuft schon."); exitProcess(3) }
+/** Two open windows would assign the same sequence numbers and lose input → the second one exits (code 3). */
+private fun lockExclusively(localDir: File) {
+    if (fileLock != null) return
+    localDir.mkdirs()
+    fileLock = java.io.RandomAccessFile(File(localDir, "sperre"), "rw").channel.tryLock()
+    if (fileLock == null) { System.err.println("YAShelf läuft schon."); exitProcess(3) }
 }
 
-/** Fensterklasse passend zu StartupWMClass im Menüeintrag, damit Leiste und Symbol zusammengehören. */
-private fun fensterklasseSetzen(name: String) {
+/** Window class matching StartupWMClass in the menu entry, so that the taskbar and icon belong together. */
+private fun setWindowClass(name: String) {
     runCatching {
         val tk = java.awt.Toolkit.getDefaultToolkit()
         tk.javaClass.getDeclaredField("awtAppClassName").apply { isAccessible = true }.set(tk, name)
     }.onFailure { System.err.println("[fenster] Fensterklasse nicht gesetzt: $it") }
 }
 
-/** Pakete und Cover. Darf in einem Ordner liegen, den ein anderes Programm zwischen Rechnern abgleicht. */
-private val EINSTELLUNGEN by lazy { Einstellungen(File(HOME, ".local/share/yashelf/lokal/einstellungen.tsv")) }
-/** Reihenfolge: Umgebungsvariable, in der App gewählt, Vorgabe. */
-private var DATEN = if (BETRIEB) umgebung("YASHELF_DATEN")?.let(::File) ?: EINSTELLUNGEN[DATENORDNER]?.let(::File) ?: File(HOME, ".local/share/yashelf/daten") else File(CACHE, "entwicklung")
-/** Gehört nur diesem Rechner: Tagebuch, Schlüssel für das WLAN. */
-private val LOKAL = if (BETRIEB) File(HOME, ".local/share/yashelf/lokal") else File(DATEN, "lokal")
-private val GERAET by lazy { Speicher.geraetename(umgebung("YASHELF_GERAET") ?: File("/etc/hostname").readText()) }
-private fun quelle() = if (BETRIEB && EINSTELLUNGEN[DATENORDNER] != null && !ortBekannt()) error("Datenordner fehlt: $DATEN") else SpeicherQuelle(speicher(), File(DATEN, "cover"))
+/** Packages and covers. May be in a folder that another program syncs between computers. */
+private val SETTINGS by lazy { Settings(File(HOME, ".local/share/yashelf/lokal/einstellungen.tsv")) }
+/** Order: environment variable, chosen in the app, default. */
+private var DATA = if (PRODUCTION) env("YASHELF_DATEN")?.let(::File) ?: SETTINGS[DATA_FOLDER]?.let(::File) ?: File(HOME, ".local/share/yashelf/daten") else File(CACHE, "entwicklung")
+/** Belongs to this computer only: journal, key for Wi-Fi. */
+private val LOCAL_DIR = if (PRODUCTION) File(HOME, ".local/share/yashelf/lokal") else File(DATA, "lokal")
+private val DEVICE by lazy { Store.deviceName(env("YASHELF_GERAET") ?: File("/etc/hostname").readText()) }
+private fun source() = if (PRODUCTION && SETTINGS[DATA_FOLDER] != null && !placeKnown()) error("Datenordner fehlt: $DATA") else StoreSource(store(), File(DATA, "cover"))
 
-private fun jpeg(p: Punkte): ByteArray {
-    val b = java.awt.image.BufferedImage(p.breite, p.hoehe, java.awt.image.BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, p.breite, p.hoehe, p.argb, 0, p.breite) }
-    val s = javax.imageio.ImageIO.getImageWritersByFormatName("jpg").next(); val aus = java.io.ByteArrayOutputStream()
-    javax.imageio.ImageIO.createImageOutputStream(aus).use { o -> s.output = o
+private fun jpeg(p: PixelImage): ByteArray {
+    val b = java.awt.image.BufferedImage(p.width, p.height, java.awt.image.BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, p.width, p.height, p.argb, 0, p.width) }
+    val s = javax.imageio.ImageIO.getImageWritersByFormatName("jpg").next(); val output = java.io.ByteArrayOutputStream()
+    javax.imageio.ImageIO.createImageOutputStream(output).use { o -> s.output = o
         s.write(null, javax.imageio.IIOImage(b, null, null), s.defaultWriteParam.apply { compressionMode = javax.imageio.ImageWriteParam.MODE_EXPLICIT; compressionQuality = .85f }) }
-    s.dispose(); return aus.toByteArray()
+    s.dispose(); return output.toByteArray()
 }
 
-/** Abgleich nur im Betrieb: Auf dem Handy liegen echte Daten, die nie mit den Testdaten zusammenkommen dürfen. */
-private fun rechner(q: SpeicherQuelle, fenster: java.awt.Frame?, ort: Datenort? = null, updates: Updates? = null): Geraet { val ordner = linkedMapOf("cover" to File(DATEN, "cover"), "pakete" to File(DATEN, "pakete")); val wlan = if (BETRIEB) WlanAmRechner(LOKAL, ordner, GERAET) else null
-    return Geraet(wlan = wlan, datenort = ort, updates = updates, ablegen = { name, inhalt, fertig ->
-        val d = java.awt.FileDialog(fenster, tr("Tabelle speichern"), java.awt.FileDialog.SAVE).apply { file = name; isVisible = true }
-        d.files.firstOrNull()?.let { f -> fertig(runCatching {
-            // Nach dem Überschreiben fragt der Dialog selbst, aber nur für den eingetippten Namen. Hängen wir die Endung an, nehmen wir einen freien.
-            val ziel = if (f.extension.isNotEmpty()) f else generateSequence(0) { it + 1 }.map { File(f.path + (if (it == 0) "" else "-$it") + ".csv") }.first { !it.exists() }
-            ziel.writeBytes(inhalt); ziel.name }) } },
-        oeffnen = { fertig -> val d = java.awt.FileDialog(fenster, tr("Tabelle wählen"), java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> Regex(".*\\.(csv|tsv|txt)", RegexOption.IGNORE_CASE).matches(n) }; isVisible = true }
-            d.files.firstOrNull()?.let { f -> fertig(runCatching { if (f.length() > 50_000_000) throw java.io.IOException(tr("Die Datei ist zu groß.")); f.name to f.readBytes() }) } },
-        alsJpeg = ::jpeg, texterkennung = { d -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { texterkennung(d) } },
-    bildwege = listOf(tr("Datei wählen") to { fertig ->
-        val d = java.awt.FileDialog(fenster, tr("Bild wählen"), java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> Regex(".*\\.(jpe?g|png|webp)", RegexOption.IGNORE_CASE).matches(n) }; isVisible = true }
-        d.files.firstOrNull()?.let { fertig(Bild(it.readBytes())) } }),
-    abgleich = if (wlan == null) null else tr("Handy abgleichen") to { try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { q.speicher.veroeffentlichen()
-        try { HandyAbgleich(Adb()).abgleichen(ordner) } catch (e: HandyAbgleich.Fehler) { if (e.keins && wlan.kopplungen.isNotEmpty()) wlan.abgleichen() else throw e } } }
+/** Sync in production only: the phone holds real data, which must never get mixed with the test data. */
+private fun computer(q: StoreSource, windowRef: java.awt.Frame?, place: DataLocation? = null, updates: Updates? = null): Device { val folder = linkedMapOf("cover" to File(DATA, "cover"), "pakete" to File(DATA, "pakete")); val wifi = if (PRODUCTION) WifiOnComputer(LOCAL_DIR, folder, DEVICE) else null
+    return Device(wifi = wifi, dataLocation = place, updates = updates, deposit = { name, contents, finished ->
+        val d = java.awt.FileDialog(windowRef, tr("Tabelle speichern"), java.awt.FileDialog.SAVE).apply { file = name; isVisible = true }
+        d.files.firstOrNull()?.let { f -> finished(runCatching {
+            // The dialog itself asks before overwriting, but only for the typed name. If we append the extension, we pick a free one.
+            val target = if (f.extension.isNotEmpty()) f else generateSequence(0) { it + 1 }.map { File(f.path + (if (it == 0) "" else "-$it") + ".csv") }.first { !it.exists() }
+            target.writeBytes(contents); target.name }) } },
+        openAction = { finished -> val d = java.awt.FileDialog(windowRef, tr("Tabelle wählen"), java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> Regex(".*\\.(csv|tsv|txt)", RegexOption.IGNORE_CASE).matches(n) }; isVisible = true }
+            d.files.firstOrNull()?.let { f -> finished(runCatching { if (f.length() > 50_000_000) throw java.io.IOException(tr("Die Datei ist zu groß.")); f.name to f.readBytes() }) } },
+        toJpegBytes = ::jpeg, ocr = { d -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ocr(d) } },
+    pictureSources = listOf(tr("Datei wählen") to { finished ->
+        val d = java.awt.FileDialog(windowRef, tr("Bild wählen"), java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> Regex(".*\\.(jpe?g|png|webp)", RegexOption.IGNORE_CASE).matches(n) }; isVisible = true }
+        d.files.firstOrNull()?.let { finished(Picture(it.readBytes())) } }),
+    syncAction = if (wifi == null) null else tr("Handy abgleichen") to { try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { q.store.publish()
+        try { PhoneSync(Adb()).synchronize(folder) } catch (e: PhoneSync.Failure) { if (e.nothingFound && wifi.pairings.isNotEmpty()) wifi.synchronize() else throw e } } }
         catch (e: Exception) { e.printStackTrace(); tr("Abgleich nicht fertig: {0}", e.message) } }) }
 
 fun main(args: Array<String>) {
-    Sprache.vomGeraet(umgebung("YASHELF_SPRACHE") ?: java.util.Locale.getDefault().language)
+    Language.fromDevice(env("YASHELF_SPRACHE") ?: java.util.Locale.getDefault().language)
     when (args.firstOrNull()) {
-        "--uebernehmen" -> {   // Bookshelf-Export einlesen; vorhandene Bücher bleiben unberührt
-            val buecher = csv(args[1], args[2]); val s = speicher(); s.laden()
-            val neu = s.anlegen(buecher); println("${buecher.size} gelesen, ${neu.size} neu angelegt, ${s.veroeffentlichen() ?: "kein neues Paket"}")
+        "--uebernehmen" -> {   // Import a Bookshelf export; existing books remain untouched
+            val books = csv(args[1], args[2]); val s = store(); s.load()
+            val new = s.createEntry(books); println("${books.size} gelesen, ${new.size} neu angelegt, ${s.publish() ?: "kein neues Paket"}")
         }
-        "--pruefliste" -> File(args[3]).writeText(pruefliste(csv(args[1], args[2])))
-        "--ergaenzen" -> { val q = quelle(); println(kotlinx.coroutines.runBlocking { q.ergaenzen(q.bestand.alle.map { it.id }) { a, b -> if (a % 11 == 0) println("$a von $b") } }.meldung); q.speicher.veroeffentlichen() }
-        "--abgleichen" -> { val q = quelle(); println(kotlinx.coroutines.runBlocking { rechner(q, null).abgleich?.second?.invoke() } ?: "nur im Betrieb") }
-        "--textprobe" -> textprobe(quelle().bestand.eintraege.map { it.beschreibung }.filter { it.length > 300 }.take(12), args.getOrNull(1)?.let(::File))
-        "--texterkennen" -> args.drop(1).forEach { d -> println("## ${d.takeLast(22)} Güte je Lesart: ${LESARTEN.map { a -> lesen(File(d).readBytes(), a).guete }}\n${texterkennung(File(d).readBytes())}\n") }
-        "--spiegelprobe" -> spiegelprobe(File(args[1]), args.getOrNull(2)?.let(::File), quelle().bestand.eintraege.first { it.beschreibung.length > 700 }.beschreibung)
-        "--zusammenprobe" -> zusammenprobe(File(args[1]), args.drop(2).map(::File))
-        "--fototest" -> Fototest(args[1], args[2].toInt(), File(args[3])).laufen()
-        "--ganzprobe" -> ganzprobe(File(args[1]), File(args[2]))
-        "--rahmenprobe" -> rahmenprobe(File(args[1]), args.getOrNull(2) == "ja")
-        "--sucherprobe" -> args.drop(1).forEach { sucherprobe(File(it)) }
-        "--gewichte" -> gewichtsuche(File(args[1]), args.drop(3).map(::File), args[2].toInt())
-        "--warum" -> for (a in args.drop(2)) { val b = javax.imageio.ImageIO.read(File(args[1], "$a.jpg")); val p = Punkte(b.getRGB(0, 0, b.width, b.height, null, 0, b.width), b.width, b.height)
-            val w = File(args[1], "wahr.tsv").readLines().map { it.split('\t') }.first { it[0].toInt() == a.toInt() }[1].split(' ').map { q -> q.split(',').let { Ecke(it[0].toFloat(), it[1].toFloat()) } }
-            val l = mutableListOf<Triple<Int, Float, String>>(); Eckensuche.finden(p, false, zeigen = { e, t -> l += Triple(t.substringBefore(' ').toInt(), Verfolgung.abstand(e, w), t) }); l.sortByDescending { it.first }
+        "--pruefliste" -> File(args[3]).writeText(checklist(csv(args[1], args[2])))
+        "--ergaenzen" -> { val q = source(); println(kotlinx.coroutines.runBlocking { q.enrich(q.library.all.map { it.id }) { a, b -> if (a % 11 == 0) println("$a von $b") } }.statusMessage); q.store.publish() }
+        "--abgleichen" -> { val q = source(); println(kotlinx.coroutines.runBlocking { computer(q, null).syncAction?.second?.invoke() } ?: "nur im Betrieb") }
+        "--textprobe" -> textProbe(source().library.items.map { it.description }.filter { it.length > 300 }.take(12), args.getOrNull(1)?.let(::File))
+        "--texterkennen" -> args.drop(1).forEach { d -> println("## ${d.takeLast(22)} Güte je Lesart: ${READ_VARIANTS.map { a -> read(File(d).readBytes(), a).quality }}\n${ocr(File(d).readBytes())}\n") }
+        "--spiegelprobe" -> glareProbe(File(args[1]), args.getOrNull(2)?.let(::File), source().library.items.first { it.description.length > 700 }.description)
+        "--zusammenprobe" -> composeProbe(File(args[1]), args.drop(2).map(::File))
+        "--fototest" -> PhotoTest(args[1], args[2].toInt(), File(args[3])).runServer()
+        "--ganzprobe" -> fullProbe(File(args[1]), File(args[2]))
+        "--rahmenprobe" -> frameProbe(File(args[1]), args.getOrNull(2) == "ja")
+        "--sucherprobe" -> args.drop(1).forEach { viewfinderProbe(File(it)) }
+        "--gewichte" -> weightSearch(File(args[1]), args.drop(3).map(::File), args[2].toInt())
+        "--warum" -> for (a in args.drop(2)) { val b = javax.imageio.ImageIO.read(File(args[1], "$a.jpg")); val p = PixelImage(b.getRGB(0, 0, b.width, b.height, null, 0, b.width), b.width, b.height)
+            val w = File(args[1], "wahr.tsv").readLines().map { it.split('\t') }.first { it[0].toInt() == a.toInt() }[1].split(' ').map { q -> q.split(',').let { Corner(it[0].toFloat(), it[1].toFloat()) } }
+            val l = mutableListOf<Triple<Int, Float, String>>(); CornerSearch.locate(p, false, reveal = { e, t -> l += Triple(t.substringBefore(' ').toInt(), Tracking.distance(e, w), t) }); l.sortByDescending { it.first }
             println("## $a: ${l.size} Vierecke"); l.take(2).forEach { println("  beste   ${"%.3f".format(it.second)} ${it.third}") }; l.filter { it.second < .05f }.take(2).forEach { println("  richtig ${"%.3f".format(it.second)} ${it.third}") }
         }
-        "--eckenprobe" -> eckenprobe(File(args[1]), args.getOrNull(2)?.let(::File))
-        "--genreprobe" -> File(args[1]).listFiles { f -> f.name.endsWith(".dnb.xml") }!!.sorted().forEach { d ->   // Genre-Regeln an gespeicherten Antworten
-            Buchdaten.marcLesen(d.readBytes(), d.name.take(13))?.first?.let { println("${it.titel.take(34).padEnd(35)} ${it.genres.joinToString(", ").ifEmpty { "–" }}") } }
-        "--marcprobe" -> File(args[1]).listFiles { f -> f.name.endsWith(".xml") }!!.sorted().forEach { d ->   // gespeicherte K10plus-Antworten, ISBN im Dateinamen
-            val i = Regex("""97[89]\d{10}""").find(d.name)!!.value; val b = Buchdaten.marcLesen(d.readBytes(), i, verbund = true)?.first
-            println("$i " + (b?.let { "${it[Buecher.SPRACHE]} | ${it.titel.take(50)} | ${it.autoren.joinToString(", ")} | ${it.verlag.take(25)} | ${it.erschienen} | ${it.seiten} | ${it.reiheMitBand}" } ?: "–")) }
-        "--abzug" -> File(args[2]).writeText(abzug(File(args[1])))
-        "--bild" -> bilder(File(args[1]))
+        "--eckenprobe" -> cornerProbe(File(args[1]), args.getOrNull(2)?.let(::File))
+        "--genreprobe" -> File(args[1]).listFiles { f -> f.name.endsWith(".dnb.xml") }!!.sorted().forEach { d ->   // Genre rules on stored responses
+            BookData.parseMarc(d.readBytes(), d.name.take(13))?.first?.let { println("${it.title.take(34).padEnd(35)} ${it.genres.joinToString(", ").ifEmpty { "–" }}") } }
+        "--marcprobe" -> File(args[1]).listFiles { f -> f.name.endsWith(".xml") }!!.sorted().forEach { d ->   // stored K10plus responses, ISBN in the file name
+            val i = Regex("""97[89]\d{10}""").find(d.name)!!.value; val b = BookData.parseMarc(d.readBytes(), i, unionCatalog = true)?.first
+            println("$i " + (b?.let { "${it[Books.LANGUAGE]} | ${it.title.take(50)} | ${it.authors.joinToString(", ")} | ${it.publisher.take(25)} | ${it.published} | ${it.pages} | ${it.seriesWithVolume}" } ?: "–")) }
+        "--abzug" -> File(args[2]).writeText(dump(File(args[1])))
+        "--bild" -> pictures(File(args[1]))
         else -> {
-            fensterklasseSetzen(if (BETRIEB) "yashelf" else "yashelf-entwicklung")
-            alleinSperren(LOKAL); val anfang = systemDunkel(); val updates = if (BETRIEB) UpdateAmRechner.falls(EINSTELLUNGEN, LOKAL, CACHE) else null
-            File(LOKAL, "sprache").takeIf { it.isFile }?.readText()?.trim()?.ifEmpty { null }?.let(Sprache::waehlen)   // schon für die Fragen vor dem Öffnen
+            setWindowClass(if (PRODUCTION) "yashelf" else "yashelf-entwicklung")
+            lockExclusively(LOCAL_DIR); val atStart = systemDark(); val updates = if (PRODUCTION) UpdateOnComputer.ifSupported(SETTINGS, LOCAL_DIR, CACHE) else null
+            File(LOCAL_DIR, "sprache").takeIf { it.isFile }?.readText()?.trim()?.ifEmpty { null }?.let(Language::choose)   // already for the questions before opening
             application {
-                var ordner by remember { mutableStateOf(DATEN.takeIf { ortBekannt() }) }; var fragen by remember { mutableStateOf(updates != null && updates.suchen == null) }
-                var offen by remember { mutableStateOf<SpeicherQuelle?>(null) }
-                Window({ runCatching { offen?.speicher?.veroeffentlichen() }.onFailure { it.printStackTrace() }; exitApplication() },
-                    rememberWindowState(size = DpSize(900.dp, 900.dp)), title = if (BETRIEB) "YAShelf" else "YAShelf (Entw.)", icon = remember { if (BETRIEB) Fenstersymbol() else Fenstersymbol(androidx.compose.ui.graphics.Color(0xFFD9822B)) }) {
-                    val ort = remember { if (BETRIEB) DatenortAmRechner(window, { offen }) { ordner = it } else null }
-                    Thema(dunkel(anfang)) { if (ordner == null || fragen) { val ohneOrt = remember { ordner == null }; Erststart(if (ohneOrt) ort else null, updates.takeIf { fragen }, fehlt = ohneOrt && EINSTELLUNGEN[DATENORDNER] != null, nochmal = { if (ortBekannt()) ordner = DATEN }) { fragen = false } }
-                        else key(ordner) { val q = remember { quelle().also { offen = it } }; val g = remember { rechner(q, window, ort, updates) }; CompositionLocalProvider(LocalGeraet provides g) { YAShelfApp(q) } } }
+                var folder by remember { mutableStateOf(DATA.takeIf { placeKnown() }) }; var asking by remember { mutableStateOf(updates != null && updates.searchFor == null) }
+                var opened by remember { mutableStateOf<StoreSource?>(null) }
+                Window({ runCatching { opened?.store?.publish() }.onFailure { it.printStackTrace() }; exitApplication() },
+                    rememberWindowState(size = DpSize(900.dp, 900.dp)), title = if (PRODUCTION) "YAShelf" else "YAShelf (Entw.)", icon = remember { if (PRODUCTION) WindowIcon() else WindowIcon(androidx.compose.ui.graphics.Color(0xFFD9822B)) }) {
+                    val place = remember { if (PRODUCTION) DataLocationOnComputer(window, { opened }) { folder = it } else null }
+                    AppTheme(dark(atStart)) { if (folder == null || asking) { val withoutLocation = remember { folder == null }; FirstRun(if (withoutLocation) place else null, updates.takeIf { asking }, missing = withoutLocation && SETTINGS[DATA_FOLDER] != null, retry = { if (placeKnown()) folder = DATA }) { asking = false } }
+                        else key(folder) { val q = remember { source().also { opened = it } }; val g = remember { computer(q, window, place, updates) }; CompositionLocalProvider(LocalDevice provides g) { YAShelfApp(q) } } }
                 }
             }
         }
     }
 }
 
-private const val DATENORDNER = "datenordner"
-/** Ist klar, wo die Daten liegen? Nein beim allerersten Start und wenn der eingestellte Ordner fehlt (Laufwerk nicht angeschlossen): dann fragen statt leer anzufangen. */
-private fun ortBekannt() = !BETRIEB || umgebung("YASHELF_DATEN") != null || if (EINSTELLUNGEN[DATENORDNER] != null) File(DATEN, "pakete").isDirectory else Datenordner.hatDaten(DATEN)
+private const val DATA_FOLDER = "datenordner"
+/** Is it clear where the data lives? No on the very first start and when the configured folder is missing (drive not connected): then ask instead of starting empty. */
+private fun placeKnown() = !PRODUCTION || env("YASHELF_DATEN") != null || if (SETTINGS[DATA_FOLDER] != null) File(DATA, "pakete").isDirectory else DataFolder.hasData(DATA)
 
-private class DatenortAmRechner(private val fenster: java.awt.Frame?, private val offen: () -> SpeicherQuelle?, private val gewechselt: (File) -> Unit) : Datenort {
-    override val ordner get() = DATEN.path
-    override val fest = umgebung("YASHELF_DATEN") != null
-    override fun waehlen(anfang: String, fertig: (String) -> Unit) { val w = javax.swing.JFileChooser(generateSequence(File(anfang)) { it.parentFile }.firstOrNull { it.isDirectory } ?: HOME)
-        w.fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY; w.dialogTitle = tr("Ordner wählen"); if (w.showDialog(fenster, tr("Ordner wählen")) == javax.swing.JFileChooser.APPROVE_OPTION) fertig(w.selectedFile.path) }
-    override fun pruefen(eingabe: String) = runCatching { Datenordner.ziel(eingabe, HOME).let { it.path to Datenordner.hatDaten(it) } }
-    override suspend fun wechseln(eingabe: String): String? = try { val ziel = Datenordner.ziel(eingabe, HOME); val q = offen()
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { if (q == null) Datenordner.anlegen(ziel) else { q.speicher.veroeffentlichen(); Datenordner.kopieren(DATEN, ziel) } }
-        EINSTELLUNGEN.setzen(DATENORDNER to ziel.path); DATEN = ziel; gewechselt(ziel); null } catch (e: java.io.IOException) { e.printStackTrace(); e.message ?: e.toString() }
+private class DataLocationOnComputer(private val windowRef: java.awt.Frame?, private val opened: () -> StoreSource?, private val switched: (File) -> Unit) : DataLocation {
+    override val folder get() = DATA.path
+    override val isFixed = env("YASHELF_DATEN") != null
+    override fun choose(atStart: String, finished: (String) -> Unit) { val w = javax.swing.JFileChooser(generateSequence(File(atStart)) { it.parentFile }.firstOrNull { it.isDirectory } ?: HOME)
+        w.fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY; w.dialogTitle = tr("Ordner wählen"); if (w.showDialog(windowRef, tr("Ordner wählen")) == javax.swing.JFileChooser.APPROVE_OPTION) finished(w.selectedFile.path) }
+    override fun checkNow(input: String) = runCatching { DataFolder.target(input, HOME).let { it.path to DataFolder.hasData(it) } }
+    override suspend fun switchTo(input: String): String? = try { val target = DataFolder.target(input, HOME); val q = opened()
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { if (q == null) DataFolder.createEntry(target) else { q.store.publish(); DataFolder.copyData(DATA, target) } }
+        SETTINGS.assign(DATA_FOLDER to target.path); DATA = target; switched(target); null } catch (e: java.io.IOException) { e.printStackTrace(); e.message ?: e.toString() }
 }
 
-private fun csv(datei: String, ergaenzungen: String) = Bereinigung.ergaenzen(BookshelfCsv.lesen(File(datei).readText()), File(ergaenzungen).readText())
+private fun csv(file: String, additions: String) = Cleanup.enrich(BookshelfCsv.read(File(file).readText()), File(additions).readText())
 
-/** Tabelle zum Gegenlesen (Markdown). */
-private fun pruefliste(buecher: List<Buch>) = buildString {
-    appendLine("# Prüfliste zur Übernahme aus Bookshelf\n\nSo würden die ${buecher.size} Bücher angelegt. Sortiert nach Autor, dann Reihe und Band.\nÄndern: in `uebernahme-ergaenzungen.tsv` (dort steht auch, was belegt und was nur angenommen ist).\n")
+/** Table for proofreading (Markdown). */
+private fun checklist(books: List<Book>) = buildString {
+    appendLine("# Prüfliste zur Übernahme aus Bookshelf\n\nSo würden die ${books.size} Bücher angelegt. Sortiert nach Autor, dann Reihe und Band.\nÄndern: in `uebernahme-ergaenzungen.tsv` (dort steht auch, was belegt und was nur angenommen ist).\n")
     appendLine("| Titel | Autor | Reihe · Band | Genres | gelesen |\n|---|---|---|---|---|")
-    for (b in Liste.sortiert(buecher, Buecher.NACH_AUTOR))
-        appendLine("| ${b.titel} | ${b.autoren.joinToString(", ").ifEmpty { "**fehlt**" }} | ${b.reiheMitBand} | ${b.genres.joinToString(", ").ifEmpty { "**fehlt**" }} | ${if (b.gelesen) "ja" else ""} |")
+    for (b in Listing.sortedItems(books, Books.BY_AUTHOR))
+        appendLine("| ${b.title} | ${b.authors.joinToString(", ").ifEmpty { "**fehlt**" }} | ${b.seriesWithVolume} | ${b.genres.joinToString(", ").ifEmpty { "**fehlt**" }} | ${if (b.isRead) "ja" else ""} |")
 }
 
-/** Seiten ohne Fenster als PNG, zum Prüfen: Rechner (900 × 900) und Handygröße (412 × 915 dp). */
-private fun bilder(ordner: File) {
-    ordner.mkdirs(); val q = quelle(); val b = Liste.sortiert(q.bestand.eintraege.filter { it.reihe.isNotEmpty() && it.beschreibung.isNotEmpty() }, Sortierung.REIHE).firstOrNull()
-    val foto = b?.let { File(DATEN, "cover/${it.cover}") }?.takeIf { it.isFile }?.readBytes()
-    val seiten = listOfNotNull("liste" to Seite.Liste, "stapel" to Seite.Stapel, "ordnen" to Seite.Ordnen, "laden" to Seite.Laden, "fehlt" to Seite.Fehlt, "ueber" to Seite.Ueber, "lizenz" to Seite.Lizenz("FreeType.txt"), b?.let { "buch" to Seite.Einzeln(it.id) }, b?.let { "bearbeiten" to Seite.Bearbeiten(it.id) },
-        b?.let { "reihe" to Seite.Gruppe("Reihe", it.reihe, Filter(gruppe = Feld.REIHE to it.reihe)) }, foto?.let { "zuschneiden" to Seite.Zuschneiden(b.id, it) }, foto?.let { "textfoto" to Seite.Einzeln(b.id) })
-    val text = File(ordner, "text-hell auf dunkel.jpg").takeIf { it.isFile && !BETRIEB && b != null }?.readBytes()
-    val handy = Geraet(scanner = { m, _ -> androidx.compose.foundation.layout.Box(m) { Schrift("(Kamerabild)") } }, bildwege = listOf("Foto aufnehmen" to {}, "Aus Galerie" to {}), alsJpeg = ::jpeg)
-    // „Im Laden prüfen“ mit zwei gescannten Büchern: eigenes und fremdes
-    val laden = Geraet(scanner = { m, melden -> androidx.compose.foundation.layout.Box(m) { Schrift("(Kamerabild)") }
-        androidx.compose.runtime.LaunchedEffect(Unit) { for (i in listOf("9783551551672", q.bestand.eintraege.first { it.isbn.isNotEmpty() }.isbn)) repeat(3) { melden(i) } } })
-    for ((art, breite, dichte) in listOf(Triple("rechner", 900, 1f), Triple("handy", 824, 2f))) for ((name, seite) in seiten) for (dunkel in listOf(false, true)) {
-        if (dunkel && name != "liste") continue
-        if (name == "textfoto") { if (text == null) continue; kotlinx.coroutines.runBlocking { q.textfotoSetzen(b!!.id, text) } }
-        val szene = ImageComposeScene(breite, if (art == "handy") 1830 else 900, Density(dichte)) { Thema(dunkel) { CompositionLocalProvider(LocalGeraet provides if (name == "laden") laden else if (art == "handy") handy else rechner(q, null)) { YAShelfApp(q, seite) } } }
-        szene.render(); if (name == "textfoto" || name == "laden") repeat(8) { Thread.sleep(400); szene.render(it * 1_000_000L) } else Thread.sleep(400); szene.render(50_000_000); File(ordner, "$art-$name${if (dunkel) "-dunkel" else ""}.png").writeBytes(szene.render(100_000_000).encodeToData()!!.bytes); szene.close(); if (name == "textfoto") q.setzen(b!!.id, mapOf(Feld.TEXTFOTO to ""))
+/** Pages without a window as PNG, for checking: computer (900 × 900) and phone size (412 × 915 dp). */
+private fun pictures(folder: File) {
+    folder.mkdirs(); val q = source(); val b = Listing.sortedItems(q.library.items.filter { it.series.isNotEmpty() && it.description.isNotEmpty() }, Sorting.SERIES).firstOrNull()
+    val photo = b?.let { File(DATA, "cover/${it.cover}") }?.takeIf { it.isFile }?.readBytes()
+    val pages = listOfNotNull("liste" to Page.Listing, "stapel" to Page.BatchScanner, "ordnen" to Page.Organize, "laden" to Page.Shop, "fehlt" to Page.Missing, "ueber" to Page.About, "lizenz" to Page.License("FreeType.txt"), b?.let { "buch" to Page.Single(it.id) }, b?.let { "bearbeiten" to Page.Edit(it.id) },
+        b?.let { "reihe" to Page.Group("Reihe", it.series, Filter(grouping = Field.SERIES to it.series)) }, photo?.let { "zuschneiden" to Page.Cropping(b.id, it) }, photo?.let { "textfoto" to Page.Single(b.id) })
+    val text = File(folder, "text-hell auf dunkel.jpg").takeIf { it.isFile && !PRODUCTION && b != null }?.readBytes()
+    val phone = Device(scanner = { m, _ -> androidx.compose.foundation.layout.Box(m) { Label("(Kamerabild)") } }, pictureSources = listOf("Foto aufnehmen" to {}, "Aus Galerie" to {}), toJpegBytes = ::jpeg)
+    // "Check in store" with two scanned books: one owned and one not
+    val load = Device(scanner = { m, report -> androidx.compose.foundation.layout.Box(m) { Label("(Kamerabild)") }
+        androidx.compose.runtime.LaunchedEffect(Unit) { for (i in listOf("9783551551672", q.library.items.first { it.isbn.isNotEmpty() }.isbn)) repeat(3) { report(i) } } })
+    for ((kind, width, pixelDensity) in listOf(Triple("rechner", 900, 1f), Triple("handy", 824, 2f))) for ((name, page) in pages) for (dark in listOf(false, true)) {
+        if (dark && name != "liste") continue
+        if (name == "textfoto") { if (text == null) continue; kotlinx.coroutines.runBlocking { q.setTextPhoto(b!!.id, text) } }
+        val scene = ImageComposeScene(width, if (kind == "handy") 1830 else 900, Density(pixelDensity)) { AppTheme(dark) { CompositionLocalProvider(LocalDevice provides if (name == "laden") load else if (kind == "handy") phone else computer(q, null)) { YAShelfApp(q, page) } } }
+        scene.render(); if (name == "textfoto" || name == "laden") repeat(8) { Thread.sleep(400); scene.render(it * 1_000_000L) } else Thread.sleep(400); scene.render(50_000_000); File(folder, "$kind-$name${if (dark) "-dunkel" else ""}.png").writeBytes(scene.render(100_000_000).encodeToData()!!.bytes); scene.close(); if (name == "textfoto") q.assign(b!!.id, mapOf(Field.TEXT_PHOTO to ""))
     }
 }

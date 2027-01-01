@@ -1,4 +1,4 @@
-// Versionen nachgeschlagen am 30.11.2026 (Google-Maven bzw. Maven Central): AGP 9.5.3, Kotlin 2.4.21,
+// Versions looked up on 2026-11-30 (Google Maven and Maven Central): AGP 9.5.3, Kotlin 2.4.21,
 // Compose Multiplatform 1.12.2.
 plugins {
     id("com.android.application") version "9.5.3" apply false
@@ -9,8 +9,8 @@ plugins {
     id("org.jetbrains.compose") version "1.12.2" apply false
 }
 
-// Bauergebnisse nicht im Projektordner (er kann synchronisiert sein), sondern im Cache; Ort änderbar mit YASHELF_CACHE.
-val ablage = System.getenv("YASHELF_CACHE")?.takeIf { it.isNotBlank() } ?: "${System.getProperty("user.home")}/.cache/yashelf"
+// Build output goes to the cache, not into the project folder (which may be synchronised); change the place with YASHELF_CACHE.
+val outputRoot = System.getenv("YASHELF_CACHE")?.takeIf { it.isNotBlank() } ?: "${System.getProperty("user.home")}/.cache/yashelf"
 allprojects {
-    layout.buildDirectory.set(file("$ablage/build/${project.name}"))
+    layout.buildDirectory.set(file("$outputRoot/build/${project.name}"))
 }
