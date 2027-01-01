@@ -68,7 +68,35 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
     val einspielen = { plan: Importplan, was: String, danach: () -> String -> if (!laeuft) { laeuft = true; ablauf.launch { try { fehler = quelle.einspielen(plan, was)?.let { tr("Nicht gespeichert: {0}", it) }
         if (fehler == null) { verlauf = listOf(Seite.Liste); hinweis = danach(); rueckbar = quelle.letzte != null } } finally { laeuft = false } } } }
     val zurueck = { if (verlauf.size > 1) { verlauf = verlauf.dropLast(1); fehler = null } }
-    CompositionLocalProvider(LocalBilder provides quelle::bild) { val geraet = LocalGeraet.current; Column(Modifier.fillMaxSize().background(f.grund).padding(horizontal = 16.dp)) {
+    val gezeigt = if (wunschliste) quelle.bestand.wuensche else quelle.bestand.eintraege
+    val verliehen = quelle.bestand.eintraege.count { it.verliehenAn.isNotEmpty() }
+    // Drei Ansichten, immer eine davon; „Verliehen“ kommt erst dazu, wenn es etwas zu zeigen gibt
+    fun ansicht(wunsch: Boolean, verliehene: Boolean) { wunschliste = wunsch
+        if (verliehene && !filter.verliehen) { nachVorher = nach to absteigend; nach = Sortierung.VERLIEHEN; absteigend = false }   // am längsten verliehen zuerst
+        else if (!verliehene && filter.verliehen && nach === Sortierung.VERLIEHEN) { nach = nachVorher.first; absteigend = nachVorher.second }
+        filter = filter.copy(verliehen = verliehene) }
+    val treffer = remember(quelle.bestand, wunschliste, filter, nach, absteigend) {
+        Liste.sortiert(gezeigt.filter { Liste.passt(it, filter, art) }, nach, absteigend) }
+    val aufnehmen = { angelegt = null; alsWunsch = wunschliste; zu(Seite.Neu) }; val scannen = { scan = Scanlauf(art); zu(Seite.Stapel) }
+    var menue by remember { mutableStateOf(false) }; val geraet = LocalGeraet.current
+    @Composable fun abschnitte(): List<Abschnitt> { val b = quelle.bestand; val fehlt = b.eintraege.count { art.fehlt(it).isNotEmpty() }; val fotos = b.eintraege.filter { it.textfoto.isNotEmpty() }
+        return listOf(Abschnitt("", listOfNotNull(Punkt(art.mehrzahl, "meine", !wunschliste && !filter.verliehen) { ansicht(false, false) },
+                Punkt(if (b.wuensche.isEmpty()) tr("Wunschliste") else tr("Wunschliste: {0}", b.wuensche.size), "wunschliste", wunschliste) { ansicht(true, false) },
+                if (verliehen > 0 || filter.verliehen) Punkt(tr("Verliehen: {0}", verliehen), "verliehen", filter.verliehen) { ansicht(false, true) } else null)),
+            Abschnitt(tr("Aufnehmen"), listOfNotNull(if (geraet.scanner != null) Punkt(tr("Scannen"), "scannen", klick = scannen) else null, Punkt(art.texte.neu, "neu", klick = aufnehmen),
+                if (geraet.scanner != null) Punkt(tr("Im Laden prüfen"), "im-laden") { ladenlauf = Ladenlauf(art); zu(Seite.Laden) } else null)),
+            Abschnitt(tr("Pflegen"), listOfNotNull(if (fehlt > 0) Punkt(tr("Was fehlt: {0}", fehlt), "was-fehlt") { zu(Seite.Fehlt) } else null,
+                if (fotos.isNotEmpty() && geraet.texterkennung != null) Punkt(if (fotos.size == 1) tr("1 Klappentext prüfen") else tr("{0} Klappentexte prüfen", fotos.size), "texte-pruefen") { zu(Seite.Einzeln(fotos.first().id)) } else null,
+                if (b.alle.isNotEmpty()) Punkt(tr("Mehrere ändern"), "viele") { viele.zurWahl = treffer.map { it.id }; zu(Seite.Viele) } else null,
+                if (quelle.letzte != null || b.geloescht.isNotEmpty()) Punkt(tr("Papierkorb"), "papierkorb-oeffnen") { zu(Seite.Papierkorb) } else null)),
+            Abschnitt(tr("Abgleich und Tabellen"), listOfNotNull(geraet.abgleich?.let { (name, abgleichen) -> Punkt(name, "abgleich") { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
+                    ablauf.launch { try { hinweis = abgleichen(); quelle.neuLaden() } finally { laeuft = false } } } } },
+                if (geraet.wlan != null) Punkt(tr("WLAN"), "wlan") { zu(Seite.Wlan) } else null,
+                if (b.alle.isNotEmpty()) geraet.ablegen?.let { ablegen -> Punkt(tr("CSV-Export"), "csv") { fehler = null; ablegen("yashelf-${art.schluessel}-${quelle.datumHeute}.csv", quelle.bestand.alsCsv().encodeToByteArray()) { r ->
+                    r.onSuccess { hinweis = tr("Gespeichert: {0}, {1} Einträge", it, quelle.bestand.alle.size) }.onFailure { fehler = tr("Nicht gespeichert: {0}", it.message) } } } } else null,
+                geraet.oeffnen?.let { oeffnen -> Punkt(tr("CSV-Import"), "csv-import") { fehler = null; oeffnen { r -> r.mapCatching { (name, d) -> Seite.Import(name, CsvImport.tabelle(CsvImport.text(d))) }.onSuccess(zu).onFailure { fehler = tr("Nicht gelesen: {0}", it.message) } } } }))) }
+    CompositionLocalProvider(LocalBilder provides quelle::bild) { Box(Modifier.fillMaxSize()) { Column(Modifier.fillMaxSize().background(f.grund).padding(horizontal = 16.dp)) {
+        if (verlauf.last() == Seite.Liste) Leiste(if (wunschliste) tr("Wunschliste") else if (filter.verliehen) tr("Verliehen") else null) { menue = true }
         (fehler ?: quelle.meldung)?.let { Schrift(it, Modifier.fillMaxWidth().padding(top = 12.dp).testTag("meldung"), fett = true, farbe = f.akzent) }
         hinweis?.let { Schrift(it, Modifier.padding(top = 12.dp).testTag("hinweis"), farbe = f.akzent) }
         if (rueckbar && verlauf.last() == Seite.Liste) Row(Modifier.padding(top = 8.dp)) { Schild(tr("Zurücknehmen …"), kennung = "zurueck-anbieten") { zu(Seite.Papierkorb) } }
@@ -76,22 +104,10 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             Seite.Liste -> {
                 if (quelle.netzHinweisOffen) Row(Modifier.fillMaxWidth().padding(top = 12.dp).background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp).testTag("netzhinweis"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Schrift(art.texte.netzHinweis, Modifier.weight(1f), 14); Schild(tr("Verstanden"), kennung = "netzhinweis-weg", klick = quelle::netzHinweisGelesen) }
-                val gezeigt = if (wunschliste) quelle.bestand.wuensche else quelle.bestand.eintraege
-                val verliehen = quelle.bestand.eintraege.count { it.verliehenAn.isNotEmpty() }
-                // Drei Ansichten, immer eine davon; „Verliehen“ kommt erst dazu, wenn es etwas zu zeigen gibt
-                fun ansicht(wunsch: Boolean, verliehene: Boolean) { wunschliste = wunsch
-                    if (verliehene && !filter.verliehen) { nachVorher = nach to absteigend; nach = Sortierung.VERLIEHEN; absteigend = false }   // am längsten verliehen zuerst
-                    else if (!verliehene && filter.verliehen && nach === Sortierung.VERLIEHEN) { nach = nachVorher.first; absteigend = nachVorher.second }
-                    filter = filter.copy(verliehen = verliehene) }
-                FlowRow(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { Schild(art.mehrzahl, !wunschliste && !filter.verliehen, "meine") { ansicht(false, false) }
-                    Schild(if (quelle.bestand.wuensche.isEmpty()) tr("Wunschliste") else tr("Wunschliste: {0}", quelle.bestand.wuensche.size), wunschliste, "wunschliste") { ansicht(true, false) }
-                    if (verliehen > 0 || filter.verliehen) Schild(tr("Verliehen: {0}", verliehen), filter.verliehen, "verliehen") { ansicht(false, !filter.verliehen) } }
-                val treffer = remember(quelle.bestand, wunschliste, filter, nach, absteigend) {
-                    Liste.sortiert(gezeigt.filter { Liste.passt(it, filter, art) }, nach, absteigend) }
-                Suchkopf(quelle.bestand, quelle.letzte != null, { viele.zurWahl = treffer.map { it.id }; zu(Seite.Viele) }, { zu(Seite.Papierkorb) }, wunschliste, filter, { filter = it }, nach, absteigend, treffer.size, { angelegt = null; alsWunsch = wunschliste; zu(Seite.Neu) }, { zu(Seite.Fehlt) }, { scan = Scanlauf(art); zu(Seite.Stapel) }, { ladenlauf = Ladenlauf(art); zu(Seite.Laden) }, { zu(Seite.Wlan) }, { fehler = null; geraet.ablegen!!("yashelf-${art.schluessel}-${quelle.datumHeute}.csv", quelle.bestand.alsCsv().encodeToByteArray()) { r ->
-                    r.onSuccess { hinweis = tr("Gespeichert: {0}, {1} Einträge", it, quelle.bestand.alle.size) }.onFailure { fehler = tr("Nicht gespeichert: {0}", it.message) } } }, { fehler = null; geraet.oeffnen!! { r -> r.mapCatching { (name, d) -> Seite.Import(name, CsvImport.tabelle(CsvImport.text(d))) }.onSuccess(zu).onFailure { fehler = tr("Nicht gelesen: {0}", it.message) } } }, { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
-                    ablauf.launch { try { hinweis = geraet.abgleich!!.second(); quelle.neuLaden() } finally { laeuft = false } } } }, { zu(Seite.Einzeln(it.id)) }) { neu -> if (neu == nach) absteigend = !absteigend else { nach = neu; absteigend = false } }
+                Suchkopf(quelle.bestand, wunschliste, filter, { filter = it }, nach, absteigend, treffer.size) { neu -> if (neu == nach) absteigend = !absteigend else { nach = neu; absteigend = false } }
                 if (treffer.isEmpty()) Schrift(if (gezeigt.isEmpty()) { if (wunschliste) tr("Noch keine Wünsche.") else art.texte.leer } else art.texte.keinTreffer, Modifier.padding(vertical = 24.dp), farbe = f.leise)
+                // ganz am Anfang gleich anbieten, womit es losgeht
+                if (quelle.bestand.alle.isEmpty()) Row(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(8.dp)) { if (geraet.scanner != null) Schild(tr("Scannen"), true, "leer-scannen", scannen); Schild(art.texte.neu, geraet.scanner == null, "leer-neu", aufnehmen) }
                 LazyColumn(Modifier.fillMaxSize().testTag("liste"), listenStand) { items(treffer, { it.id }) { Zeile(it, art) { zu(Seite.Einzeln(it.id)) } } }
             }
             is Seite.Gruppe -> {
@@ -135,6 +151,8 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                     fehler = if (werte.isEmpty()) null else quelle.setzen(b.id, werte)?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) zurueck() }
             }
         }
+    }
+        Menue(menue && verlauf.last() == Seite.Liste, abschnitte()) { menue = false }
     } }
 }
 
@@ -143,32 +161,12 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
 } }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Suchkopf(bestand: Bestand, letzte: Boolean, viele: () -> Unit, papierkorb: () -> Unit, wunschliste: Boolean, filter: Filter, setzen: (Filter) -> Unit, nach: Sortierung, absteigend: Boolean, anzahl: Int, neu: () -> Unit, fehlt: () -> Unit, scannen: () -> Unit, imLaden: () -> Unit, wlan: () -> Unit, csv: () -> Unit, csvLesen: () -> Unit, abgleichen: () -> Unit, pruefen: (Eintrag) -> Unit, sortieren: (Sortierung) -> Unit) {
-    var offen by remember { mutableStateOf<String?>(null) }   // aufgeklappte Auswahl: „sortieren“, „genre“, „tag“ oder „mehr“
+@Composable private fun Suchkopf(bestand: Bestand, wunschliste: Boolean, filter: Filter, setzen: (Filter) -> Unit, nach: Sortierung, absteigend: Boolean, anzahl: Int, sortieren: (Sortierung) -> Unit) {
+    var offen by remember { mutableStateOf<String?>(null) }   // aufgeklappte Auswahl: „sortieren“, „genre“ oder „tag“
     val art = bestand.sammlung; val eintraege = if (wunschliste) bestand.wuensche else if (filter.verliehen) bestand.eintraege.filter { it.verliehenAn.isNotEmpty() } else bestand.eintraege
     val auf = { was: String -> offen = if (offen == was) null else was }
-    val aufnehmen: @Composable () -> Unit = {
-        if (LocalGeraet.current.scanner != null) Schild(tr("Scannen"), true, "scannen", scannen)
-        Schild("+ ${art.einzahl}", LocalGeraet.current.scanner == null, "neu", neu) }
-    val mehr: @Composable () -> Unit = {
-        if (LocalGeraet.current.scanner != null) Schild(tr("Im Laden prüfen"), kennung = "im-laden", klick = imLaden)
-        LocalGeraet.current.abgleich?.let { (name, _) -> Schild(name, kennung = "abgleich", klick = abgleichen) }
-        if (LocalGeraet.current.wlan != null) Schild(tr("WLAN"), kennung = "wlan", klick = wlan)
-        if (LocalGeraet.current.ablegen != null && bestand.alle.isNotEmpty()) Schild(tr("CSV-Export"), kennung = "csv", klick = csv)
-        if (LocalGeraet.current.oeffnen != null) Schild(tr("CSV-Import"), kennung = "csv-import", klick = csvLesen)
-        bestand.eintraege.count { art.fehlt(it).isNotEmpty() }.let { n -> if (n > 0 && !wunschliste && !filter.verliehen) Schild(tr("Was fehlt: {0}", n), kennung = "was-fehlt", klick = fehlt) }
-        if (bestand.alle.isNotEmpty()) Schild(tr("Mehrere ändern"), kennung = "viele", klick = viele)
-        if (letzte || bestand.geloescht.isNotEmpty()) Schild(tr("Papierkorb"), kennung = "papierkorb-oeffnen", klick = papierkorb)
-        val fotos = bestand.eintraege.filter { it.textfoto.isNotEmpty() }
-        if (fotos.isNotEmpty() && LocalGeraet.current.texterkennung != null) Schild(if (fotos.size == 1) tr("1 Klappentext prüfen") else tr("{0} Klappentexte prüfen", fotos.size), true, "texte-pruefen") { pruefen(fotos.first()) } }
-    BoxWithConstraints { val breit = maxWidth >= 600.dp   // am Handy steht alles außer Suchen und Filtern hinter „Mehr“, sonst bleibt für die Liste zu wenig Platz
-    Column(Modifier.padding(vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Eingabezeile(filter.suche, art.texte.suche, "suche", Modifier.weight(1f)) { setzen(filter.copy(suche = it)) }
-            if (breit) aufnehmen() else Schild(tr("Mehr"), offen == "mehr", "mehr") { auf("mehr") }
-        }
-        // ohne Einträge gleich offen: Dann ist Aufnehmen das Einzige, was man hier tun kann
-        if (!breit && (offen == "mehr" || bestand.alle.isEmpty())) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { aufnehmen(); mehr() }
+    Column(Modifier.padding(top = 6.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
+        Eingabezeile(filter.suche, art.texte.suche, "suche", Modifier.fillMaxWidth()) { setzen(filter.copy(suche = it)) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Schild("${nach.anzeige} ${if (absteigend) "↓" else "↑"}", offen == "sortieren", "sortieren") { auf("sortieren") }
             art.zustand?.let { z -> Schild(when (filter.erledigt) { null -> tr("Alle"); true -> z.ja; false -> z.nein }, filter.erledigt != null, "filter-gelesen") {
@@ -177,15 +175,14 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             val tags = eintraege.flatMap { it.tags }.distinct().sortedBy(::sortierForm)
             Schild(filter.tag?.ifEmpty { tr("Ohne Tag") } ?: tr("Tag"), filter.tag != null, "filter-tag") { if (filter.tag != null) setzen(filter.copy(tag = null)) else auf("tag") }
             Schrift(if (anzahl == eintraege.size) "$anzahl" else tr("{0} von {1}", anzahl, eintraege.size), Modifier.padding(top = 6.dp).testTag("anzahl"), 14, farbe = LocalFarben.current.leise)
-            if (breit) { mehr() }
-            if (offen != null && offen != "mehr") Spacer(Modifier.fillMaxWidth())
+            if (offen != null) Spacer(Modifier.fillMaxWidth())
             when (offen) {
                 "sortieren" -> art.sortierungen.forEach { s -> Schild(s.anzeige, s == nach, "sort-${s.name}") { sortieren(s); offen = null } }
                 "genre" -> bestand.genres.filter { g -> eintraege.any { g in it.genres } }.forEach { g -> Schild(art.genreName(g), kennung = "genre-$g") { setzen(filter.copy(genre = g)); offen = null } }.also { Schild(tr("ohne"), kennung = "genre-ohne") { setzen(filter.copy(genre = "")); offen = null } }
                 "tag" -> tags.forEach { t -> Schild(t, kennung = "tag-$t") { setzen(filter.copy(tag = t)); offen = null } }.also { Schild(tr("ohne"), kennung = "tag-ohne") { setzen(filter.copy(tag = "")); offen = null } }
             }
         }
-    } }
+    }
     Linie()
 }
 

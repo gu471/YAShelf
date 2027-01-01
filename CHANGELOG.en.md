@@ -17,11 +17,11 @@ What changes for users, newest first. Small things are only in the commits. Ther
 - **Find another edition:** if no source knows the ISBN, searching by title and author helps.
 - **Change several:** tag, genre or "Read" for many books at once, picked by scanning or ticking.
 - **Trash:** restore deleted books, undo the last import or "Change several".
-- **CSV export:** save all books as a table, on the phone under "More".
+- **CSV export:** save all books as a table.
 - **CSV import** with a preview that compares app and table and lets you discard single details: your own tables, Goodreads, StoryGraph, Openreads, LibraryThing and others. Recognises column names in 14 languages. The formats of other apps follow their descriptions and have not been tried with real files yet.
 
 ### Changed
-- On the phone, everything except searching and filtering is behind "More", including "Scan".
+- **Menu:** everything except searching, sorting and filtering is now in the menu at the top left (☰), including "Scan".
 - Series names from the web are matched to series you already have, even if they are spelled slightly differently.
 - Advertising in the subtitle ("Roman - Das große Epos …") is no longer taken over.
 
