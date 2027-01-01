@@ -202,6 +202,21 @@ class YAShelfAppTest {
         q.kaputt = true; onNodeWithTag("csv-uebernehmen").performClick(); onNodeWithTag("meldung").assertTextEquals("Nicht gespeichert: Platte voll"); onNodeWithTag("csv-stand").assertExists(); q.kaputt = false
         onNodeWithTag("csv-uebernehmen").performClick(); onNodeWithTag("hinweis").assertTextEquals("Importiert: 1 neu, 1 geändert"); assertEquals("V", q.bestand.eintrag("p3")!!.verlag); assertEquals("W", q.bestand.alle.single { it.titel == "Flut" }.verlag)
     }
+    @Test fun csvVergleichen() = runComposeUiTest { val q = probe(); q.setzen("x", mapOf(Buecher.VERLAG to "Alt", Feld.VERLIEHEN_AN to "Ben", Feld.VERLIEHEN_AM to "2026-12-01"))
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(oeffnen = { it(Result.success("t.csv" to "Titel;Autor;Verlag;Seiten;Verliehen an;Verliehen am\nZebra;A. Adam;Neu;99;Eva;2026-12-31\nFlut;Eva Adam;;;;\nDüne;Eva Adam;;;;\n".encodeToByteArray())) })) { YAShelfApp(q) } }
+        onNodeWithTag("csv-import").performClick(); onNodeWithTag("app-x-verlag").assertDoesNotExist()   // Lücken füllen: Vorhandenes steht nicht zur Wahl
+        onNodeWithTag("csv-gilt").performClick(); onNodeWithTag("app-x-verlag").assert(hasAnyDescendant(hasText("Alt")) or hasText("Alt", substring = true)); onNodeWithTag("app-x-seiten").assert(hasText("leer", substring = true))
+        onNodeWithTag("app-x-verlag").performScrollTo().performClick(); onNodeWithTag("app-x-verliehenam").performScrollTo().performClick(); onNodeWithTag("csv-stand").assertTextEquals("2 neu\n1 mit Änderungen\n0 unverändert\n3 verworfen")
+        val flut = CsvImport.planen(CsvImport.tabelle("Titel;Autor\nFlut;Eva Adam"), listOf(Feld.TITEL, Buecher.AUTOREN), q.bestand, false, "2027-01-01").neu.single().id; onNodeWithTag("neu-$flut").performScrollTo().performClick()
+        onNodeWithTag("csv-uebernehmen").performClick(); onNodeWithTag("hinweis").assertTextEquals("Importiert: 1 neu, 1 geändert"); val x = q.bestand.eintrag("x")!!
+        assertEquals(listOf("Alt", "99", "Ben", "2026-12-01"), listOf(x.verlag, x[Buecher.SEITEN], x.verliehenAn, x.verliehenAm)); assertEquals(listOf("Düne"), q.bestand.alle.map { it.titel }.filter { it in listOf("Düne", "Flut") })
+    }
+    @Test fun csvAllesVerwerfen() = runComposeUiTest { val q = probe()
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(oeffnen = { it(Result.success("t.csv" to "Titel;Autor;Verlag;Seiten\nZebra;A. Adam;Neu;99\n".encodeToByteArray())) })) { YAShelfApp(q) } }
+        onNodeWithTag("csv-import").performClick(); onNodeWithTag("verwerfen-x").performScrollTo().performClick(); onNodeWithTag("csv-uebernehmen").assertDoesNotExist()
+        onNodeWithTag("aenderungen-alle").performScrollTo().performClick(); onNodeWithTag("csv-uebernehmen").assertExists()
+        val lang = "Wort ".repeat(40); val (a, b) = vergleich(lang + "eins", lang + "zwei"); assertTrue(a.startsWith("… ") && a.endsWith("eins") && a.length < 50 && b.endsWith("zwei")); assertEquals("a" to "b", vergleich("a", "b"))
+    }
     @Test fun genreSeite() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }
         onNodeWithTag("buch-x").performClick(); onNodeWithTag("genre-Horror").performClick()

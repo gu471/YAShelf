@@ -14,6 +14,8 @@ class Tabelle(val kopf: List<String>, val zeilen: List<Pair<Int, List<String>>>)
 /** Was ein Import tun würde; gespeichert wird erst mit `Quelle.einspielen`. [aenderungen]: vorhandener Eintrag und seine neuen Werte. */
 class Importplan(val neu: List<Eintrag>, val aenderungen: List<Pair<Eintrag, Map<Feld, String>>>, val unveraendert: Int, /** Zeilen, die wegbleiben, mit Grund. */ val ausgelassen: List<String>, /** Einzelne Werte, die wegbleiben. */ val hinweise: List<String>) {
     val leer get() = neu.isEmpty() && aenderungen.isEmpty()
+    /** Ohne das Verworfene: (Kennung, Feld) für eine Angabe, (Kennung, null) für einen neuen Eintrag. */
+    fun ohne(verworfen: Set<Pair<String, Feld?>>) = Importplan(neu.filter { (it.id to null) !in verworfen }, aenderungen.map { (e, w) -> e to w.filterKeys { (e.id to it) !in verworfen } }.filter { it.second.isNotEmpty() }, unveraendert, ausgelassen, hinweise)
 }
 
 /** Liest Tabellen anderer Programme und den eigenen Export ([alsCsv]). Ändert selbst nichts. */

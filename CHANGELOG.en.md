@@ -16,7 +16,7 @@ What changes for users, newest first. Small things are only in the commits. Ther
 - **Add ISBN** and **Merge**, for when the same book is there with and without an ISBN.
 - **Find another edition:** if no source knows the ISBN, searching by title and author helps.
 - **CSV export:** save all books as a table, on the phone under "More".
-- **CSV import** with a preview: your own tables, Goodreads, StoryGraph, Openreads, LibraryThing and others. Recognises column names in 14 languages. The formats of other apps follow their descriptions and have not been tried with real files yet.
+- **CSV import** with a preview that compares app and table and lets you discard single details: your own tables, Goodreads, StoryGraph, Openreads, LibraryThing and others. Recognises column names in 14 languages. The formats of other apps follow their descriptions and have not been tried with real files yet.
 
 ### Changed
 - On the phone, everything except searching and filtering is behind "More", including "Scan".
