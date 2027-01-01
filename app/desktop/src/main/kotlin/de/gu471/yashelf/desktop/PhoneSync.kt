@@ -7,7 +7,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * Sync with the phone over a USB cable (TECHNIK.md): copies missing packages and covers in both
+ * Sync with the phone over a USB cable (INTERNALS.md): copies missing packages and covers in both
  * directions. Neither kind of file ever changes and both have unique names, so nothing gets overwritten.
  */
 class PhoneSync(private val adb: Adb, private val pause: (Long) -> Unit = Thread::sleep) {

@@ -1,6 +1,6 @@
 # Datenquellen
 
-*[English version](DATENQUELLEN.en.md)*
+*[English version](DATA-SOURCES.md)*
 
 ## Eingebaut
 
@@ -42,7 +42,7 @@ Die Lizenzen gelten für Titeldaten, **nicht für Cover und Klappentexte**.
 
 ## Einbauen
 
-1. Eine Klasse mit `Datenquelle` schreiben. Muster: `Buchdaten.kt`.
+1. Eine Klasse mit `DataSource` schreiben. Muster: `BookData.kt`.
 2. Welche Bibliothek zuständig ist, verrät der Anfang der ISBN: 978-2 Französisch, 978-3 Deutsch, 978-5 Russland und Nachbarn, 978-83 Polen, 978-84 Spanien, 978-88 Italien, 978-972 und 978-989 Portugal.
-3. In `Netz.kt` einen Mindestabstand zwischen den Abfragen eintragen.
+3. In `Network.kt` einen Mindestabstand zwischen den Abfragen eintragen.
 4. Mit gespeicherten Antworten testen, nicht über das Netz.

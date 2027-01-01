@@ -1,8 +1,21 @@
 # Changelog
 
-*[Deutsche Fassung](CHANGELOG.md)*
+*[Deutsche Fassung](CHANGELOG.de.md)*
 
 What changes for users, newest first. Small things are only in the commits. The app shows its version in the menu under "About YAShelf".
+
+## 0.4.0 (unreleased)
+
+**When updating:** this version does not read the data of older ones. First sync all devices with the old version and close YAShelf everywhere, then convert the collection and update all devices together. Version 0.3.0 does not find this update by itself: download or build it by hand.
+
+### Changed
+- **The project is now in English:** code, comments, messages of the scripts and file names. The app stays available in English and German.
+- **Data format 2:** English field names. Older apps refuse the new data, and this version refuses the old. Convert an existing collection once with `python3 convert-format-1.py OLD NEW`, where `OLD` is the old data folder and `NEW` a folder that does not exist yet. The old folder is only read. With `--local` the settings of the PC are converted too; details are in the help of the script (run it without arguments).
+- **New default folders:** `~/.local/share/yashelf/data` for books and covers, `~/.local/share/yashelf/local` for the settings of the PC.
+- **Phone:** it starts with an empty collection and gets the books back on the first sync.
+- **Wi-Fi sync:** pair the phone again.
+- **Renamed commands:** `bau` is now `build`, `starten` is `start`, `entwickeln` is `develop`, `fototest` is `phototest`, `einrichten.sh` is `setup.sh`; `build freigeben`, `installieren` and `pakete` are now `build release`, `install` and `packages`. Run `bash setup.sh` once again.
+- **Renamed environment variables:** `YASHELF_DATEN` is now `YASHELF_DATA`, `YASHELF_GERAET` `YASHELF_DEVICE`, `YASHELF_HANDY` `YASHELF_PHONE`, `YASHELF_AUFNAHMEN` `YASHELF_RECORDINGS`, `YASHELF_SPRACHE` `YASHELF_LANGUAGE`, `YASHELF_SIGNATUR_DATEI`, `_PW` and `_ALIAS` `YASHELF_SIGNING_FILE`, `_PASSWORD` and `_ALIAS`, `YASHELF_PROBEVERSION` `YASHELF_TRIAL_VERSION`, `YASHELF_UPDATE_ADRESSE` `YASHELF_UPDATE_URL`, `YASHELF_STARTER` `YASHELF_LAUNCHERS`.
 
 ## 0.3.0 (1 January 2027)
 

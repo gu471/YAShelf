@@ -1,8 +1,21 @@
 # Änderungen
 
-*[English version](CHANGELOG.en.md)*
+*[English version](CHANGELOG.md)*
 
 Was sich für Nutzer ändert, das Neueste zuerst. Kleinigkeiten stehen nur in den Commits. Die Version steht in der App im Menü unter „Über YAShelf“.
+
+## 0.4.0 (unveröffentlicht)
+
+**Beim Aktualisieren beachten:** Diese Version liest die Daten älterer nicht. Zuerst alle Geräte mit der alten Version abgleichen und YAShelf überall schließen, dann den Bestand umwandeln und alle Geräte gemeinsam aktualisieren. Version 0.3.0 findet dieses Update nicht selbst: von Hand herunterladen oder bauen.
+
+### Geändert
+- **Das Projekt ist jetzt englisch:** Quelltext, Kommentare, Meldungen der Skripte und Dateinamen. Die App gibt es weiter auf Deutsch und Englisch.
+- **Datenformat 2:** englische Feldnamen. Ältere Apps lehnen die neuen Daten ab, und diese Version die alten. Einen vorhandenen Bestand einmal mit `python3 convert-format-1.py OLD NEW` umwandeln, `OLD` ist der alte Datenordner, `NEW` ein Ordner, den es noch nicht gibt. Der alte Ordner wird nur gelesen. Mit `--local` werden auch die Einstellungen des Rechners umgewandelt; Einzelheiten stehen in der Hilfe des Skripts (ohne Angaben aufrufen).
+- **Neue Vorgabeordner:** `~/.local/share/yashelf/data` für Bücher und Cover, `~/.local/share/yashelf/local` für die Einstellungen des Rechners.
+- **Handy:** Es beginnt mit leerem Bestand und bekommt die Bücher beim ersten Abgleich zurück.
+- **Abgleich per WLAN:** Handy neu koppeln.
+- **Umbenannte Befehle:** `bau` heißt jetzt `build`, `starten` `start`, `entwickeln` `develop`, `fototest` `phototest`, `einrichten.sh` `setup.sh`; aus `bau freigeben`, `installieren` und `pakete` wird `build release`, `install` und `packages`. `bash setup.sh` einmal neu ausführen.
+- **Umbenannte Umgebungsvariablen:** `YASHELF_DATEN` heißt jetzt `YASHELF_DATA`, `YASHELF_GERAET` `YASHELF_DEVICE`, `YASHELF_HANDY` `YASHELF_PHONE`, `YASHELF_AUFNAHMEN` `YASHELF_RECORDINGS`, `YASHELF_SPRACHE` `YASHELF_LANGUAGE`, `YASHELF_SIGNATUR_DATEI`, `_PW` und `_ALIAS` `YASHELF_SIGNING_FILE`, `_PASSWORD` und `_ALIAS`, `YASHELF_PROBEVERSION` `YASHELF_TRIAL_VERSION`, `YASHELF_UPDATE_ADRESSE` `YASHELF_UPDATE_URL`, `YASHELF_STARTER` `YASHELF_LAUNCHERS`.
 
 ## 0.3.0 (1. Januar 2027)
 

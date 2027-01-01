@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Base64
 
-/** Shared procedure for phone and computer; how to install is up to the device. [kind]: key of the file in `aktuell.txt` (apk, tar, deb). */
+/** Shared procedure for phone and computer; how to install is up to the device. [kind]: key of the file in `latest.txt` (apk, tar, deb). */
 abstract class Updater(private val settings: Settings, private val marker: File, private val kind: String, private val dropFolder: File, private val source: UpdateSource = UpdateSource(),
                               private val certificate: String = UPDATE_CERTIFICATE, private val version: String = VERSION, private val today: () -> String = { java.time.LocalDate.now().toString() }) : Updates {
     final override var searchFor by mutableStateOf(settings["updates-check"]?.let { it == "yes" }); private set

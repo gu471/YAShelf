@@ -2,7 +2,7 @@ package de.gu471.yashelf
 
 import de.gu471.yashelf.collection.books.Books
 
-/** All collections of the app. Registering a new one = one line here, plus its data source in `DataSources.kt` (guide: SAMMLUNG-BAUEN.md). */
+/** All collections of the app. Registering a new one = one line here, plus its data source in `DataSources.kt` (guide: BUILD-A-COLLECTION.md). */
 val COLLECTIONS: List<CollectionType> = listOf(Books)
 
 /** Done or not: read, watched, listened to … */
@@ -47,7 +47,7 @@ abstract class CollectionType(
     open val workFields: List<Field> = emptyList()
     open val texts: Wording get() = Wording(this)
 
-    /** Predefined genres are stored in German in the files and only translated for display; your own stay as they are. */
+    /** Predefined genres are stored in English in the files and only translated for display; your own stay as they are. */
     fun genreLabel(g: String) = if (g in genres) tr(g) else g
     fun field(key: String) = fields.firstOrNull { it.key == key }
     fun number(e: Item) = e[number]
@@ -65,7 +65,7 @@ abstract class CollectionType(
     val genreList get() = if (this === COLLECTIONS.first()) GENRE_LIST else "$GENRE_LIST-$key"
 }
 
-/** Labels that depend on the collection, in German in `tr(…)`; translations are in `languages/`. The defaults manage without an article; a collection overrides whatever can be worded more nicely. */
+/** Labels that depend on the collection, in English in `tr(…)`; translations are in `languages/`. The defaults manage without an article; a collection overrides whatever can be worded more nicely. */
 open class Wording(private val s: CollectionType) {
     open val search get() = tr("Title, tag, {0} …", s.number.name)
     open val isBlankResult get() = tr("No {0:lower} yet.", s.plural)

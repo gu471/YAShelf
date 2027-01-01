@@ -1,6 +1,6 @@
 # YAShelf
 
-*[English version](README.en.md)*
+*[English version](README.md)*
 
 **Y**et **A**nother **Shelf**, auf Deutsch etwa „noch ein Regal“: eine App für die eigene Büchersammlung, für **Android und Linux**.
 
@@ -50,8 +50,8 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 **Programm**
 - Kotlin Multiplatform mit Compose, eine gemeinsame Oberfläche für Handy und Rechner
 - Alles rechnet auf dem Prozessor. Eine Grafikkarte ist nirgends nötig.
-- Die Oberfläche ist deutsch oder englisch, je nach Sprache des Geräts oder im Menü unter „Sprache“ gewählt. Für alle anderen Sprachen erscheint sie auf Englisch. Übersetzungen sind willkommen, siehe [Mitmachen](CONTRIBUTING.md).
-- Quelltext, Kommentare und die Meldungen der Skripte sind deutsch
+- Die Oberfläche ist deutsch oder englisch, je nach Sprache des Geräts oder im Menü unter „Sprache“ gewählt. Für alle anderen Sprachen und überall, wo eine Übersetzung fehlt, erscheint sie auf Englisch. Übersetzungen sind willkommen, siehe [Mitmachen](CONTRIBUTING.de.md).
+- Quelltext, Kommentare und die Meldungen der Skripte sind englisch
 
 ## Windows und iOS: Hilfe gesucht
 
@@ -62,7 +62,7 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 | Windows | **offen**, nie ausprobiert |
 | iOS | **offen**, nie ausprobiert |
 
-Für Windows und iOS fehlen mir die Geräte. Ich kann dafür weder etwas bauen noch prüfen, ob ein Beitrag läuft. Wer eines der Systeme nutzt, darf die Lücke gern schließen. Was dafür nötig wäre, steht unter [Mitmachen](CONTRIBUTING.md#windows-und-ios).
+Für Windows und iOS fehlen mir die Geräte. Ich kann dafür weder etwas bauen noch prüfen, ob ein Beitrag läuft. Wer eines der Systeme nutzt, darf die Lücke gern schließen. Was dafür nötig wäre, steht unter [Mitmachen](CONTRIBUTING.de.md#windows-und-ios).
 
 ## Herunterladen
 
@@ -78,7 +78,7 @@ sudo apt install ./yashelf_*_amd64.deb
 
 Java und die Texterkennung kommen dabei mit.
 
-**Andere Linux-Systeme:** `YAShelf-…-linux-x64.tar.gz` entpacken, `LIESMICH.txt` lesen. Java 21 oder neuer muss vorhanden sein.
+**Andere Linux-Systeme:** `YAShelf-…-linux-x64.tar.gz` entpacken, `README.txt` lesen. Java 21 oder neuer muss vorhanden sein.
 
 **Prüfen, ob alles heil angekommen ist:** `SHA256SUMS` dazu herunterladen, dann:
 
@@ -88,9 +88,9 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 **Beim ersten Start** fragt die App am Rechner, wo die Bücher liegen sollen, und auf beiden Geräten, ob sie nach Updates suchen darf. Beides lässt sich später im Menü ändern.
 
-**Aktualisieren:** Mit Erlaubnis sucht die App höchstens einmal am Tag nach einer neuen Version. Ohne Erlaubnis sucht sie nie. Die Daten bleiben bei jedem Update erhalten.
+**Aktualisieren:** Mit Erlaubnis sucht die App höchstens einmal am Tag nach einer neuen Version. Ohne Erlaubnis sucht sie nie. Die Daten bleiben bei jedem Update erhalten. Version 0.4.0 ändert das Datenformat: Vor dem Wechsel von einer älteren die [Änderungen](CHANGELOG.de.md) lesen.
 - **Handy:** lädt und installiert selbst, auf Wunsch automatisch beim Verlassen der App. Beim ersten Mal fragt Android um Erlaubnis, unter Android 11 jedes Mal.
-- **`.tar.gz`:** ersetzt sich beim nächsten Start selbst. Die vorige Version bleibt im Unterordner `alt`.
+- **`.tar.gz`:** ersetzt sich beim nächsten Start selbst. Die vorige Version bleibt im Unterordner `old`.
 - **`.deb`:** lädt das neue Paket und zeigt den Befehl zum Installieren.
 - **Selbst gebaut:** keine Updates.
 
@@ -120,8 +120,8 @@ sudo apt install tesseract-ocr tesseract-ocr-deu
 Alle Tests laufen lassen, dann das Programm mit einem leeren Testbestand starten:
 
 ```
-bash bau
-bash bau :desktop:run
+bash build
+bash build :desktop:run
 ```
 
 ### 3. Auf dem Rechner einrichten
@@ -129,8 +129,8 @@ bash bau :desktop:run
 Den aktuellen Stand testen und als eigene Fassung festhalten, danach Menüeinträge anlegen:
 
 ```
-bash bau freigeben
-bash einrichten.sh
+bash build release
+bash setup.sh
 ```
 
 ### 4. Aufs Handy bringen
@@ -138,10 +138,10 @@ bash einrichten.sh
 Am Handy USB-Debugging einschalten, Kabel anstecken, dann:
 
 ```
-bash bau installieren
+bash build install
 ```
 
-Fertige Pakete wie oben (APK, `.deb`, `.tar.gz`) baut `bash bau pakete`, mit eigenem Signaturschlüssel. Die Version steht in der Datei `VERSION`.
+Fertige Pakete wie oben (APK, `.deb`, `.tar.gz`) baut `bash build packages`, mit eigenem Signaturschlüssel. Die Version steht in der Datei `VERSION`.
 
 **Wichtig:** Ohne eigenen Signaturschlüssel nimmt der Bau den Debug-Schlüssel dieses Rechners. Eine Fassung von einem anderen Rechner lässt sich dann nicht darüber installieren. Man müsste die App erst löschen, und damit auch die Daten auf dem Handy.
 
@@ -149,11 +149,11 @@ Fertige Pakete wie oben (APK, `.deb`, `.tar.gz`) baut `bash bau pakete`, mit eig
 
 Alles freiwillig, als Umgebungsvariablen:
 
-- `YASHELF_DATEN`: Ordner für Bücher und Cover, geht der Wahl in der App vor. Vorgabe: `~/.local/share/yashelf/daten`
-- `YASHELF_GERAET`: kurzer Name dieses Rechners in den Dateien. Vorgabe: Rechnername. Später nicht mehr ändern.
+- `YASHELF_DATA`: Ordner für Bücher und Cover, geht der Wahl in der App vor. Vorgabe: `~/.local/share/yashelf/data`
+- `YASHELF_DEVICE`: kurzer Name dieses Rechners in den Dateien. Vorgabe: Rechnername. Später nicht mehr ändern.
 - `YASHELF_CACHE`: Bauergebnisse und Testdaten. Vorgabe: `~/.cache/yashelf`
-- `YASHELF_SIGNATUR_DATEI`, `YASHELF_SIGNATUR_ALIAS`, `YASHELF_SIGNATUR_PW`: eigener Signaturschlüssel (PKCS12)
-- `YASHELF_HANDY`: Suchmuster für `adb devices -l`, wenn mehrere Geräte angeschlossen sind
+- `YASHELF_SIGNING_FILE`, `YASHELF_SIGNING_ALIAS`, `YASHELF_SIGNING_PASSWORD`: eigener Signaturschlüssel (PKCS12)
+- `YASHELF_PHONE`: Suchmuster für `adb devices -l`, wenn mehrere Geräte angeschlossen sind
 - `JAVA_HOME`, `ANDROID_HOME`, `ADB_VENDOR_KEYS`: wie üblich
 
 ## Benutzen
@@ -178,12 +178,12 @@ Alles freiwillig, als Umgebungsvariablen:
 
 ## Mehr lesen
 
-- [Änderungen](CHANGELOG.md)
-- [Mitmachen](CONTRIBUTING.md)
-- [Eigene Sammlung bauen](SAMMLUNG-BAUEN.md)
-- [Fotos testen und verbessern](FOTOTEST.md): eine zweite App zum Ausprobieren und Messen
-- [Technik und Erfahrungen](TECHNIK.md)
-- [Datenquellen, auch für andere Sprachen](DATENQUELLEN.md)
+- [Änderungen](CHANGELOG.de.md)
+- [Mitmachen](CONTRIBUTING.de.md)
+- [Eigene Sammlung bauen](BUILD-A-COLLECTION.de.md)
+- [Fotos testen und verbessern](PHOTOTEST.de.md): eine zweite App zum Ausprobieren und Messen
+- [Technik und Erfahrungen](INTERNALS.de.md)
+- [Datenquellen, auch für andere Sprachen](DATA-SOURCES.de.md)
 
 ## Lizenz
 

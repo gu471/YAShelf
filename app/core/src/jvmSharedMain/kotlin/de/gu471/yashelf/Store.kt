@@ -11,7 +11,7 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Storage of a device (TECHNIK.md), without encryption:
+ * Storage of a device (INTERNALS.md), without encryption:
  * - Journal `localDir/journal-<gerät>.jsonl` (not synced): every input lands here immediately.
  * - Packages `packagesDir/<gerät>-<from>-<upTo>.jsonl` (synced by any program): written from the journal on closing, immutable afterwards.
  *   Each file is written by exactly one device exactly once → no conflict copies.

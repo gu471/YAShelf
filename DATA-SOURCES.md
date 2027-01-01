@@ -1,6 +1,6 @@
 # Data sources
 
-*[Deutsche Fassung](DATENQUELLEN.md)*
+*[Deutsche Fassung](DATA-SOURCES.de.md)*
 
 ## Built in
 
@@ -42,7 +42,7 @@ These licenses cover title data, **not covers or blurbs**.
 
 ## Adding a source
 
-1. Write a class that implements `Datenquelle`. Example: `Buchdaten.kt`.
+1. Write a class that implements `DataSource`. Example: `BookData.kt`.
 2. The beginning of the ISBN tells you which library to ask: 978-2 French, 978-3 German, 978-5 Russia and neighbours, 978-83 Poland, 978-84 Spain, 978-88 Italy, 978-972 and 978-989 Portugal.
-3. Add a minimum delay between requests in `Netz.kt`.
+3. Add a minimum delay between requests in `Network.kt`.
 4. Test with stored replies, not over the network.

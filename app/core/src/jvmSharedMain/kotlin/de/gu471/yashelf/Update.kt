@@ -11,8 +11,8 @@ import java.security.cert.X509Certificate
 import java.util.Base64
 
 /**
- * Description of the latest version (`aktuell.txt`, written by `bau packagesDir`): version, files with size and checksum, news.
- * Only valid with a matching signature (`aktuell.txt.sig`). That secures the files too: their checksums are in it.
+ * Description of the latest version (`latest.txt`, written by `build packages`): version, files with size and checksum, news.
+ * Only valid with a matching signature (`latest.txt.sig`). That secures the files too: their checksums are in it.
  */
 class Update(val version: String, val files: Map<String, RemoteFile>, val new: Map<String, List<String>>) {
     class RemoteFile(val name: String, val targetSize: Long, val sha256: String)

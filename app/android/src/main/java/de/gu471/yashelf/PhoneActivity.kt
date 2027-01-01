@@ -219,7 +219,7 @@ private fun viewfinderImage(b: ImageProxy): PixelImage { val e = b.planes[0]; va
     for (y in 0 until b.height) for (x in 0 until b.width) { val v = bufferData.getInt(y * row + x * 4); output[y * b.width + x] = (255 shl 24) or ((v and 255) shl 16) or (v and 0xFF00) or (v shr 16 and 255) }
     return PixelImage(output, b.width, b.height) }
 
-/** Debugging: if the file `debug-enabled` is in the app folder, viewfinder images, corners and photos go into `debug/`. Create and fetch via adb. */
+/** Debugging: if the file `debug-on` is in the app folder, viewfinder images, corners and photos go into `debug/`. Create and fetch via adb. */
 private class Recording(private val folder: File) {
     private var count = 0; private val start = System.nanoTime(); private val listing = File(folder, "trace.tsv")
     /** Number of the image; only every tenth one is saved, otherwise recording slows down the viewfinder. null = limit reached. */

@@ -1,6 +1,6 @@
 # Test and improve the photos
 
-*[Deutsche Fassung](FOTOTEST.md)*
+*[Deutsche Fassung](PHOTOTEST.de.md)*
 
 "YAShelf-Test" is a second, small app just for trying out the cover photos. It takes the same four photos as YAShelf and sends them to the PC over your home network. The PC combines them, reports the result and keeps all the photos. This builds up a collection of real cases for measuring improvements.
 
@@ -17,53 +17,53 @@ YAShelf itself needs none of this and never talks to this PC.
 1. Connect the phone over USB and install the test app:
 
 ```
-bash bau testapp
+bash build testapp
 ```
 
 2. Build the program for the PC:
 
 ```
-bash bau :desktop:freigabe -Pziel=$HOME/.cache/yashelf/fototest/lib
+bash build :desktop:bundle -Ptarget=$HOME/.cache/yashelf/phototest/lib
 ```
 
-3. Create the file `~/.cache/yashelf/fototest/buecher.tsv`. One book per line: title, tab, path to a clean image of the cover. Without an image you get photos but no verdict.
+3. Create the file `~/.cache/yashelf/phototest/books.tsv`. One book per line: title, tab, path to a clean image of the cover. Without an image you get photos but no verdict.
 
 ## Take photos
 
 1. Leave the phone connected and start. The first time, this gives the app the address and the key. After that you can unplug the cable.
 
 ```
-bash fototest
+bash phototest
 ```
 
-2. In the app, choose a book and tap "Starten" (start). First all books without light, then all with light. Then tap "Neuer Untergrund" (new surface).
+2. In the app, choose a book and tap "Start". First all books without light, then all with light. Then tap "New background".
 3. After a few seconds, the terminal shows whether the edges are right.
 
 Phone and PC must be on the same network, and a firewall must allow port 8790. The photos travel through your home network **unencrypted**, so use this only on your own network.
 
 ## Evaluate
 
-Every run is stored in `~/.cache/yashelf/fototest/durchgaenge/<time>/`:
+Every run is stored in `~/.cache/yashelf/phototest/runs/<time>/`:
 
-- `foto1.jpg` to `foto4.jpg`: the photos in full size
+- `photo1.jpg` to `photo4.jpg`: the photos in full size
 - `000.jpg`, `010.jpg` …: images from the viewfinder
-- `ablauf.tsv`: what the viewfinder detected in each image
-- `angaben.tsv`: book, surface, light
-- `ergebnis.jpg`, `urteil.txt`: the finished picture and the verdict
+- `trace.tsv`: what the viewfinder detected in each image
+- `info.tsv`: book, surface, light
+- `result.jpg`, `verdict.txt`: the finished picture and the verdict
 
-For measuring, every run needs a file `wahr.tsv` with the correct corners, set by hand or with a tool of your own. Per line: name of the image without extension, tab, four corners as `x,y` from 0 to 1. Order: top left, top right, bottom right, bottom left. `-` means: no book visible.
+For measuring, every run needs a file `truth.tsv` with the correct corners, set by hand or with a tool of your own. Per line: name of the image without extension, tab, four corners as `x,y` from 0 to 1. Order: top left, top right, bottom right, bottom left. `-` means: no book visible.
 
 ```
-foto1	0.21,0.18 0.79,0.19 0.80,0.84 0.20,0.83
+photo1	0.21,0.18 0.79,0.19 0.80,0.84 0.20,0.83
 ```
 
 The measuring tool then counts how often the frame is right:
 
 ```
-bash bau :desktop:werkzeug "-Pangaben=--rahmenprobe|$HOME/.cache/yashelf/fototest/durchgaenge"
+bash build :desktop:tool "-Parguments=--frame-benchmark|$HOME/.cache/yashelf/phototest/runs"
 ```
 
-`--gewichte` searches for better weights for the corner detection. All tools are listed in [Technical notes and lessons learned](TECHNIK.en.md).
+`--search-weights` searches for better weights for the corner detection. All tools are listed in [Technical notes and lessons learned](INTERNALS.md).
 
 ## Sharing photos
 

@@ -18,7 +18,7 @@ import javax.crypto.spec.SecretKeySpec
 import javax.net.ssl.*
 
 /*
- * Sync over Wi-Fi (TECHNIK.md). The computer calls the phone, so no port has to be open on the computer. Everything runs over TLS 1.3; both sides
+ * Sync over Wi-Fi (INTERNALS.md). The computer calls the phone, so no port has to be open on the computer. Everything runs over TLS 1.3; both sides
  * identify themselves with a self-generated certificate and know the other's fingerprint, which they exchanged during pairing.
  */
 object Wifi {

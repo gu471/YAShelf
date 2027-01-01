@@ -36,7 +36,7 @@ import java.net.URLEncoder
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** Test app: choose a book, "Start", four photos, next book. Processing happens on the computer (../fototest); that script passes in its address when opening the app. */
+/** Test app: choose a book, "Start", four photos, next book. Processing happens on the computer (../phototest); that script passes in its address when opening the app. */
 class TestActivity : ComponentActivity() {
     private class Job(val id: String, val book: String, val backdrop: Int, val torch: Boolean)
     private val marker by lazy { getSharedPreferences("test", Context.MODE_PRIVATE) }; private val dropFolder by lazy { File(filesDir, "runs").apply { mkdirs() } }

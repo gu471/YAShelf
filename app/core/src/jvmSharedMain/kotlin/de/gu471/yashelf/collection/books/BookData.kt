@@ -9,7 +9,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 /** A MARC record: field number → subfields (code letter, text). */
 private typealias MarcRecord = List<Pair<String, List<Pair<String, String>>>>
 
-/** Data for an ISBN: national library first, then Open Library and K10plus (many languages, see DATENQUELLEN.md) fill the gaps. */
+/** Data for an ISBN: national library first, then Open Library and K10plus (many languages, see DATA-SOURCES.md) fill the gaps. */
 class BookData(private val network: Network = RealNetwork) : DataSource {
     /** Only fetch what is needed: the national library throttles after many requests (429). */
     override fun searchFor(number: String, withPicture: Boolean, withDetails: Boolean, withBlurb: Boolean): DataSource.Found {

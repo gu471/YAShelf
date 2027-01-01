@@ -16,8 +16,8 @@ import kotlin.concurrent.thread
 import kotlin.math.abs
 
 /**
- * Counterpart to the app "YAShelf-Test" (run: ../fototest): receives photos on the home network, stitches them together and reports the result back. The folder contains
- * `secretKey` (known only to the test app) and `books.tsv` (title, tab, reference image). Each run goes into `durchgaenge/<timestamp>/`.
+ * Counterpart to the app "YAShelf-Test" (run: ../phototest): receives photos on the home network, stitches them together and reports the result back. The folder contains
+ * `key` (known only to the test app) and `books.tsv` (title, tab, reference image). Each run goes into `runs/<timestamp>/`.
  */
 class PhotoTest(private val address: String, private val port: Int, private val folder: File) {
     private val secretKey = File(folder, "key").readText().trim().toByteArray()
