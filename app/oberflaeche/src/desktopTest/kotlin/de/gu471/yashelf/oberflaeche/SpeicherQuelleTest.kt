@@ -22,6 +22,16 @@ class SpeicherQuelleTest {
         assertTrue(q.anlegen("9783551551672").meldung.startsWith("Schon vorhanden")); assertNull(q.anlegen("123").id); assertEquals(1, q.bestand.eintraege.size)
         val b = q().bestand.eintraege.single(); assertEquals("2026-12-30", b.hinzugefuegt); assertContentEquals(bild, q.bild(b.cover)); assertNull(q.bild("../l/tagebuch-pc.jsonl"))
     }
+    @Test fun ohneIsbnAnlegen() = runBlocking {
+        val q = q(); val neu = Buecher.ohneNummer(Buch("", titel = "Die Probe", autoren = listOf("Eva Adam"), verlag = "Haus"), true); val id = q.anlegenOhneNummer(neu).id!!
+        assertEquals("2026-12-30", q.bestand.eintraege.single().hinzugefuegt); assertNull(q.anlegenOhneNummer(Eintrag("x", emptyMap())).id, "ohne Titel nicht")
+        val d = q.anlegenOhneNummer(neu); assertTrue(d.doppelt); assertEquals(id, d.id); assertEquals("$id-2", q.anlegenOhneNummer(neu, true).id); assertEquals(2, q.bestand.eintraege.size)
+        q.setzen("isbn-9783551551672", mapOf(Buecher.ISBN to "9783551551672", Feld.TITEL to "Anderes", Buecher.AUTOREN to "Udo Bach")); assertTrue(q.anlegenOhneNummer(Buecher.ohneNummer(Buch("", titel = "Anderes", autoren = listOf("U. Bach")), false)).doppelt, "auch gegen Bücher mit ISBN")
+        q.loeschen(id); q.loeschen("$id-2"); q.anlegenOhneNummer(Buecher.ohneNummer(Buch("", titel = "Die Probe", autoren = listOf("Eva Adam")), false)); assertEquals("", q().bestand.eintraege.first { it.id == id }.verlag, "Gelöschtes scheint nicht durch")
+        // zweites Gerät legt dasselbe an: nach dem Abgleich eines
+        val b = SpeicherQuelle(Speicher(File(o, "l2"), File(o, "p"), "handy"), File(o, "cover"), null, { "2026-12-31" }); b.anlegenOhneNummer(Buecher.ohneNummer(Buch("", titel = "Die Probe", autoren = listOf("Adam, Eva")), false)); q.speicher.veroeffentlichen(); b.speicher.veroeffentlichen(); q.neuLaden()
+        assertEquals(1, q.bestand.eintraege.count { it.titel == "Die Probe" })
+    }
     @Test fun erfolgloseSucheWirdGemerktStoerungNicht() = runBlocking {
         netz = false; val q = q(); val id = q.anlegen("9783551551672").id!!; assertEquals("", q.bestand.eintraege.single().gesucht, "kein Netz zählt nicht als gesucht")
         netz = true; q.ergaenzen(listOf(id)) { _, _ -> }; val b = q().bestand.eintraege.single()

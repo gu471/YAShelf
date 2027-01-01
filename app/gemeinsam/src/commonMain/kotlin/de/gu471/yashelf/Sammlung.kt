@@ -21,6 +21,16 @@ abstract class Sammlung(
     abstract fun nummerLesen(text: String): String?
     /** Feste Kennung: Wird dasselbe Stück auf zwei Geräten angelegt, ist es dadurch von selbst eines. */
     open fun kennung(nummer: String) = "$schluessel-$nummer"
+    /** Nummer aus gelesenem Text (Kamera), auch gedruckt ohne Strichcode; null = keine dabei. Gehört zu [nummerImText]. */
+    open fun nummerAusText(text: String): String? = null
+    open val nummerImText = false
+    /**
+     * Kennung für Stücke ohne Nummer, aus Titel und Person: gleich auf allen Geräten, egal ob „Adam, Eva“ oder „Eva Adam“. Steht in den Dateien, die Rechnung
+     * (FNV-1a, 64 Bit) darf sich nie ändern. Wird der Titel später korrigiert, bleibt die Kennung.
+     */
+    fun kennungOhneNummer(titel: String, person: String): String { var h = 0xcbf29ce484222325uL
+        for (b in (sortierForm(titel) + "|" + sortierForm(person).split(' ').sorted().joinToString(" ")).encodeToByteArray()) h = (h xor b.toUByte().toULong()) * 0x100000001b3uL
+        return "$schluessel-ohne-" + h.toString(16).padStart(16, '0') }
     open val zustand: Zustand? = null
     /** Wer es gemacht hat (Autoren, Interpreten); eine Liste, anklickbar, sortiert nach Nachname. */
     open val personen: Feld? = null

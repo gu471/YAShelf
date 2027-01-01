@@ -19,6 +19,7 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 ## Was es kann
 
 - **Scannen:** einzeln, einen ganzen Stapel oder im Buchladen („Habe ich das schon?“)
+- **Ohne Strichcode:** Die Kamera liest auch die gedruckte ISBN. Bücher ganz ohne ISBN legt man über Titel und Autor an, mit Treffern der Deutschen Nationalbibliothek oder von Hand
 - **Ordnen:** Suche, Sortierung, Genres, Tags, gelesen oder ungelesen, Bewertung, Anmerkungen
 - **Reihen:** Band davor und danach, fehlende Bände
 - **Übersicht „Was fehlt“:** welche Angaben noch leer sind und ob schon danach gesucht wurde
@@ -37,7 +38,7 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 **Rechner**
 - Linux auf x86-64, entwickelt unter Ubuntu 26.04
 - Java 21
-- für die Texterkennung: Tesseract mit deutschem Sprachpaket (bei englischer Oberfläche mit englischem)
+- für die Texterkennung: Tesseract mit deutschem Sprachpaket (bei englischer Oberfläche mit englischem). Die Handy-App übernimmt beim Bauen beide Sprachpakete von diesem Rechner (anderer Ort: `YASHELF_TESSDATA`); fehlt das englische, entsteht sie ohne Textkamera
 - für den Abgleich mit dem Handy: `adb` aus dem Android-SDK
 
 **Programm**
@@ -116,13 +117,15 @@ Alles freiwillig, als Umgebungsvariablen:
 ## Benutzen
 
 1. **Bücher aufnehmen:** am Handy „Scannen“ und einen Barcode nach dem anderen vor die Kamera halten. Am Rechner „+ Buch“ und die ISBN eintippen.
+   - Kein Strichcode: unter dem Kamerabild auf „Gedruckte ISBN“ umschalten.
+   - Gar keine ISBN: „+ Buch“, dann „Ohne ISBN“. Die Kamera liest Titel und Autor am besten von der Titelseite innen, verzierte Schrift auf dem Cover oft nicht.
 2. **Lücken schließen:** „Was fehlt“ zeigt, was die Suche nicht gefunden hat. Kennt keine Quelle die ISBN, hilft beim Buch „Andere Ausgabe suchen“. Den Rest trägt man von Hand ein oder fotografiert ihn.
 3. **Abgleichen:** Handy anstecken, am Rechner „Handy abgleichen“.
 4. **Sichern:** Den Datenordner regelmäßig kopieren. Darin steckt alles.
 
 ## Netz, Datenschutz und Rechte
 
-- Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek, an Open Library und an K10plus. Bei „Andere Ausgabe suchen“ gehen der eingetippte **Titel und Autor** an die Deutsche Nationalbibliothek. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
+- Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek, an Open Library und an K10plus. Bei „Andere Ausgabe suchen“ und „Ohne ISBN“ gehen der eingetippte **Titel und Autor** an die Deutsche Nationalbibliothek. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
 - **Titeldaten** der Nationalbibliothek und von K10plus sind frei (CC0).
 - **Cover und Klappentexte sind es nicht.** Die Rechte liegen bei den Verlagen. Bitte nur für die eigene Sammlung nutzen und nicht veröffentlichen. Die App weist beim ersten Start darauf hin.
 

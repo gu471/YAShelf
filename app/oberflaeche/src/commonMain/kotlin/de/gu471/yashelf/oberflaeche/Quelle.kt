@@ -30,5 +30,7 @@ interface Quelle {
     suspend fun ausgaben(titel: String, person: String): Datenquelle.Ausgaben = Datenquelle.Ausgaben(emptyList())
     /** Leere Felder und fehlende Cover aus dem Netz füllen; [fortschritt] bekommt (fertig, gesamt). */
     suspend fun ergaenzen(ids: List<String>, fortschritt: (Int, Int) -> Unit): Ergebnis
-    data class Ergebnis(val meldung: String, val id: String? = null)
+    /** Eintrag ohne Nummer anlegen. Gibt es Titel und Person schon, passiert nichts ([Ergebnis.doppelt]), außer mit [trotzdem]. */
+    suspend fun anlegenOhneNummer(eintrag: Eintrag, trotzdem: Boolean = false): Ergebnis = Ergebnis("")
+    data class Ergebnis(val meldung: String, val id: String? = null, val doppelt: Boolean = false)
 }

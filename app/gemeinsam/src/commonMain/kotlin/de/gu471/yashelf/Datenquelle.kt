@@ -12,6 +12,16 @@ interface Datenquelle {
     fun ausgaben(titel: String, person: String): Ausgaben = Ausgaben(emptyList())
 }
 
+/**
+ * Neuer Eintrag ohne Nummer. [genau] = die Ausgabe liegt vor, dann stimmen auch Verlag, Jahr und Seiten; sonst nur [Sammlung.werkFelder].
+ * Die Nummer des Treffers kommt nie mit: Auf dem eigenen Stück steht ja keine.
+ */
+fun Sammlung.ohneNummer(ausgabe: Eintrag, genau: Boolean): Eintrag =
+    Eintrag(kennungOhneNummer(ausgabe.titel, personen(ausgabe).firstOrNull().orEmpty()), ausgabe.werte.filterKeys { it != nummer && (genau || it in werkFelder) })
+
+/** Jedes Werk nur einmal, in der gegebenen Reihenfolge. */
+fun Sammlung.werke(treffer: List<Eintrag>) = treffer.distinctBy { e -> werkFelder.map { sortierForm(e[it]) } }
+
 /** Was [alt] von einer anderen Ausgabe übernehmen kann: nur leere Felder, und nur solche, die in jeder Ausgabe gleich sind. */
 fun Sammlung.vonAusgabe(alt: Eintrag, ausgabe: Eintrag): Map<Feld, String> {
     val neu = ergaenzt(alt, Eintrag(ausgabe.id, ausgabe.werte.filterKeys { it in werkFelder }))

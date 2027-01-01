@@ -59,7 +59,7 @@ import de.gu471.yashelf.*
 }
 
 /** Nummer eintippen. Nach dem Anlegen bleibt das Feld offen für das nächste Stück. */
-@Composable internal fun NeuSeite(art: Sammlung, zurueck: () -> Unit, laeuft: Boolean, ergebnis: Quelle.Ergebnis?, oeffnen: (String) -> Unit, anlegen: (String) -> Unit) {
+@Composable internal fun NeuSeite(art: Sammlung, zurueck: () -> Unit, laeuft: Boolean, ergebnis: Quelle.Ergebnis?, oeffnen: (String) -> Unit, ohneNummer: () -> Unit, anlegen: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
     val los = { if (!laeuft && text.isNotBlank()) { anlegen(text); text = "" } }
     Kopf(art.texte.neu, zurueck)
@@ -69,6 +69,7 @@ import de.gu471.yashelf.*
             Eingabezeile(text, art.texte.nummerBeispiel, "isbn", Modifier.weight(1f).onPreviewKeyEvent { if (it.key == Key.Enter && it.type == KeyEventType.KeyDown) { los(); true } else false }) { text = it }
             Schild(if (laeuft) tr("Sucht …") else tr("Anlegen"), !laeuft, "anlegen") { los() }
         }
+        if (art.werkFelder.isNotEmpty()) Schild(tr("Ohne {0}", art.nummer.name), kennung = "ohne-nummer", klick = ohneNummer)
         ergebnis?.let { e -> Schrift(e.meldung, fett = true); e.id?.let { id -> Schild(tr("{0} öffnen", art.einzahl), kennung = "neu-oeffnen") { oeffnen(id) } } }
     }
 }

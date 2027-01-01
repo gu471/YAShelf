@@ -28,6 +28,8 @@ sealed interface Seite {
     data object Stapel : Seite
     /** Andere Ausgabe über Titel und Person suchen. */
     data class Ausgaben(val id: String) : Seite
+    /** Neu anlegen über Titel und Person. */
+    data object OhneNummer : Seite
     /** Nur prüfen, ob etwas schon da ist. */
     data object Laden : Seite
     class Zuschneiden(val id: String, val bild: ByteArray, val text: Boolean = false, val ecken: List<Ecke>? = null) : Seite
@@ -85,11 +87,12 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             }
             is Seite.Ausgaben -> quelle.bestand.eintraege.firstOrNull { it.id == s.id }?.let { b -> AusgabenSeite(b, quelle, zurueck) { werte ->
                 fehler = if (werte.isEmpty()) null else quelle.setzen(b.id, werte)?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) zurueck() } }
+            Seite.OhneNummer -> OhneNummerSeite(quelle, zurueck) { id -> verlauf = verlauf.dropLast(1) + Seite.Einzeln(id) }
             Seite.Fehlt -> FehltSeite(quelle.bestand, laeuft, zurueck, { zu(Seite.Einzeln(it)) }, laden)
             Seite.Laden -> LadenSeite(ladenlauf, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
             Seite.Stapel -> StapelSeite(scan, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
             is Seite.Zuschneiden -> Zuschneideseite(s.bild, s.text, s.ecken, zurueck) { jpeg -> ablauf.launch { fehler = (if (s.text) quelle.textfotoSetzen(s.id, jpeg) else quelle.coverSetzen(s.id, jpeg))?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) zurueck() } }
-            Seite.Neu -> NeuSeite(art, zurueck, laeuft, angelegt, { zu(Seite.Einzeln(it)) }) { nummer ->
+            Seite.Neu -> NeuSeite(art, zurueck, laeuft, angelegt, { zu(Seite.Einzeln(it)) }, { zu(Seite.OhneNummer) }) { nummer ->
                 laeuft = true; ablauf.launch { try { angelegt = quelle.anlegen(nummer) } finally { laeuft = false } } }
             is Seite.Bearbeiten -> quelle.bestand.eintraege.firstOrNull { it.id == s.id }?.let { b ->
                 Bearbeitungsseite(b, quelle.bestand, zurueck, { g -> quelle.genreAnlegen(g).also { fehler = it?.let { t -> tr("Nicht gespeichert: {0}", t) } } == null },

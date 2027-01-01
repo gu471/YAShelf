@@ -14,7 +14,7 @@ For everyone who works on the app. Collections: `SAMMLUNG-BAUEN.en.md`. Run all 
 
 ## Components and versions
 - Kotlin 2.4.21, Compose Multiplatform 1.12.2, Android Gradle Plugin 9.5.3, Gradle 9.9.3, JDK 21
-- Android: version 11 (API 30) or later, built against API 37.2, arm64-v8a only; CameraX 1.7.0, zxing-cpp 3.2.3
+- Android: version 11 (API 30) or later, built against API 37.2, arm64-v8a only; CameraX 1.7.0, zxing-cpp 3.2.3, Tesseract4Android 4.9.0 (Apache License, from JitPack)
 - PC: Linux x86-64; Tesseract as a separate program
 
 ## Build, test, inspect
@@ -47,6 +47,7 @@ For everyone who works on the app. Collections: `SAMMLUNG-BAUEN.en.md`. Run all 
 ```
 
 - Never change the keys of fields and collections. The app reads packages from other devices at startup and after syncing.
+- Id: `isbn-…`, without an ISBN `buecher-ohne-…` made from the title and first author (`kennungOhneNummer`). That way the same book added on two devices becomes one. Never change the calculation.
 - Covers are immutable files with a checksum in the name. A second window closes itself (code 3), otherwise entries would be lost.
 
 ## Data sources
@@ -63,6 +64,7 @@ For everyone who works on the app. Collections: `SAMMLUNG-BAUEN.en.md`. Run all 
 - All four photos rate every frame together. Shadows and light spots move, the edge of the book does not.
 - 42 real runs (7 surfaces, 3 books, with and without phone light): 30 good (frame less than 3 % off), 7 usable, 5 bad (more than 10 % off), all 5 without light. This is why the light is on by default.
 - **Known limits:** a dark book next to a hard dark shadow, the shadow of the phone under a lamp, very glossy covers.
+- **Reading titles from covers works poorly:** on 46 covers Tesseract read the full title on only 15 to 17 %, and on 26 % with six kinds of preprocessing combined. That is why the text camera offers lines to tap and recommends the title page inside.
 - Text recognition reads three differently prepared versions (`Beleuchtung`); the best one wins.
 
 ## Pitfalls

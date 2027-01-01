@@ -47,13 +47,25 @@ class BuchdatenTest {
         fun band(isbn: String, vararg mehr: String) = satz(feld("020", "a" to isbn), feld("041", "a" to "ger"), feld("100", "a" to "Adam, A. B.", "4" to "aut"), feld("245", "a" to "Die Probe"), feld("264", "b" to "Haus", "c" to "2024"),
             feld("490", "a" to "Adam, A. B., Die Reihe", "v" to "1"), feld("490", "a" to "Die Reihe / A. B. Adam", "v" to "Buch 1"), *mehr)
         var frage = ""; val d = Buchdaten { u -> frage = java.net.URLDecoder.decode(u, "UTF-8"); antwort(band("9783423214124"), band(isbn, feld("300", "a" to "155 Seiten")), satz(feld("245", "a" to "Anderes"))) }
-        val a = d.ausgaben("Die Reihe: \"Die Probe\"", "A. B. Adam"); assertTrue("woe all \"Die Reihe Die Probe\" and per all \"A. B. Adam\"" in frage, frage)
-        assertNull(a.fehler); assertEquals(listOf("Die Probe", "Anderes"), a.treffer.map { it.titel }, "dasselbe Werk nur einmal"); assertEquals(155, a.treffer[0].seiten, "gedruckte Ausgabe zuerst")
+        val a = d.ausgaben("Die Reihe: \"Die Probe\"", "A. B. Adam"); assertTrue("tit all \"Die Reihe Die Probe\" and per all \"A. B. Adam\"" in frage, frage)
+        assertNull(a.fehler); assertEquals(listOf("Die Probe", "Die Probe", "Anderes"), a.treffer.map { it.titel }); assertEquals(listOf("Die Probe", "Anderes"), Buecher.werke(a.treffer).map { it.titel }, "dasselbe Werk nur einmal"); assertEquals(155, a.treffer[0].seiten, "gedruckte Ausgabe zuerst")
         assertEquals(mapOf(Feld.TITEL to "Die Probe", Buecher.AUTOREN to "A. B. Adam", Feld.REIHE to "Die Reihe", Feld.BAND to "1", Buecher.SPRACHE to "de"), Buecher.vonAusgabe(Buch("x", isbn = "9783000001017"), a.treffer[0]), "nichts von der Ausgabe")
         assertEquals(setOf(Buecher.AUTOREN, Buecher.SPRACHE), Buecher.vonAusgabe(Buch("x", titel = "Meins", reihe = "Eigene"), a.treffer[0]).keys, "Eigenes bleibt")
+        val fragen = mutableListOf<String>(); Buchdaten { u -> fragen += java.net.URLDecoder.decode(u, "UTF-8"); antwort() }.ausgaben("Die Probe Haus 1961", ""); assertEquals(listOf("tit all", "woe all"), fragen.map { it.substringAfter("query=").take(7) }, "ohne Treffer überall suchen")
         frage = ""; assertTrue(d.ausgaben(" ?", "Adam").treffer.isEmpty()); assertEquals("", frage, "ohne Titel keine Abfrage")
         assertNotNull(Buchdaten { throw IOException("kein Netz") }.ausgaben("Probe", "").fehler)
     }
+    @Test fun gedruckteIsbn() {
+        for (t in listOf("ISBN 978-3-551-55167-2", "ISBN-13: 978-3-551-55167-2", "lSBN 3-551-55167-7", "ISBN-10 3 551 55167 7 DM 12,80", "Printed\n9783551551672", "ISBN 3-55l-55167-7", "ISBN 3–551–55167–7\n2. Auflage 1999")) assertEquals("9783551551672", Isbn.ausText(t), t)
+        for (t in listOf("3-551-55167-7", "ISBN 3-551-55167-8", "Telefon 0355 1551672", "ISBN", "978-3-551-55167-3", "")) assertNull(Isbn.ausText(t), t)
+    }
+    @Test fun kennungOhneIsbn() {
+        val k = Buecher.kennungOhneNummer("Die Probe", "Eva Adam"); assertEquals("buecher-ohne-eccd2972145eec70", k, "steht in den Dateien, darf sich nie ändern")
+        assertEquals(k, Buecher.kennungOhneNummer("die  Probe!", "Adam, Eva")); assertNotEquals(k, Buecher.kennungOhneNummer("Die Probe", "Eva Bach"))
+        val a = Buch("t", isbn = isbn, titel = "Die Probe", autoren = listOf("Eva Adam"), verlag = "Haus", seiten = 9); assertEquals(Buch(k, titel = "Die Probe", autoren = listOf("Eva Adam"), verlag = "Haus", seiten = 9), Buecher.ohneNummer(a, true))
+        assertEquals(Buch(k, titel = "Die Probe", autoren = listOf("Eva Adam")), Buecher.ohneNummer(a, false))
+    }
+    @Test fun textzeilenErstBeimZweitenMal() { val t = Textzeilen(2); t.dazu(listOf("Die Probe", "~ —")); assertEquals(emptyList(), t.zeilen); t.dazu(listOf("DIE PROBE", "Eva Adam")); t.dazu(listOf("Eva Adam", "~ —", "Die Probe")); assertEquals(listOf("Eva Adam", "DIE PROBE"), t.zeilen) }
     @Test fun verbundkatalogNurBeiLuecken() { val gefragt = mutableListOf<String>(); Buchdaten { u -> gefragt += u; if ("services.dnb" in u) antwort(druck) else null }.suchen(isbn); assertTrue(gefragt.none { "k10plus" in it }) }
     @Test fun ergaenztNurLeeres() {
         val alt = Buch("a", titel = "Meins", reihe = "R"); val e = Buecher.ergaenzt(alt, Buch("b", titel = "X", seiten = 5, reihe = "Q", band = "9"))

@@ -75,7 +75,7 @@ class HandyActivity : ComponentActivity() {
         val waehlen = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(::lesen) }
         val vibration = remember { getSystemService(VibratorManager::class.java).defaultVibrator }
         return remember { Geraet(
-            scanner = { m, erkannt -> Kamera(m, erkannt) },
+            scanner = { m, erkannt -> Kamera(m, erkannt) }, textkamera = if (Textleser.moeglich(this)) { m, zeilen -> Kamera(m, {}, zeilen) } else null,
             rueckmeldung = { neu -> vibration.vibrate(if (neu) VibrationEffect.createOneShot(80, 255) else VibrationEffect.createWaveform(longArrayOf(0, 120, 90, 160), -1)) },
             bildwege = listOf(
                 tr("Foto aufnehmen") to { z -> ziel = z; fotoAn = { d, b -> if (b != null) z(b) else if (d != null) lesen(Uri.fromFile(d)) } },
@@ -96,8 +96,8 @@ private fun ComponentActivity.aufrecht(uri: Uri): ByteArray = jpeg(bitmap(uri, 2
 internal fun ComponentActivity.sucherklein(d: File): Punkte { val b = bitmap(Uri.fromFile(d), 1300); val k = Bitmap.createScaledBitmap(b, 480, 640, true); return Punkte(IntArray(480 * 640).also { k.getPixels(it, 0, 480, 0, 0, 480, 640) }, 480, 640) }
 internal fun ComponentActivity.punkte(d: File): Punkte = bitmap(Uri.fromFile(d), 3200).let { b -> Punkte(IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }, b.width, b.height).also { b.recycle() } }
 
-@Composable private fun Kamera(modifier: Modifier, erkannt: (String) -> Unit) {
-    val c = LocalContext.current as ComponentActivity; val melden by rememberUpdatedState(erkannt)
+@Composable private fun Kamera(modifier: Modifier, erkannt: (String) -> Unit, zeilen: ((List<String>) -> Unit)? = null) {
+    val c = LocalContext.current as ComponentActivity; val melden by rememberUpdatedState(erkannt); val textMelden by rememberUpdatedState(zeilen)
     var erlaubt by remember { mutableStateOf(ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var fehler by remember { mutableStateOf<String?>(null) }
     val fragen = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { erlaubt = it }
@@ -107,17 +107,20 @@ internal fun ComponentActivity.punkte(d: File): Punkte = bitmap(Uri.fromFile(d),
     val vorschau = remember { PreviewView(c) }
     DisposableEffect(Unit) {
         c.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val faden = Executors.newSingleThreadExecutor(); val haupt = ContextCompat.getMainExecutor(c); val zukunft = ProcessCameraProvider.getInstance(c); var weg = false
+        val faden = Executors.newSingleThreadExecutor(); val haupt = ContextCompat.getMainExecutor(c); val zukunft = ProcessCameraProvider.getInstance(c); var weg = false; var leserZu: (() -> Unit)? = null
         // Nur EAN-13; quer gehaltene Bücher liest tryRotate
         val leser = BarcodeReader(BarcodeReader.Options().apply { formats = setOf(BarcodeReader.Format.EAN_13); tryRotate = true; tryHarder = true; tryInvert = false })
         zukunft.addListener({ if (!weg) try {
             val bild = Preview.Builder().build().also { it.surfaceProvider = vorschau.surfaceProvider }
             val analyse = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()).build()
-            analyse.setAnalyzer(faden) { b -> b.use { i -> try { leser.read(i).forEach { r -> r.text?.let { t -> haupt.execute { if (!weg) melden(t) } } } } catch (e: Exception) { Log.e("yashelf", "Barcode", e) } } }
+                .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(ResolutionStrategy(if (zeilen == null) Size(1280, 720) else Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()).build()
+            if (zeilen != null) { var text: Textleser? = null; var kaputt = false
+                analyse.setAnalyzer(faden) { b -> b.use { i -> if (!kaputt) try { val t = text ?: Textleser(c).also { text = it; leserZu = it::schliessen }; val z = t.lesen(i); haupt.execute { if (!weg) textMelden?.invoke(z) } }
+                    catch (e: Throwable) { if (e !is Exception && e !is LinkageError) throw e; Log.e("yashelf", "Textkamera", e); if (text == null) { kaputt = true; haupt.execute { if (!weg) fehler = tr("Texterkennung startet nicht.") } } } } }
+            } else analyse.setAnalyzer(faden) { b -> b.use { i -> try { leser.read(i).forEach { r -> r.text?.let { t -> haupt.execute { if (!weg) melden(t) } } } } catch (e: Exception) { Log.e("yashelf", "Barcode", e) } } }
             zukunft.get().unbindAll(); zukunft.get().bindToLifecycle(c, CameraSelector.DEFAULT_BACK_CAMERA, bild, analyse)
         } catch (e: Exception) { Log.e("yashelf", "Kamera", e); fehler = tr("Kamera startet nicht: {0}", e.message) } }, haupt)
-        onDispose { weg = true; if (zukunft.isDone) runCatching { zukunft.get().unbindAll() }; faden.shutdown(); c.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        onDispose { weg = true; if (zukunft.isDone) runCatching { zukunft.get().unbindAll() }; faden.execute { leserZu?.invoke() }; faden.shutdown(); c.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
     AndroidView({ vorschau }, modifier)
 }

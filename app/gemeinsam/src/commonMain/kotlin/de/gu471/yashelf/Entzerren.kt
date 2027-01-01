@@ -39,6 +39,14 @@ object Entzerren {
     }
 }
 
+/** Sammelt Textzeilen aus vielen Kamerabildern; es zählt nur, was in zwei Bildern gleich gelesen wurde. Neues steht oben. */
+class Textzeilen(private val hoechstens: Int = 12) {
+    private val einmal = HashSet<String>(); var zeilen: List<String> = emptyList(); private set
+    fun dazu(gelesen: List<String>) { for (z in gelesen.map { it.trim() }) { val k = sortierForm(z)
+        if (k.count { it.isLetterOrDigit() } < 3 || k.length * 2 < z.length || zeilen.any { sortierForm(it) == k }) continue
+        if (!einmal.add(k)) zeilen = (listOf(z) + zeilen).take(hoechstens) } }
+}
+
 /** Entscheidet beim Stapel-Scan, was ein erkannter Barcode auslöst. Die Kamera meldet denselben Code viele Male je Sekunde. */
 class Stapel(private val pauseMs: Long = 2500, private val lesen: (String) -> String?) {
     enum class Art { NEU, SCHON_DA }

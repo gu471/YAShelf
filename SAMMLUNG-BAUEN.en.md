@@ -19,7 +19,8 @@ Example: `sammlung/buecher/Buecher.kt`. Smallest example: `Brettspiele` (board g
 | `Feld.REIHE` and `Feld.BAND` in `felder` | series page, previous and next volume, missing volumes |
 | `Feld.GENRES` in `felder`, `genres` | genre selection and default list |
 | `Feld.TEXTFOTO` in `felder` | photograph and recognise the description |
-| `werkFelder`, plus `ausgaben` in the data source | "Find another edition": fields that are the same in every edition |
+| `werkFelder`, plus `ausgaben` in the data source | "Find another edition" and adding without a number: fields that are the same in every edition |
+| `nummerAusText`, `nummerImText` | read a printed number with the camera |
 | `sortierungen`, `texte` | more sort orders, nicer labels; all texts in German inside `tr("…")`, the translation in `sprachen/Englisch.kt` |
 
 The overview "What is missing" checks title, people, cover, description and genres, as far as the collection has these fields.

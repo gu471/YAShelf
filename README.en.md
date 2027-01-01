@@ -21,6 +21,7 @@ YAShelf is a private project, provided as is and without support. It was largely
 ## What it can do
 
 - **Scan:** single books, a whole pile, or in the bookshop ("do I already own this?")
+- **No barcode:** the camera also reads a printed ISBN. Books without any ISBN are added by title and author, using results from the German National Library or by hand
 - **Organise:** search, sorting, genres, tags, read or unread, rating, notes
 - **Series:** previous and next volume, missing volumes
 - **"What is missing":** which details are still empty and whether they have been looked up
@@ -39,7 +40,7 @@ YAShelf is a private project, provided as is and without support. It was largely
 **PC**
 - Linux on x86-64, developed on Ubuntu 26.04
 - Java 21
-- for text recognition: Tesseract with the English language pack (German if the app is in German)
+- for text recognition: Tesseract with the English language pack (German if the app is in German). When building, the phone app takes both language packs from this PC (other location: `YASHELF_TESSDATA`); without the English one it is built without the text camera
 - for syncing with the phone: `adb` from the Android SDK
 
 **Software**
@@ -117,13 +118,15 @@ All optional, as environment variables:
 ## How to use it
 
 1. **Add books:** on the phone, tap "Scan" and hold one barcode after another in front of the camera. On the PC, click "+ Book" and type the ISBN.
+   - No barcode: switch to "Printed ISBN" below the camera image.
+   - No ISBN at all: "+ Book", then "Without ISBN". The camera reads title and author best from the title page inside, often not from decorative lettering on the cover.
 2. **Fill the gaps:** "Missing" shows what the search did not find. If no source knows the ISBN, try "Find another edition" on the book's page. Enter the rest by hand or photograph it.
 3. **Sync:** connect the phone and click "Sync phone" on the PC.
 4. **Back up:** copy the data folder regularly. Everything is in there.
 
 ## Network, privacy and rights
 
-- To look up a book, the app sends its **ISBN** to the German National Library, to Open Library and to K10plus. "Find another edition" sends the **title and author** you typed to the German National Library. Nothing else leaves your devices, and nothing is sent to the author.
+- To look up a book, the app sends its **ISBN** to the German National Library, to Open Library and to K10plus. "Find another edition" and "Without ISBN" send the **title and author** you typed to the German National Library. Nothing else leaves your devices, and nothing is sent to the author.
 - **Title data** from the German National Library and K10plus is free to use (CC0).
 - **Covers and blurbs are not.** The rights belong to the publishers. Please use them for your own collection only and do not publish them. The app points this out on first start.
 

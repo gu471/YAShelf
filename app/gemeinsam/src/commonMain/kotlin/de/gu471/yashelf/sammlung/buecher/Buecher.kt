@@ -12,6 +12,8 @@ object Buecher : Sammlung("buecher", "Buch", "Bücher") {
         Feld.BEWERTUNG, ISBN, GELESEN, SPRACHE, FORMAT, Feld.TEXTFOTO) + Feld.VERWALTUNG
     override val nummer = ISBN
     override fun nummerLesen(text: String) = Isbn.lesen(text)
+    override fun nummerAusText(text: String) = Isbn.ausText(text)
+    override val nummerImText = true
     override fun kennung(nummer: String) = Isbn.kennung(nummer)   // älter als die Sammlungen, darf sich nicht ändern
     override val zustand = Zustand(GELESEN, "Gelesen", "Ungelesen")
     override val personen = AUTOREN
@@ -64,6 +66,12 @@ object Isbn {
             else -> null
         }
     }
+    private val MIT_WORT = Regex("""[I1l|]\s?SBN(?:[-\s]?1[03](?=[:\s]+\d))?[^\dOIl]{0,4}([\dOoIl|][\dOoIl|xX\s.–—-]{8,22})""")
+    private val DREIZEHN = Regex("""97[89](?:[\s–—-]{0,2}\d){10}(?!\d)""")
+    /** Gedruckte ISBN aus gelesenem Text. Zehnstellige nur hinter dem Wort „ISBN“, denn ihre Prüfziffer passt zufällig bei jeder elften Zahl. */
+    fun ausText(text: String): String? = MIT_WORT.findAll(text).firstNotNullOfOrNull { m ->
+        val z = m.groupValues[1].replace(Regex("[Oo]"), "0").replace(Regex("[Il|]"), "1").filter { it.isDigit() || it in "xX" }
+        listOf(13, 10).firstNotNullOfOrNull { n -> if (z.length < n) null else lesen(z.take(n)) } } ?: DREIZEHN.findAll(text).firstNotNullOfOrNull { lesen(it.value) }
     private fun pruef13(z: String): Char = '0' + (10 - z.mapIndexed { i, c -> (c - '0') * if (i % 2 == 0) 1 else 3 }.sum() % 10) % 10
     private fun pruef10(z: String): Char = ((11 - z.mapIndexed { i, c -> (c - '0') * (10 - i) }.sum() % 11) % 11).let { if (it == 10) 'X' else '0' + it }
 

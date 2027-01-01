@@ -10,7 +10,15 @@ val signaturDatei: String? = System.getenv("YASHELF_SIGNATUR_DATEI")?.takeIf { i
 val signaturPasswort: String? = System.getenv("YASHELF_SIGNATUR_PW")
 if (signaturDatei != null && (!file(signaturDatei).exists() || signaturPasswort.isNullOrEmpty())) throw GradleException("YASHELF_SIGNATUR_DATEI ist gesetzt, aber die Datei oder YASHELF_SIGNATUR_PW fehlt")
 
+// Sprachdaten der Texterkennung aus dem Tesseract dieses Rechners (Pakete tesseract-ocr-deu, -eng; anderer Ort: YASHELF_TESSDATA). Fehlen sie, entsteht die App ohne Textkamera.
+val sprachdaten = layout.buildDirectory.dir("sprachdaten").get().asFile
+val tessdata: File? = (listOfNotNull(System.getenv("YASHELF_TESSDATA")) + listOf("/usr/share/tesseract-ocr/5/tessdata", "/usr/share/tessdata", "/usr/share/tesseract/tessdata")).map(::File).firstOrNull { File(it, "eng.traineddata").isFile }
+if (tessdata == null) logger.warn("Sprachdaten von Tesseract nicht gefunden: Die App entsteht ohne Textkamera (YASHELF_TESSDATA setzen)")
+val sprachdatenHolen = tasks.register<Sync>("sprachdatenHolen") { tessdata?.let { from(it) { include("deu.traineddata", "eng.traineddata") } }; into(File(sprachdaten, "tessdata")) }
+tasks.named("preBuild") { dependsOn(sprachdatenHolen) }
+
 android {
+    sourceSets.getByName("main").assets.directories.add(sprachdaten.path)
     namespace = "de.gu471.yashelf"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
@@ -44,4 +52,5 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.7.0")
     implementation("androidx.camera:camera-view:1.7.0")
     implementation("io.github.zxing-cpp:android:3.2.3")   // Barcodes, offline, Apache-Lizenz
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")   // Text lesen, offline, Apache-Lizenz
 }

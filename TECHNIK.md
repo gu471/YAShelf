@@ -14,7 +14,7 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 
 ## Bausteine und Versionen
 - Kotlin 2.4.21, Compose Multiplatform 1.12.2, Android Gradle Plugin 9.5.3, Gradle 9.9.3, JDK 21
-- Android: ab Version 11 (API 30), gebaut gegen API 37.2, nur arm64-v8a; CameraX 1.7.0, zxing-cpp 3.2.3
+- Android: ab Version 11 (API 30), gebaut gegen API 37.2, nur arm64-v8a; CameraX 1.7.0, zxing-cpp 3.2.3, Tesseract4Android 4.9.0 (Apache-Lizenz, von JitPack)
 - Rechner: Linux x86-64; Tesseract als eigenes Programm
 
 ## Bauen, testen, ansehen
@@ -47,6 +47,7 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 ```
 
 - Schlüssel von Feldern und Sammlungen nie ändern. Pakete anderer Geräte liest die App beim Start und nach dem Abgleich.
+- Kennung: `isbn-…`, ohne ISBN `buecher-ohne-…` aus Titel und erstem Autor (`kennungOhneNummer`). Dasselbe Buch wird so auf zwei Geräten eines. Die Rechnung nie ändern.
 - Cover sind unveränderliche Dateien mit Prüfsumme im Namen. Ein zweites offenes Fenster beendet sich (Code 3), sonst gingen Eingaben verloren.
 
 ## Datenquellen
@@ -63,6 +64,7 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 - Alle vier Fotos bewerten jeden Rahmen gemeinsam. Schatten und Lichtflecken wandern, der Buchrand nicht.
 - 42 echte Durchgänge (7 Untergründe, 3 Bücher, ohne und mit Handylicht): 30 gut (Rahmen unter 3 % daneben), 7 brauchbar, 5 schlecht (über 10 %), alle 5 ohne Licht. Das Licht ist deshalb Vorgabe.
 - **Bekannte Grenzen:** dunkles Buch neben hartem dunklem Schatten, Schatten des Handys bei Lampenlicht, stark spiegelnde Umschläge.
+- **Titel vom Cover lesen geht schlecht:** An 46 Covern las Tesseract den Titel nur bei 15 bis 17 % vollständig, mit sechs Aufbereitungen zusammen bei 26 %. Deshalb bietet die Textkamera Zeilen zum Antippen an und empfiehlt die Titelseite innen.
 - Texterkennung liest in drei Aufbereitungen (`Beleuchtung`), die beste gewinnt.
 
 ## Fallstricke

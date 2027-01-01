@@ -31,6 +31,8 @@ class YAShelfAppTest {
         override suspend fun anlegen(nummer: String): Quelle.Ergebnis { dazu("n$nummer", mapOf("titel" to "Neues $nummer", "isbn" to nummer)); return Quelle.Ergebnis("Angelegt", "n$nummer") }
         override suspend fun ergaenzen(ids: List<String>, fortschritt: (Int, Int) -> Unit): Quelle.Ergebnis { gesuchteIds = ids; return Quelle.Ergebnis("${ids.size} geprüft") }
         var antwort = Datenquelle.Ausgaben(emptyList()); var gefragt = ""; override suspend fun ausgaben(titel: String, person: String) = antwort.also { gefragt = "$titel|$person" }
+        override suspend fun anlegenOhneNummer(eintrag: Eintrag, trotzdem: Boolean): Quelle.Ergebnis { if (!trotzdem && bestand.eintraege.any { it.titel == eintrag.titel }) return Quelle.Ergebnis("Schon vorhanden", "x", true)
+            dazu("o${eintrag.titel}", eintrag.werte.mapKeys { it.key.schluessel }); return Quelle.Ergebnis("Angelegt", "o${eintrag.titel}") }
         var gesuchteIds: List<String> = emptyList()
     }
     private fun probe() = Probe(Buch("p1", titel = "Abgrund", reihe = "Parabel", band = "1", autoren = listOf("P. Pohlmann"), genres = listOf("Horror")),
@@ -81,6 +83,25 @@ class YAShelfAppTest {
         onNodeWithTag("ausgabe-los").performClick(); waitForIdle(); q.kaputt = true; onNodeWithTag("ausgabe-treffer-0").performClick(); onNodeWithTag("meldung").assertExists(); q.kaputt = false
         onNodeWithTag("ausgabe-treffer-0").performClick(); onNodeWithTag("bearbeiten").assertExists(); onNodeWithTag("ausgabe-suchen").assertDoesNotExist()
         val b = q.bestand.eintraege.first { it.id == "n" }; assertTrue(b.titel == "Ebbe" && b.band == "3" && b.isbn == "9783000001017" && b.seiten == null && b.verlag.isEmpty(), "$b")
+    }
+    @Test fun ohneIsbnAnlegen() = runComposeUiTest {
+        val q = probe(); var melden: (List<String>) -> Unit = {}
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(textkamera = { _, m -> melden = m })) { YAShelfApp(q) } }
+        onNodeWithTag("neu").performClick(); onNodeWithTag("ohne-nummer").performClick(); onNodeWithTag("ohne-anlegen").assertDoesNotExist()
+        onNodeWithTag("ohne-kamera").performClick(); runOnIdle { repeat(2) { melden(listOf("Eva Adam", "Die Probe")) } }; waitForIdle()
+        onNodeWithTag("zeile-0").assertTextEquals("Die Probe").performClick(); onNodeWithTag("fuer-person").performClick(); onNodeWithTag("zeile-1").performClick(); onNodeWithTag("ohne-kamera").performClick()
+        q.antwort = Datenquelle.Ausgaben(listOf(Buch("treffer-0", isbn = "9783551551672", titel = "Die Probe", autoren = listOf("Eva Adam"), verlag = "Haus", seiten = 99), Buch("treffer-1", titel = "Die Probe", autoren = listOf("Eva Adam"), verlag = "Anders")))
+        onNodeWithTag("ausgabe-los").performClick(); waitForIdle(); assertTrue(q.gefragt == "Die Probe|Eva Adam", q.gefragt); onNodeWithTag("ausgabe-treffer-1").assertExists()
+        onNodeWithTag("ausgabe-treffer-0").performClick(); onNodeWithTag("nimm-genau").performClick(); waitForIdle(); onNodeWithTag("bearbeiten").assertExists()
+        val b = q.bestand.eintraege.first { it.id == "oDie Probe" }; assertTrue(b.verlag == "Haus" && b.seiten == 99 && b.isbn.isEmpty(), "$b"); onNodeWithTag("zurueck").performClick()
+        onNodeWithTag("ohne-nummer").performClick(); onNodeWithTag("ausgabe-titel").performTextInput("Zebra"); onNodeWithTag("ohne-anlegen").performClick(); waitForIdle(); onNodeWithTag("ohne-stand").assertTextEquals("Schon vorhanden")
+        onNodeWithTag("ohne-trotzdem").performClick(); waitForIdle(); assertTrue(q.bestand.eintraege.any { it.id == "oZebra" }); onNodeWithTag("bearbeiten").assertExists()
+    }
+    @Test fun gedruckteIsbnScannen() = runComposeUiTest {
+        val q = probe(); var text: (List<String>) -> Unit = {}
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, _ -> }, textkamera = { _, m -> text = m })) { YAShelfApp(q) } }
+        onNodeWithTag("scannen").performClick(); onNodeWithTag("lesen-text").performClick(); waitForIdle(); runOnIdle { repeat(3) { text(listOf("Haus Verlag", "ISBN 3-551-55167-7")) } }
+        onNodeWithTag("scanstand").assertTextEquals("1 neu, 0 schon vorhanden"); waitForIdle(); assertTrue(q.bestand.eintraege.any { it.isbn == "9783551551672" })
     }
     @Test fun genreSeite() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }

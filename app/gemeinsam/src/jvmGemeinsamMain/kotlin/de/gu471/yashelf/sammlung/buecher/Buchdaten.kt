@@ -32,16 +32,18 @@ class Buchdaten(private val netz: Netz = EchtesNetz) : Datenquelle {
         return Datenquelle.Fund(b, bild, fehler)
     }
 
-    /** Alle Wörter müssen irgendwo im Datensatz stehen: So trifft auch „Reihe: Titel“, wie es auf dem Cover steht. */
+    /** Erst im Titel suchen; ohne Treffer irgendwo im Datensatz: So geht auch „Reihe: Titel“ vom Cover oder „Titel Verlag Jahr“. */
     override fun ausgaben(titel: String, person: String): Datenquelle.Ausgaben {
         fun woerter(t: String) = t.replace(Regex("""[^\p{L}\p{N}.'’-]+"""), " ").trim()
         val t = woerter(titel); val p = woerter(person); if (t.isEmpty()) return Datenquelle.Ausgaben(emptyList())
-        val frage = "woe all \"$t\"" + (if (p.isEmpty()) "" else " and per all \"$p\"") + " and mat=books"
-        return try { Datenquelle.Ausgaben(netz.holen("https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&query=${java.net.URLEncoder.encode(frage, "UTF-8")}&recordSchema=MARC21-xml&maximumRecords=20")?.let(::ausgabenLesen).orEmpty()) }
+        fun fragen(feld: String): List<Buch> { val frage = "$feld all \"$t\"" + (if (p.isEmpty()) "" else " and per all \"$p\"") + " and mat=books"
+            return netz.holen("https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&query=${java.net.URLEncoder.encode(frage, "UTF-8")}&recordSchema=MARC21-xml&maximumRecords=$HOECHSTENS")?.let(::ausgabenLesen).orEmpty() }
+        return try { Datenquelle.Ausgaben(fragen("tit").ifEmpty { fragen("woe") }) }
         catch (e: Exception) { Datenquelle.Ausgaben(emptyList(), "Nationalbibliothek: ${e.message ?: e.javaClass.simpleName}") }
     }
 
     companion object {
+        private const val HOECHSTENS = 50
         fun istBild(d: ByteArray) = d.size > 1000 && (d[0] == 0xFF.toByte() && d[1] == 0xD8.toByte() || d[0] == 0x89.toByte() && d[1] == 'P'.code.toByte())
 
         /**
@@ -55,10 +57,10 @@ class Buchdaten(private val netz: Netz = EchtesNetz) : Datenquelle {
             return buch(s, isbn, verbund)?.let { it to textVon(s) }
         }
 
-        /** Alle Bücher einer Antwort; dasselbe Werk nur einmal, bevorzugt gedruckt. */
+        /** Alle Ausgaben einer Antwort, gedruckte zuerst. */
         fun ausgabenLesen(xml: ByteArray): List<Buch> = saetze(xml).sortedBy { seiten(it) == null }.mapIndexedNotNull { i, s ->
             val isbn = s.alle("020").flatten().filter { it.first in "az9" }.firstNotNullOfOrNull { Isbn.lesen(it.second.substringBefore(' ')) }.orEmpty()
-            buch(s, isbn, false)?.let { Eintrag("treffer-$i", it.werte) } }.filter { it.titel.isNotEmpty() }.distinctBy { b -> Buecher.werkFelder.map { sortierForm(b[it]) } }
+            buch(s, isbn, false)?.let { Eintrag("treffer-$i", it.werte) } }.filter { it.titel.isNotEmpty() }.distinctBy { it.werte }
 
         private fun saetze(xml: ByteArray): List<Satz> {
             val fabrik = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true; isExpandEntityReferences = false }

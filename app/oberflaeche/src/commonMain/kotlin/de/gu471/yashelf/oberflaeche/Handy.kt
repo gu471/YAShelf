@@ -33,6 +33,8 @@ class Bild(val daten: ByteArray, val ecken: List<Ecke>? = null)
 class Geraet(
     /** Kamerabild; ruft bei jedem erkannten Barcode auf (sehr oft). */
     val scanner: (@Composable (Modifier, (String) -> Unit) -> Unit)? = null,
+    /** Kamerabild, das gedruckten Text liest; ruft je Bild mit den sicher gelesenen Zeilen auf. */
+    val textkamera: (@Composable (Modifier, (List<String>) -> Unit) -> Unit)? = null,
     /** Spürbare Rückmeldung beim Scannen. */
     val rueckmeldung: (neu: Boolean) -> Unit = {},
     /** Wege zu einem Bild: Beschriftung und Aufruf; das Ergebnis ist ein aufrechtes Bild als Datei-Inhalt. */
@@ -55,11 +57,18 @@ internal class Scanlauf(art: Sammlung) {
     val start = kotlin.time.TimeSource.Monotonic.markNow()
 }
 
+/** Strichcode oder, umgeschaltet, die gedruckte Nummer lesen; beides meldet Nummern an [erkannt]. */
+@Composable internal fun Nummernkamera(art: Sammlung, erkannt: (String) -> Unit) { val geraet = LocalGeraet.current; var gedruckt by remember { mutableStateOf(false) }; val m = Modifier.fillMaxWidth().height(260.dp)
+    val text = geraet.textkamera?.takeIf { art.nummerImText }
+    if (gedruckt && text != null) text(m) { z -> art.nummerAusText(z.joinToString("\n"))?.let(erkannt) } else geraet.scanner?.invoke(m, erkannt)
+    if (text != null) Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("Strichcode"), !gedruckt, "lesen-code") { gedruckt = false }; Schild(tr("Gedruckte {0}", art.nummer.name), gedruckt, "lesen-text") { gedruckt = true } }
+}
+
 /** Kamera bleibt offen, kein Tippen je Buch. */
 @Composable internal fun StapelSeite(lauf: Scanlauf, ablauf: kotlinx.coroutines.CoroutineScope, quelle: Quelle, zurueck: () -> Unit, oeffnen: (String) -> Unit) {
     val geraet = LocalGeraet.current; val f = LocalFarben.current; val stapel = lauf.stapel; val zeilen = lauf.zeilen; val fehler = lauf.fehler
     Kopf(tr("{0} scannen", quelle.sammlung.mehrzahl), zurueck)
-    geraet.scanner?.invoke(Modifier.fillMaxWidth().height(260.dp)) { code ->
+    Nummernkamera(quelle.sammlung) { code ->
         stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { i -> quelle.bestand.eintraege.any { quelle.sammlung.nummer(it) == i } }?.let { (nr, art) ->
             val neu = art == Stapel.Art.NEU; geraet.rueckmeldung(neu); zeilen.add(0, Scanzeile(zeilen.size, nr, !neu))
             if (neu) ablauf.launch { val e = quelle.anlegen(nr); if (e.id == null || quelle.bestand.eintraege.none { quelle.sammlung.nummer(it) == nr && it.titel.isNotEmpty() }) fehler[nr] = e.meldung }

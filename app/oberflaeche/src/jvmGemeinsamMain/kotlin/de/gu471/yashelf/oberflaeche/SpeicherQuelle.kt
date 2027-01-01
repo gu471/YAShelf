@@ -54,6 +54,16 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
             daten == null -> tr("{0} gespeichert. Bitte von Hand ausfüllen.", art); else -> tr("{0} gespeichert, aber keine Quelle kennt sie. Bitte von Hand ausfüllen.", art) }, id)
     }
 
+    override suspend fun anlegenOhneNummer(eintrag: Eintrag, trotzdem: Boolean): Quelle.Ergebnis {
+        if (eintrag.titel.isBlank()) return Quelle.Ergebnis(tr("Der Titel darf nicht leer sein."))
+        val da = bestand.eintraege.firstOrNull { it.id == eintrag.id } ?: Liste.andereAusgabe(bestand.eintraege, eintrag, sammlung)
+        if (da != null && !trotzdem) return Quelle.Ergebnis(tr("Schon vorhanden: {0}", da.titel), da.id, doppelt = true)
+        val vergeben = bestand.eintraege.map { it.id }.toSet()
+        val id = if (eintrag.id !in vergeben) eintrag.id else (2..99).map { "${eintrag.id}-$it" }.first { it !in vergeben }
+        sicher { speicher.anlegen(listOf(Eintrag(id, eintrag.werte + (Feld.HINZUGEFUEGT to heute())))); bestand = speicher.bestand() }?.let { return Quelle.Ergebnis(tr("Nicht gespeichert: {0}", it)) }
+        return Quelle.Ergebnis(tr("Angelegt: {0}", eintrag.titel), id)
+    }
+
     override suspend fun nachschlagen(nummer: String) = withContext(Dispatchers.IO) { daten?.suchen(nummer, mitBild = false, mitText = false)?.eintrag?.takeIf { it.titel.isNotEmpty() } }
 
     override suspend fun ausgaben(titel: String, person: String) = withContext(Dispatchers.IO) { daten?.ausgaben(titel, person) ?: Datenquelle.Ausgaben(emptyList()) }
