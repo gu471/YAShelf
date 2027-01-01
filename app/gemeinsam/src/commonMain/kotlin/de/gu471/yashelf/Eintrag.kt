@@ -10,6 +10,8 @@ enum class Art(private val erklaerung: String = "") { TEXT, MEHRZEILIG, LISTE(" 
  */
 class Feld(val schluessel: String, private val bezeichnung: String, val art: Art = Art.TEXT, val eingabe: Boolean = true, val info: Boolean = false, val suchbar: Boolean = art !in setOf(Art.ZAHL, Art.JA_NEIN, Art.BEWERTUNG)) {
     val name get() = tr(bezeichnung)
+    /** Name je Sprache der Oberfläche, zum Wiedererkennen von Spalten. */
+    val namen get() = UEBERSETZUNGEN.mapNotNull { (k, t) -> t[bezeichnung]?.let { k to it } } + ("de" to bezeichnung)
     override fun equals(other: Any?) = other is Feld && other.schluessel == schluessel
     override fun hashCode() = schluessel.hashCode()
     override fun toString() = schluessel

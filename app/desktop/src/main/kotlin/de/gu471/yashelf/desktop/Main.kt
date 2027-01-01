@@ -71,6 +71,8 @@ private fun rechner(q: SpeicherQuelle, fenster: java.awt.Frame?): Geraet { val o
             // Nach dem Überschreiben fragt der Dialog selbst, aber nur für den eingetippten Namen. Hängen wir die Endung an, nehmen wir einen freien.
             val ziel = if (f.extension.isNotEmpty()) f else generateSequence(0) { it + 1 }.map { File(f.path + (if (it == 0) "" else "-$it") + ".csv") }.first { !it.exists() }
             ziel.writeBytes(inhalt); ziel.name }) } },
+        oeffnen = { fertig -> val d = java.awt.FileDialog(fenster, tr("Tabelle wählen"), java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> Regex(".*\\.(csv|tsv|txt)", RegexOption.IGNORE_CASE).matches(n) }; isVisible = true }
+            d.files.firstOrNull()?.let { f -> fertig(runCatching { if (f.length() > 50_000_000) throw java.io.IOException(tr("Die Datei ist zu groß.")); f.name to f.readBytes() }) } },
         alsJpeg = ::jpeg, texterkennung = { d -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { texterkennung(d) } },
     bildwege = listOf(tr("Datei wählen") to { fertig ->
         val d = java.awt.FileDialog(fenster, tr("Bild wählen"), java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> Regex(".*\\.(jpe?g|png|webp)", RegexOption.IGNORE_CASE).matches(n) }; isVisible = true }

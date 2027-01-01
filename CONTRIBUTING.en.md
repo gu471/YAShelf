@@ -12,7 +12,7 @@
 - **Good first steps:** a new collection (music, films, games …), see [Build your own collection](SAMMLUNG-BAUEN.en.md), or a data source for another language, see [Data sources](DATENQUELLEN.en.md).
 - **Improve the photos:** record and measure with the test app, see [Test and improve the photos](FOTOTEST.en.md). You may use a GPU on the PC. On the phone it must stay simple and run without one.
 - **Translating:** translations are welcome. A language is one file:
-  1. Copy `app/gemeinsam/src/commonMain/kotlin/de/gu471/yashelf/sprachen/Englisch.kt` and translate the right-hand side. `{0}` is a placeholder, `{0:klein}` puts it in lower case.
+  1. Copy `app/gemeinsam/src/commonMain/kotlin/de/gu471/yashelf/sprachen/Englisch.kt` and translate the right-hand side. `{0}` is a placeholder, `{0:klein}` puts it in lower case. Column names for the CSV import are next to it in `Spalten.kt`, also for languages without a translation; corrections by native speakers are welcome.
   2. Add a line with the language code to `Sprache.kt`, for example `"fr" to FRANZOESISCH`.
   3. Set `YASHELF_SPRACHE=fr` to view it on the PC. A test reports missing texts.
 

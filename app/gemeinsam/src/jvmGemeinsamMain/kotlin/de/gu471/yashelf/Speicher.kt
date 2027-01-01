@@ -70,12 +70,15 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
     @Synchronized fun bestand(): Bestand = Bestand.aus(alle, sammlung)
 
     /** Neue Einträge speichern; schon vorhandene Kennungen werden übersprungen. Gibt die angelegten zurück. */
-    @Synchronized fun anlegen(eintraege: List<Eintrag>): List<Eintrag> {
+    fun anlegen(eintraege: List<Eintrag>): List<Eintrag> = einspielen(eintraege, emptyList())
+
+    /** Wie [anlegen], dazu Änderungen an vorhandenen; alles in einem Zug, also ganz oder gar nicht. */
+    @Synchronized fun einspielen(eintraege: List<Eintrag>, aenderungen: List<Pair<Eintrag, Map<Feld, String>>>): List<Eintrag> {
         val da = Bestand.aus(alle, sammlung).alle.map { it.id }.toSet()
         val neu = eintraege.filter { it.id !in da }.distinctBy { it.id }
         val bekannt = alle.map { it.id }.toSet()   // früher gelöscht: auch leere Werte schreiben, sonst scheint Altes durch
         setzen(neu.flatMap { b -> listOf(Triple(b.id, GELOESCHT, "")) + (if (sammlung == SAMMLUNGEN.first()) emptyList() else listOf(Triple(b.id, SAMMLUNG, sammlung.schluessel))) +
-            sammlung.felder.map { it to b[it] }.filter { it.second.isNotEmpty() || b.id in bekannt }.map { Triple(b.id, it.first.schluessel, it.second) } })
+            sammlung.felder.map { it to b[it] }.filter { it.second.isNotEmpty() || b.id in bekannt }.map { Triple(b.id, it.first.schluessel, it.second) } } + aenderungen.flatMap { (e, w) -> w.map { Triple(e.id, it.key.schluessel, it.value) } })
         return neu
     }
 

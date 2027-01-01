@@ -36,6 +36,10 @@ abstract class Sammlung(
     open val personen: Feld? = null
     /** Vorgabe für die Genre-Liste, in der App erweiterbar. */
     open val genres: List<String> = emptyList()
+    /** Weitere Namen für vorgegebene Genres beim Import, als [sortierForm]. */
+    open val genreWoerter: Map<String, String> = emptyMap()
+    /** Import: steckt im Titel noch mehr, z. B. „Titel (Reihe, #2)“? */
+    open fun titelZerlegen(titel: String): Map<Feld, String> = emptyMap()
     open val sortierungen: List<Sortierung> get() = listOf(Sortierung.TITEL)
     /** Gibt es eine Datenquelle im Netz? */
     open val ausDemNetz = false

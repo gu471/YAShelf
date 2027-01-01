@@ -72,6 +72,8 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
         return Quelle.Ergebnis(tr("Angelegt: {0}", eintrag.titel), id)
     }
 
+    override suspend fun einspielen(plan: Importplan) = sicher { speicher.einspielen(plan.neu, plan.aenderungen); bestand = speicher.bestand() }
+
     override suspend fun nummerNachtragen(id: String, nummer: String): Quelle.Ergebnis {
         val art = sammlung.nummer.name; val nr = sammlung.nummerLesen(nummer) ?: return Quelle.Ergebnis(tr("„{0}“ ist keine gültige {1}.", nummer, art))
         bestand.alle.firstOrNull { sammlung.nummer(it) == nr }?.let { return Quelle.Ergebnis(tr("Diese {0} hat schon: {1}", art, it.titel.ifEmpty { nr }), it.id, doppelt = true) }

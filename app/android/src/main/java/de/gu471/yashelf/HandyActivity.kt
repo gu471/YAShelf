@@ -81,8 +81,13 @@ class HandyActivity : ComponentActivity() {
         val ablegen = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> val (inhalt, fertig) = abzulegen ?: return@rememberLauncherForActivityResult; abzulegen = null
             if (uri != null) ablauf.launch { fertig(withContext(Dispatchers.IO) { runCatching { checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(inhalt) }
                 contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "CSV" }.onFailure { Log.e("yashelf", "CSV nicht geschrieben", it) } }) } }
+        var gelesen by remember { mutableStateOf<((Result<Pair<String, ByteArray>>) -> Unit)?>(null) }
+        // Jede App meldet CSV mit einem anderen Dateityp, deshalb alles zur Wahl stellen; was keine Tabelle ist, sagt der Import
+        val oeffnen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> val fertig = gelesen ?: return@rememberLauncherForActivityResult; gelesen = null
+            if (uri != null) ablauf.launch { fertig(withContext(Dispatchers.IO) { runCatching { val d = checkNotNull(contentResolver.openInputStream(uri)).use { it.readNBytes(50_000_001) }; if (d.size > 50_000_000) throw java.io.IOException(tr("Die Datei ist zu groß."))
+                (contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "CSV") to d }.onFailure { Log.e("yashelf", "CSV nicht gelesen", it) } }) } }
         val vibration = remember { getSystemService(VibratorManager::class.java).defaultVibrator }
-        return remember { Geraet(wlan = wlan, ablegen = { name, inhalt, fertig -> abzulegen = inhalt to fertig; ablegen.launch(name) },
+        return remember { Geraet(wlan = wlan, ablegen = { name, inhalt, fertig -> abzulegen = inhalt to fertig; ablegen.launch(name) }, oeffnen = { fertig -> gelesen = fertig; oeffnen.launch(arrayOf("*/*")) },
             scanner = { m, erkannt -> Kamera(m, erkannt) }, textkamera = if (Textleser.moeglich(this)) { m, zeilen -> Kamera(m, {}, zeilen) } else null,
             rueckmeldung = { neu -> vibration.vibrate(if (neu) VibrationEffect.createOneShot(80, 255) else VibrationEffect.createWaveform(longArrayOf(0, 120, 90, 160), -1)) },
             bildwege = listOf(

@@ -31,6 +31,7 @@ YAShelf is a private project, provided as is and without support. It was largely
 - **Photograph covers:** the app guides you through four photos, straightens and combines them. This reduces reflections but does not always work. Hard shadows and very glossy covers remain difficult.
 - **Photograph blurbs:** text recognition runs on the PC. Proofread the result.
 - **CSV export:** all books as a table for LibreOffice, Excel and others, including wishes and lending
+- **CSV import:** your own tables and those from Goodreads, StoryGraph, Openreads and LibraryThing, with a preview. Column names are recognised in 14 languages, anything else you assign yourself
 - **Sync:** phone and PC over a USB cable or encrypted over Wi-Fi, several PCs with any folder sync tool
 
 ## Technical requirements

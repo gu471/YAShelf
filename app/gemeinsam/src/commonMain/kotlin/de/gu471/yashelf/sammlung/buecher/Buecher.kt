@@ -18,6 +18,11 @@ object Buecher : Sammlung("buecher", "Buch", "Bücher") {
     override val zustand = Zustand(GELESEN, "Gelesen", "Ungelesen")
     override val personen = AUTOREN
     override val genres = GENRES_VORGABE
+    override val genreWoerter = mapOf("Science-Fiction" to "sci fi|scifi|sf|sciencefiction|ciencia ficción|fantascienza|ficção científica|fantastyka naukowa|bilim kurgu|научная фантастика|фантастика", "Fantasy" to "fantasía|fantasia|fantezi|fantastik|фэнтези",
+        "Krimi" to "kriminalroman|policier|roman policier|novela negra|policíaca|policiaco|giallo|policial|misdaad|detective|kryminał|detektivka|deckare|krim|polisiye|детектив", "Horror" to "horreur|terror|orrore|skräck|korku|ужасы",
+        "Abenteuer" to "aventure|aventures|aventura|aventuras|avventura|avontuur|przygodowa|dobrodružství|äventyr|eventyr|macera|приключения", "Klassiker" to "klassik|classic|classique|classiques|clásicos|classici|clássicos|klassiekers|klasyka|klasika|klasik|классика",
+        "Sachbuch" to "sachbücher|nonfiction|no ficción|saggistica|não ficção|non fictie|literatura faktu|literatura faktu|facklitteratur|faglitteratur|sakprosa|документальная литература").flatMap { (g, n) -> n.split('|').map { sortierForm(it) to g } }.toMap()
+    override fun titelZerlegen(titel: String) = if ('#' !in titel) emptyMap() else Bereinigung.titel(titel, "", "", "").let { t -> if (t.reihe.isEmpty()) emptyMap() else mapOf(Feld.TITEL to t.titel, Feld.REIHE to t.reihe, Feld.BAND to t.band) }
     override val ausDemNetz = true
     override val werkFelder = listOf(Feld.TITEL, Feld.UNTERTITEL, AUTOREN, Feld.REIHE, Feld.BAND, SPRACHE)
 

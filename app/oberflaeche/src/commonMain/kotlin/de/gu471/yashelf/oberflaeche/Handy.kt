@@ -49,6 +49,8 @@ class Geraet(
     val wlan: WlanAbgleich? = null,
     /** Datei an einem selbst gewählten Ort ablegen: Namensvorschlag, Inhalt; danach Erfolg mit Name oder Fehlertext. Abbrechen meldet nichts. */
     val ablegen: ((String, ByteArray, (Result<String>) -> Unit) -> Unit)? = null,
+    /** Datei wählen und lesen: Name und Inhalt. Abbrechen meldet nichts. */
+    val oeffnen: (((Result<Pair<String, ByteArray>>) -> Unit) -> Unit)? = null,
 )
 val LocalGeraet = staticCompositionLocalOf { Geraet() }
 

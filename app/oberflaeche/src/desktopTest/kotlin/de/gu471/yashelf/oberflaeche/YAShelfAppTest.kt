@@ -7,6 +7,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.v2.runComposeUiTest
 import de.gu471.yashelf.*
 import de.gu471.yashelf.sammlung.buecher.*
+import kotlin.test.assertEquals
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -28,6 +29,7 @@ class YAShelfAppTest {
         var bildNeu: ByteArray? = null; override suspend fun coverSetzen(id: String, bild: ByteArray?): String? { bildNeu = bild; return null }
         override suspend fun textfotoSetzen(id: String, bild: ByteArray): String? = dazu(id, mapOf("textfoto" to "t.jpg"))
         override suspend fun nachschlagen(nummer: String) = when (nummer) { "9783551551672" -> Buch("", titel = "Abgrund", autoren = listOf("Philine Pohlmann")); "9783000002021" -> Buch("", titel = "Fremdes"); else -> null }
+        override suspend fun einspielen(plan: Importplan): String? { if (kaputt) return "Platte voll"; plan.neu.forEach { e -> dazu(e.id, e.werte.mapKeys { it.key.schluessel }) }; plan.aenderungen.forEach { (e, w) -> setzen(e.id, w) }; return null }
         override val datumHeute = "2027-01-01"; override fun neuLaden() {}
         override suspend fun bild(datei: String): ByteArray? = if (datei == "t.jpg") ByteArray(9) else null
         override suspend fun anlegen(nummer: String, wunsch: Boolean): Quelle.Ergebnis { dazu("n$nummer", mapOf("titel" to "Neues $nummer", "isbn" to nummer, "wunsch" to if (wunsch) "ja" else "")); return Quelle.Ergebnis("Angelegt", "n$nummer") }
@@ -190,6 +192,15 @@ class YAShelfAppTest {
         var bekommen: Pair<String, ByteArray>? = null; var fertig: (Result<String>) -> Unit = {}; setContent { CompositionLocalProvider(LocalGeraet provides Geraet(ablegen = { n, i, f -> bekommen = n to i; fertig = f })) { YAShelfApp(probe()) } }
         onNodeWithTag("csv").performClick(); assertTrue(bekommen!!.first == "yashelf-buecher-2027-01-01.csv"); assertTrue(bekommen!!.second.decodeToString().split("\r\n").size == 5, "Kopf, drei Bücher, Ende"); onNodeWithTag("hinweis").assertDoesNotExist()
         runOnIdle { fertig(Result.success("x.csv")) }; onNodeWithTag("hinweis").assertTextEquals("Gespeichert: x.csv, 3 Einträge"); onNodeWithTag("csv").performClick(); runOnIdle { fertig(Result.failure(IllegalStateException("Platte voll"))) }; onNodeWithTag("meldung").assertTextEquals("Nicht gespeichert: Platte voll")
+    }
+    @Test fun csvImport() = runComposeUiTest { val q = probe()
+        var fertig: (Result<Pair<String, ByteArray>>) -> Unit = {}; setContent { CompositionLocalProvider(LocalGeraet provides Geraet(oeffnen = { fertig = it })) { YAShelfApp(q) } }
+        onNodeWithTag("csv-import").performClick(); runOnIdle { fertig(Result.success("t.xlsx" to "PK".encodeToByteArray())) }; onNodeWithTag("meldung").assertTextContains("als CSV speichern", substring = true)
+        onNodeWithTag("csv-import").performClick(); runOnIdle { fertig(Result.success("t.csv" to "Titel;Autor;Haus;Seiten\nEbbe;P. Pohlmann;V;99\nFlut;Eva Adam;W;10\n".encodeToByteArray())) }
+        onNodeWithTag("csv-stand").assertTextEquals("1 neu\n1 mit Änderungen\n0 unverändert"); assertEquals(3, q.bestand.alle.size, "noch nichts gespeichert")
+        onNodeWithTag("spalte-2").performScrollTo().performClick(); onNodeWithTag("ziel-verlag").performScrollTo().performClick(); onNodeWithTag("spalte-2").assertTextEquals("→ Verlag")
+        q.kaputt = true; onNodeWithTag("csv-uebernehmen").performClick(); onNodeWithTag("meldung").assertTextEquals("Nicht gespeichert: Platte voll"); onNodeWithTag("csv-stand").assertExists(); q.kaputt = false
+        onNodeWithTag("csv-uebernehmen").performClick(); onNodeWithTag("hinweis").assertTextEquals("Importiert: 1 neu, 1 geändert"); assertEquals("V", q.bestand.eintrag("p3")!!.verlag); assertEquals("W", q.bestand.alle.single { it.titel == "Flut" }.verlag)
     }
     @Test fun genreSeite() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }

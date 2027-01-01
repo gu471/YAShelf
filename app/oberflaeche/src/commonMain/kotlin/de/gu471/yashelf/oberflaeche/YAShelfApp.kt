@@ -33,6 +33,7 @@ sealed interface Seite {
     /** Nur prüfen, ob etwas schon da ist. */
     data object Laden : Seite
     data object Wlan : Seite
+    class Import(val name: String, val tabelle: Tabelle) : Seite
     class Zuschneiden(val id: String, val bild: ByteArray, val text: Boolean = false, val ecken: List<Ecke>? = null) : Seite
     /** Alles mit demselben Genre, Tag, Autor oder derselben Reihe. */
     data class Gruppe(val art: String, val name: String, val filter: Filter) : Seite
@@ -81,7 +82,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                 val treffer = remember(quelle.bestand, wunschliste, filter, nach, absteigend) {
                     Liste.sortiert(gezeigt.filter { Liste.passt(it, filter, art) }, nach, absteigend) }
                 Suchkopf(quelle.bestand, wunschliste, filter, { filter = it }, nach, absteigend, treffer.size, { angelegt = null; alsWunsch = wunschliste; zu(Seite.Neu) }, { zu(Seite.Fehlt) }, { scan = Scanlauf(art); zu(Seite.Stapel) }, { ladenlauf = Ladenlauf(art); zu(Seite.Laden) }, { zu(Seite.Wlan) }, { fehler = null; geraet.ablegen!!("yashelf-${art.schluessel}-${quelle.datumHeute}.csv", quelle.bestand.alsCsv().encodeToByteArray()) { r ->
-                    r.onSuccess { hinweis = tr("Gespeichert: {0}, {1} Einträge", it, quelle.bestand.alle.size) }.onFailure { fehler = tr("Nicht gespeichert: {0}", it.message) } } }, { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
+                    r.onSuccess { hinweis = tr("Gespeichert: {0}, {1} Einträge", it, quelle.bestand.alle.size) }.onFailure { fehler = tr("Nicht gespeichert: {0}", it.message) } } }, { fehler = null; geraet.oeffnen!! { r -> r.mapCatching { (name, d) -> Seite.Import(name, CsvImport.tabelle(CsvImport.text(d))) }.onSuccess(zu).onFailure { fehler = tr("Nicht gelesen: {0}", it.message) } } }, { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
                     ablauf.launch { try { hinweis = geraet.abgleich!!.second(); quelle.neuLaden() } finally { laeuft = false } } } }, { zu(Seite.Einzeln(it.id)) }) { neu -> if (neu == nach) absteigend = !absteigend else { nach = neu; absteigend = false } }
                 if (treffer.isEmpty()) Schrift(if (gezeigt.isEmpty()) { if (wunschliste) tr("Noch keine Wünsche.") else art.texte.leer } else art.texte.keinTreffer, Modifier.padding(vertical = 24.dp), farbe = f.leise)
                 LazyColumn(Modifier.fillMaxSize().testTag("liste"), listenStand) { items(treffer, { it.id }) { Zeile(it, art) { zu(Seite.Einzeln(it.id)) } } }
@@ -113,6 +114,8 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             is Seite.OhneNummer -> OhneNummerSeite(s, quelle, zurueck) { id -> verlauf = verlauf.dropLast(1) + Seite.Einzeln(id) }
             Seite.Fehlt -> FehltSeite(quelle.bestand, laeuft, zurueck, { zu(Seite.Einzeln(it)) }, laden)
             Seite.Wlan -> geraet.wlan?.let { WlanSeite(it, zurueck) }
+            is Seite.Import -> CsvSeite(s.name, s.tabelle, quelle.bestand, quelle.datumHeute, zurueck) { plan -> if (!laeuft) { laeuft = true
+                ablauf.launch { try { fehler = quelle.einspielen(plan)?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) { verlauf = listOf(Seite.Liste); hinweis = tr("Importiert: {0} neu, {1} geändert", plan.neu.size, plan.aenderungen.size) } } finally { laeuft = false } } } }
             Seite.Laden -> LadenSeite(ladenlauf, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
             Seite.Stapel -> StapelSeite(scan, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
             is Seite.Zuschneiden -> Zuschneideseite(s.bild, s.text, s.ecken, zurueck) { jpeg -> ablauf.launch { fehler = (if (s.text) quelle.textfotoSetzen(s.id, jpeg) else quelle.coverSetzen(s.id, jpeg))?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) zurueck() } }
@@ -132,7 +135,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
 } }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Suchkopf(bestand: Bestand, wunschliste: Boolean, filter: Filter, setzen: (Filter) -> Unit, nach: Sortierung, absteigend: Boolean, anzahl: Int, neu: () -> Unit, fehlt: () -> Unit, scannen: () -> Unit, imLaden: () -> Unit, wlan: () -> Unit, csv: () -> Unit, abgleichen: () -> Unit, pruefen: (Eintrag) -> Unit, sortieren: (Sortierung) -> Unit) {
+@Composable private fun Suchkopf(bestand: Bestand, wunschliste: Boolean, filter: Filter, setzen: (Filter) -> Unit, nach: Sortierung, absteigend: Boolean, anzahl: Int, neu: () -> Unit, fehlt: () -> Unit, scannen: () -> Unit, imLaden: () -> Unit, wlan: () -> Unit, csv: () -> Unit, csvLesen: () -> Unit, abgleichen: () -> Unit, pruefen: (Eintrag) -> Unit, sortieren: (Sortierung) -> Unit) {
     var offen by remember { mutableStateOf<String?>(null) }   // aufgeklappte Auswahl: „sortieren“, „genre“, „tag“ oder „mehr“
     val art = bestand.sammlung; val eintraege = if (wunschliste) bestand.wuensche else if (filter.verliehen) bestand.eintraege.filter { it.verliehenAn.isNotEmpty() } else bestand.eintraege
     val auf = { was: String -> offen = if (offen == was) null else was }
@@ -144,6 +147,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
         LocalGeraet.current.abgleich?.let { (name, _) -> Schild(name, kennung = "abgleich", klick = abgleichen) }
         if (LocalGeraet.current.wlan != null) Schild(tr("WLAN"), kennung = "wlan", klick = wlan)
         if (LocalGeraet.current.ablegen != null && bestand.alle.isNotEmpty()) Schild(tr("CSV-Export"), kennung = "csv", klick = csv)
+        if (LocalGeraet.current.oeffnen != null) Schild(tr("CSV-Import"), kennung = "csv-import", klick = csvLesen)
         bestand.eintraege.count { art.fehlt(it).isNotEmpty() }.let { n -> if (n > 0 && !wunschliste && !filter.verliehen) Schild(tr("Was fehlt: {0}", n), kennung = "was-fehlt", klick = fehlt) }
         val fotos = bestand.eintraege.filter { it.textfoto.isNotEmpty() }
         if (fotos.isNotEmpty() && LocalGeraet.current.texterkennung != null) Schild(if (fotos.size == 1) tr("1 Klappentext prüfen") else tr("{0} Klappentexte prüfen", fotos.size), true, "texte-pruefen") { pruefen(fotos.first()) } }
