@@ -34,7 +34,17 @@ class SpeicherQuelleTest {
     }
     @Test fun warntWennSchonOhneIsbnDa() = runBlocking {
         val q = q(); q.anlegenOhneNummer(Buecher.ohneNummer(Buch("", titel = "Aus dem Netz"), false)); val e = q.anlegen("9783551551672")
-        assertEquals("Angelegt: Aus dem Netz. Steht auch ohne ISBN in der App, bitte eines löschen.", e.meldung); assertTrue(e.doppelt); assertEquals("isbn-9783551551672", e.id)
+        assertEquals("Angelegt: Aus dem Netz. Steht auch ohne ISBN in der App: öffnen und zusammenführen.", e.meldung); assertTrue(e.doppelt); assertEquals("isbn-9783551551672", e.id)
+        val o = q.bestand.eintraege.first { it.isbn.isEmpty() }.id; q.setzen(o, mapOf(Buecher.GELESEN to "ja")); val vorher = q.speicher.veroeffentlichen(); assertNotNull(vorher); assertNull(q.zusammenfuehren(e.id!!, o)); assertNotNull(q.zusammenfuehren(e.id!!, o), "zweites Mal geht nicht")
+        val b = q().bestand.eintraege.single(); assertTrue(b.gelesen && b.seiten == 7 && b.isbn == "9783551551672", "$b"); val datei = File(File(this@SpeicherQuelleTest.o, "p"), q.speicher.veroeffentlichen()!!).readLines().drop(1); assertEquals(2, datei.size, "nur Geändertes und das Löschen: $datei")
+    }
+    @Test fun isbnNachtragen() = runBlocking {
+        val q = q(); val alt = q.anlegenOhneNummer(Buecher.ohneNummer(Buch("", titel = "Eigener Titel"), false)).id!!; q.setzen(alt, mapOf(Feld.TAGS to "Regal", Feld.GESUCHT to "2026-12-01"))
+        assertNull(q.nummerNachtragen(alt, "123").id); val e = q.nummerNachtragen(alt, "3-551-55167-7"); assertEquals("isbn-9783551551672", e.id); q.ergaenzen(listOf(e.id!!)) { _, _ -> }
+        val b = q().bestand.eintraege.single(); assertEquals("Eigener Titel", b.titel); assertEquals(listOf("Regal"), b.tags); assertEquals(7, b.seiten, "aus dem Netz ergänzt"); assertTrue(b.cover.isNotEmpty())
+        val zwei = q.anlegenOhneNummer(Buecher.ohneNummer(Buch("", titel = "Anderes"), false)).id!!; val d = q.nummerNachtragen(zwei, "9783551551672"); assertTrue(d.doppelt); assertEquals(e.id, d.id); assertEquals(2, q.bestand.eintraege.size, "nichts geändert")
+        // früher gelöscht und neu nachgetragen: Altes scheint nicht durch
+        q.loeschen(e.id!!); netz = false; q.nummerNachtragen(zwei, "9783551551672"); val c = q().bestand.eintraege.single(); assertEquals("Anderes", c.titel); assertTrue(c.tags.isEmpty() && c.seiten == null, "$c")
     }
     @Test fun erfolgloseSucheWirdGemerktStoerungNicht() = runBlocking {
         netz = false; val q = q(); val id = q.anlegen("9783551551672").id!!; assertEquals("", q.bestand.eintraege.single().gesucht, "kein Netz zählt nicht als gesucht")

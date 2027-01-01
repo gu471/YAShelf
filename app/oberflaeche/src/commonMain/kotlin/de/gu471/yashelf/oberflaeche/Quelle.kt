@@ -32,6 +32,10 @@ interface Quelle {
     suspend fun ergaenzen(ids: List<String>, fortschritt: (Int, Int) -> Unit): Ergebnis
     /** Eintrag ohne Nummer anlegen. Gibt es Titel und Person schon, passiert nichts ([Ergebnis.doppelt]), außer mit [trotzdem]. */
     suspend fun anlegenOhneNummer(eintrag: Eintrag, trotzdem: Boolean = false): Ergebnis = Ergebnis("")
+    /** Eintrag ohne Nummer bekommt eine, zieht dafür auf deren Kennung um ([Ergebnis.id]). Aus dem Netz holt das noch nichts. Hat schon ein anderer diese Nummer: [Ergebnis.doppelt] mit dessen Kennung, nichts geändert. */
+    suspend fun nummerNachtragen(id: String, nummer: String): Ergebnis = Ergebnis("")
+    /** Siehe [zusammengefuehrt]; [weg] wird gelöscht. */
+    fun zusammenfuehren(bleibt: String, weg: String): String? = null
     /** [doppelt]: dasselbe Stück steht schon da, mit anderer oder ohne Nummer. */
     data class Ergebnis(val meldung: String, val id: String? = null, val doppelt: Boolean = false)
 }

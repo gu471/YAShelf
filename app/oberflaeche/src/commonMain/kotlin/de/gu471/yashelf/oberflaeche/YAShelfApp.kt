@@ -82,7 +82,8 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             is Seite.Einzeln -> {
                 val b = quelle.bestand.eintraege.firstOrNull { it.id == s.id }
                 Kopf(b?.let(art::name) ?: tr("{0} nicht gefunden", art.einzahl), zurueck) { if (b != null) Schild(tr("Bearbeiten"), kennung = "bearbeiten") { zu(Seite.Bearbeiten(b.id)) } }
-                if (b != null) Einzelseite(b, quelle.bestand, zu, { laden(listOf(b.id)) }, { bild, text -> zu(Seite.Zuschneiden(b.id, bild.daten, text, bild.ecken)) },
+                if (b != null) Einzelseite(b, quelle.bestand, zu, { val zeigen = { id: String -> verlauf = verlauf.dropLast(1).filter { it != Seite.Einzeln(b.id) && it != Seite.Einzeln(id) } + Seite.Einzeln(id) }
+                    Nummernpflege(b, quelle, ablauf, { id -> zeigen(id); laden(listOf(id)) }, zeigen) }, { laden(listOf(b.id)) }, { bild, text -> zu(Seite.Zuschneiden(b.id, bild.daten, text, bild.ecken)) },
                     { ablauf.launch { fehler = quelle.coverSetzen(b.id, null)?.let { tr("Nicht gespeichert: {0}", it) } } }) { werte -> fehler = quelle.setzen(b.id, werte)?.let { tr("Nicht gespeichert: {0}", it) } }
             }
             is Seite.Ausgaben -> quelle.bestand.eintraege.firstOrNull { it.id == s.id }?.let { b -> AusgabenSeite(b, quelle, zurueck) { werte ->
@@ -167,7 +168,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Einzelseite(b: Eintrag, bestand: Bestand, zu: (Seite) -> Unit, laden: () -> Unit, neuesBild: (Bild, Boolean) -> Unit, bildWeg: () -> Unit, setzen: (Map<Feld, String>) -> Unit) {
+@Composable private fun Einzelseite(b: Eintrag, bestand: Bestand, zu: (Seite) -> Unit, pflege: @Composable () -> Unit, laden: () -> Unit, neuesBild: (Bild, Boolean) -> Unit, bildWeg: () -> Unit, setzen: (Map<Feld, String>) -> Unit) {
     val f = LocalFarben.current; val art = bestand.sammlung
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 820.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -197,6 +198,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             b.tags.forEach { t -> Schild("# $t", kennung = "tag-$t") { zu(Seite.Gruppe("Tag", t, Filter(tag = t))) } }
         }
         } }
+        pflege()
         if (art.ergaenzbar(b)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Schild(if (b.gesucht.isEmpty()) tr("Fehlendes laden") else tr("Erneut suchen"), kennung = "laden", klick = laden)
             if (b.gesucht.isNotEmpty()) Schrift(tr("Am {0} gesucht: {1} nicht gefunden.", datum(b.gesucht), art.fehlt(b).joinToString(", ") { it.name }), gross = 14, farbe = f.leise) }
         if (art.ausgabeSuchbar(b)) Schild(tr("Andere Ausgabe suchen"), kennung = "ausgabe-suchen") { zu(Seite.Ausgaben(b.id)) }

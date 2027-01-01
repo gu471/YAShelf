@@ -50,7 +50,7 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
         sicher { speicher.anlegen(listOf(Eintrag(id, mapOf(sammlung.nummer to nr, Feld.HINZUGEFUEGT to heute())))); bestand = speicher.bestand() }?.let { return Quelle.Ergebnis(tr("Nicht gespeichert: {0}", it)) }
         val fehler = einesErgaenzen(bestand.eintraege.first { it.id == id }).fehler
         val b = bestand.eintraege.firstOrNull { it.id == id }; val titel = b?.titel.orEmpty()
-        if (b != null && Liste.andereAusgabe(bestand.eintraege.filter { sammlung.nummer(it).isEmpty() }, b, sammlung) != null) return Quelle.Ergebnis(tr("Angelegt: {0}. Steht auch ohne {1} in der App, bitte eines löschen.", titel, art), id, doppelt = true)
+        if (b != null && Liste.doppelt(bestand.eintraege, b, sammlung) != null) return Quelle.Ergebnis(tr("Angelegt: {0}. Steht auch ohne {1} in der App: öffnen und zusammenführen.", titel, art), id, doppelt = true)
         return Quelle.Ergebnis(when { titel.isNotEmpty() -> tr("Angelegt: {0}", titel); fehler != null -> tr("{0} gespeichert, aber keine Verbindung ({1}). Später „Fehlendes laden“.", art, fehler)
             daten == null -> tr("{0} gespeichert. Bitte von Hand ausfüllen.", art); else -> tr("{0} gespeichert, aber keine Quelle kennt sie. Bitte von Hand ausfüllen.", art) }, id)
     }
@@ -64,6 +64,17 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
         sicher { speicher.anlegen(listOf(Eintrag(id, eintrag.werte + (Feld.HINZUGEFUEGT to heute())))); bestand = speicher.bestand() }?.let { return Quelle.Ergebnis(tr("Nicht gespeichert: {0}", it)) }
         return Quelle.Ergebnis(tr("Angelegt: {0}", eintrag.titel), id)
     }
+
+    override suspend fun nummerNachtragen(id: String, nummer: String): Quelle.Ergebnis {
+        val art = sammlung.nummer.name; val nr = sammlung.nummerLesen(nummer) ?: return Quelle.Ergebnis(tr("„{0}“ ist keine gültige {1}.", nummer, art))
+        bestand.eintraege.firstOrNull { sammlung.nummer(it) == nr }?.let { return Quelle.Ergebnis(tr("Diese {0} hat schon: {1}", art, it.titel.ifEmpty { nr }), it.id, doppelt = true) }
+        val b = bestand.eintraege.firstOrNull { it.id == id } ?: return Quelle.Ergebnis(tr("{0} nicht gefunden", sammlung.einzahl)); val neu = Eintrag(sammlung.kennung(nr), b.werte + (sammlung.nummer to nr) - Feld.GESUCHT)
+        sicher { speicher.umziehen(neu, id); bestand = speicher.bestand() }?.let { return Quelle.Ergebnis(tr("Nicht gespeichert: {0}", it)) }
+        return Quelle.Ergebnis("", neu.id)
+    }
+    override fun zusammenfuehren(bleibt: String, weg: String): String? { val a = bestand.eintraege.firstOrNull { it.id == bleibt }; val b = bestand.eintraege.firstOrNull { it.id == weg }
+        if (a == null || b == null || a.id == b.id) return tr("{0} nicht gefunden", sammlung.einzahl)
+        return sicher { speicher.umziehen(sammlung.zusammengefuehrt(a, b), b.id); bestand = speicher.bestand() } }
 
     override suspend fun nachschlagen(nummer: String) = withContext(Dispatchers.IO) { daten?.suchen(nummer, mitBild = false, mitText = false)?.eintrag?.takeIf { it.titel.isNotEmpty() } }
 

@@ -47,7 +47,7 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 ```
 
 - Schlüssel von Feldern und Sammlungen nie ändern. Pakete anderer Geräte liest die App beim Start und nach dem Abgleich.
-- Kennung: `isbn-…`, ohne ISBN `buecher-ohne-…` aus Titel und erstem Autor (`kennungOhneNummer`). Dasselbe Buch wird so auf zwei Geräten eines. Die Rechnung nie ändern.
+- Kennung: `isbn-…`, ohne ISBN `buecher-ohne-…` aus Titel und erstem Autor (`kennungOhneNummer`). Dasselbe Buch wird so auf zwei Geräten eines. Die Rechnung nie ändern. „ISBN nachtragen“ und „Zusammenführen“ schreiben auf die Kennung mit ISBN und löschen die andere; was ein anderes Gerät vor dem Abgleich noch in die gelöschte schreibt, geht dabei verloren.
 - Cover sind unveränderliche Dateien mit Prüfsumme im Namen. Ein zweites offenes Fenster beendet sich (Code 3), sonst gingen Eingaben verloren.
 
 ## Datenquellen

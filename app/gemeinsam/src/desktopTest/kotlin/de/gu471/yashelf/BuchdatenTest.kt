@@ -59,6 +59,12 @@ class BuchdatenTest {
         for (t in listOf("ISBN 978-3-551-55167-2", "ISBN-13: 978-3-551-55167-2", "lSBN 3-551-55167-7", "ISBN-10 3 551 55167 7 DM 12,80", "Printed\n9783551551672", "ISBN 3-55l-55167-7", "ISBN 3–551–55167–7\n2. Auflage 1999")) assertEquals("9783551551672", Isbn.ausText(t), t)
         for (t in listOf("3-551-55167-7", "ISBN 3-551-55167-8", "Telefon 0355 1551672", "ISBN", "978-3-551-55167-3", "")) assertNull(Isbn.ausText(t), t)
     }
+    @Test fun zusammenfuehren() {
+        val mit = Buch("m", isbn = isbn, titel = "Die Probe", verlag = "Haus", tags = listOf("Regal"), anmerkung = "Eins", hinzugefuegt = "2026-12-31"); val ohne = Buch("o", titel = "Die Probe", verlag = "Anders", seiten = 9, gelesen = true, bewertung = 4.5, tags = listOf("regal", "Geschenk"), anmerkung = "Zwei", hinzugefuegt = "2026-12-01", reihe = "R", band = "2")
+        assertEquals(Buch("m", isbn = isbn, titel = "Die Probe", verlag = "Haus", seiten = 9, gelesen = true, bewertung = 4.5, tags = listOf("Regal", "Geschenk"), anmerkung = "Eins\n\nZwei", hinzugefuegt = "2026-12-01", reihe = "R", band = "2"), Buecher.zusammengefuehrt(mit, ohne))
+        assertEquals("o", Liste.doppelt(listOf(mit, ohne), mit, Buecher)?.id); assertEquals("m", Liste.doppelt(listOf(mit, ohne), ohne, Buecher)?.id)
+        assertNull(Liste.doppelt(listOf(mit, Buch("n", isbn = "9783000001017", titel = "Die Probe")), mit, Buecher), "zwei Ausgaben"); assertNull(Liste.doppelt(listOf(ohne, Buch("o2", titel = "Die Probe")), ohne, Buecher), "zwei Exemplare")
+    }
     @Test fun reihenZuordnen() {
         fun t(titel: String, reihe: String) = Bereinigung.titel(titel, "", reihe, "2").titel
         assertEquals("Die Probe", t("Die Probe – Adam’s Welt", "Adam's Welt-Serie")); assertEquals("Die Probe", t("Die Probe (Adams Welt)", "Adams Welt")); assertEquals("Die Probe: Teil - eins", t("Die Probe: Teil - eins", "Adams Welt"))

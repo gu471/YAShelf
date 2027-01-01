@@ -73,6 +73,9 @@ object Liste {
             (namen(x).isEmpty() || namen(b).isEmpty() || namen(x).any { it in namen(b) }) }
     }
 
+    /** Derselbe Titel von derselben Person, einmal mit und einmal ohne Nummer: wohl zweimal erfasst. Zwei mit Nummer sind verschiedene Ausgaben. */
+    fun doppelt(eintraege: List<Eintrag>, b: Eintrag, s: Sammlung): Eintrag? = andereAusgabe(eintraege.filter { it.id != b.id && s.nummer(it).isEmpty() != s.nummer(b).isEmpty() }, b, s)
+
     /** Aus dem Netz Geholtes: Gibt es die Reihe unter etwas anderem Namen schon, gilt der vorhandene (bei mehreren der häufigste). */
     fun reiheAngleichen(eintraege: List<Eintrag>, neu: Eintrag): Eintrag { if (neu.reihe.isEmpty()) return neu; val k = reihenForm(neu.reihe)
         return eintraege.filter { reihenForm(it.reihe) == k }.groupingBy { it.reihe }.eachCount().maxByOrNull { it.value }?.let { neu.mit(Feld.REIHE, it.key) } ?: neu }

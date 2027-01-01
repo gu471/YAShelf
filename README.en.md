@@ -119,6 +119,7 @@ All optional, as environment variables:
 
 1. **Add books:** on the phone, tap "Scan" and hold one barcode after another in front of the camera. On the PC, click "+ Book" and type the ISBN.
    - No barcode: switch to "Printed ISBN" below the camera image.
+   - Found the ISBN later: "Add ISBN" on the book's page. If the same book is there with and without an ISBN, the app offers "Merge".
    - No ISBN at all: "+ Book", then "Without ISBN". The camera reads title and author best from the title page inside, often not from decorative lettering on the cover.
 2. **Fill the gaps:** "Missing" shows what the search did not find. If no source knows the ISBN, try "Find another edition" on the book's page. Enter the rest by hand or photograph it.
 3. **Sync:** connect the phone and click "Sync phone" on the PC.

@@ -19,6 +19,18 @@ interface Datenquelle {
 fun Sammlung.ohneNummer(ausgabe: Eintrag, genau: Boolean): Eintrag =
     Eintrag(kennungOhneNummer(ausgabe.titel, personen(ausgabe).firstOrNull().orEmpty()), ausgabe.werte.filterKeys { it != nummer && (genau || it in werkFelder) })
 
+/**
+ * Zwei Einträge desselben Stücks zu einem machen. Wo beide etwas haben, gilt [bleibt]; Listen und eigene Anmerkungen werden vereint, erledigt ist es,
+ * wenn es einer der beiden war, und als Tag des Hinzufügens zählt der frühere.
+ */
+fun Sammlung.zusammengefuehrt(bleibt: Eintrag, weg: Eintrag): Eintrag {
+    var e = ergaenzt(bleibt, weg)
+    for (f in listOfNotNull(Feld.TAGS, Feld.GENRES, Feld.SCHLAGWORTE).filter { it in felder }) e = e.mit(f, (bleibt.liste(f) + weg.liste(f)).distinctBy(::sortierForm).alsText())
+    if (bleibt.anmerkung.isNotEmpty() && weg.anmerkung.isNotEmpty() && weg.anmerkung !in bleibt.anmerkung) e = e.mit(Feld.ANMERKUNG, bleibt.anmerkung + "\n\n" + weg.anmerkung)
+    listOf(bleibt.hinzugefuegt, weg.hinzugefuegt).filter { it.isNotEmpty() }.minOrNull()?.let { e = e.mit(Feld.HINZUGEFUEGT, it) }
+    return e
+}
+
 /** Jedes Werk nur einmal, in der gegebenen Reihenfolge. */
 fun Sammlung.werke(treffer: List<Eintrag>) = treffer.distinctBy { e -> werkFelder.map { sortierForm(e[it]) } }
 

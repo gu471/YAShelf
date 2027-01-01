@@ -118,6 +118,7 @@ Alles freiwillig, als Umgebungsvariablen:
 
 1. **Bücher aufnehmen:** am Handy „Scannen“ und einen Barcode nach dem anderen vor die Kamera halten. Am Rechner „+ Buch“ und die ISBN eintippen.
    - Kein Strichcode: unter dem Kamerabild auf „Gedruckte ISBN“ umschalten.
+   - ISBN später gefunden: auf der Seite des Buchs „ISBN nachtragen“. Steht dasselbe Buch mit und ohne ISBN da, bietet die App „Zusammenführen“ an.
    - Gar keine ISBN: „+ Buch“, dann „Ohne ISBN“. Die Kamera liest Titel und Autor am besten von der Titelseite innen, verzierte Schrift auf dem Cover oft nicht.
 2. **Lücken schließen:** „Was fehlt“ zeigt, was die Suche nicht gefunden hat. Kennt keine Quelle die ISBN, hilft beim Buch „Andere Ausgabe suchen“. Den Rest trägt man von Hand ein oder fotografiert ihn.
 3. **Abgleichen:** Handy anstecken, am Rechner „Handy abgleichen“.

@@ -47,7 +47,7 @@ For everyone who works on the app. Collections: `SAMMLUNG-BAUEN.en.md`. Run all 
 ```
 
 - Never change the keys of fields and collections. The app reads packages from other devices at startup and after syncing.
-- Id: `isbn-…`, without an ISBN `buecher-ohne-…` made from the title and first author (`kennungOhneNummer`). That way the same book added on two devices becomes one. Never change the calculation.
+- Id: `isbn-…`, without an ISBN `buecher-ohne-…` made from the title and first author (`kennungOhneNummer`). That way the same book added on two devices becomes one. Never change the calculation. "Add ISBN" and "Merge" write to the id with the ISBN and delete the other one; anything another device still writes to the deleted one before the next sync is lost.
 - Covers are immutable files with a checksum in the name. A second window closes itself (code 3), otherwise entries would be lost.
 
 ## Data sources

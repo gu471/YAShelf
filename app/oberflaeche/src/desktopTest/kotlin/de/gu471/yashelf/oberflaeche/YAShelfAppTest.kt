@@ -33,6 +33,9 @@ class YAShelfAppTest {
         var antwort = Datenquelle.Ausgaben(emptyList()); var gefragt = ""; override suspend fun ausgaben(titel: String, person: String) = antwort.also { gefragt = "$titel|$person" }
         override suspend fun anlegenOhneNummer(eintrag: Eintrag, trotzdem: Boolean): Quelle.Ergebnis { if (!trotzdem && bestand.eintraege.any { it.titel == eintrag.titel }) return Quelle.Ergebnis("Schon vorhanden", "x", true)
             dazu("o${eintrag.titel}", eintrag.werte.mapKeys { it.key.schluessel }); return Quelle.Ergebnis("Angelegt", "o${eintrag.titel}") }
+        override suspend fun nummerNachtragen(id: String, nummer: String): Quelle.Ergebnis { bestand.eintraege.firstOrNull { it.isbn == nummer }?.let { return Quelle.Ergebnis("Vergeben", it.id, true) }
+            val b = bestand.eintraege.first { it.id == id }; kotlinx.coroutines.delay(50); dazu("isbn-$nummer", b.werte.mapKeys { it.key.schluessel } + ("isbn" to nummer)); loeschen(id); kotlinx.coroutines.delay(50); return Quelle.Ergebnis("", "isbn-$nummer") }   // Pausen: Die Seite ist zwischendurch weg, der Ablauf muss das überleben
+        override fun zusammenfuehren(bleibt: String, weg: String): String? { zusammen = bleibt to weg; return if (kaputt) "Platte voll" else loeschen(weg) }; var zusammen: Pair<String, String>? = null
         var gesuchteIds: List<String> = emptyList()
     }
     private fun probe() = Probe(Buch("p1", titel = "Abgrund", reihe = "Parabel", band = "1", autoren = listOf("P. Pohlmann"), genres = listOf("Horror")),
@@ -102,6 +105,18 @@ class YAShelfAppTest {
         setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, _ -> }, textkamera = { _, m -> text = m })) { YAShelfApp(q) } }
         onNodeWithTag("scannen").performClick(); onNodeWithTag("lesen-text").performClick(); waitForIdle(); runOnIdle { repeat(3) { text(listOf("Haus Verlag", "ISBN 3-551-55167-7")) } }
         onNodeWithTag("scanstand").assertTextEquals("1 neu, 0 schon vorhanden"); waitForIdle(); assertTrue(q.bestand.eintraege.any { it.isbn == "9783551551672" })
+    }
+    @Test fun isbnNachtragenUndZusammenfuehren() = runComposeUiTest {
+        val q = probe(); var melden: (String) -> Unit = {}; q.setzen("m", mapOf(Feld.TITEL to "Ebbe", Buecher.ISBN to "9783000001017"))
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, m -> melden = m })) { YAShelfApp(q) } }
+        onNodeWithTag("buch-x").performClick(); onNodeWithTag("doppelt").assertDoesNotExist(); onNodeWithTag("nummer-nachtragen").performScrollTo().performClick(); onNodeWithTag("nummer-kamera").performScrollTo().performClick()
+        runOnIdle { melden("4006381333931"); melden("9783000001017") }; waitForIdle(); onNodeWithTag("nummer-feld").assertTextContains("9783000001017"); onNodeWithTag("nummer-speichern").performScrollTo().performClick(); waitForIdle()
+        onNodeWithTag("nummer-fehler").assertTextEquals("Vergeben"); onNodeWithTag("doppelt").assertExists()   // gleiche Nummer, anderer Titel: Zusammenführen wird angeboten
+        onNodeWithTag("nummer-feld").performTextReplacement("9783551551672"); onNodeWithTag("doppelt").assertDoesNotExist(); onNodeWithTag("nummer-speichern").performScrollTo().performClick(); waitForIdle()
+        waitUntil { q.gesuchteIds == listOf("isbn-9783551551672") }; onNodeWithText("Zebra").assertExists(); onNodeWithTag("nummer-nachtragen").assertDoesNotExist(); onNodeWithTag("zurueck").performClick(); onNodeWithTag("liste").assertExists()
+        onNodeWithTag("buch-p3").performClick(); onNodeWithTag("zusammenfuehren").performScrollTo().performClick(); onNodeWithTag("zusammen-nein").performClick(); assertTrue(q.zusammen == null)
+        q.kaputt = true; onNodeWithTag("zusammenfuehren").performClick(); onNodeWithTag("zusammen-ja").performScrollTo().performClick(); onNodeWithTag("nummer-fehler").assertExists(); q.kaputt = false
+        onNodeWithTag("zusammen-ja").performScrollTo().performClick(); waitForIdle(); assertTrue(q.zusammen == ("m" to "p3"), "${q.zusammen}"); onNodeWithTag("doppelt").assertDoesNotExist(); onNodeWithTag("bearbeiten").assertExists()
     }
     @Test fun genreSeite() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }
