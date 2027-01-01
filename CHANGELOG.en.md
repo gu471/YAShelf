@@ -19,6 +19,7 @@ What changes for users, newest first. Small things are only in the commits. Ther
 - **Filter by several tags or genres:** books with all chosen ones or with at least one of them.
 - **Manage tags and genres:** rename, merge, delete. The app first shows which books still use them.
 - **Scan wishes:** choose "I have it" or "Wish" while adding.
+- **Choose the language:** in the menu under "Language", separately for each device.
 - **Trash:** restore deleted books, undo the last import or "Change several". It first shows what was changed.
 - **CSV export:** save all books as a table.
 - **CSV import** with a preview that compares app and table and lets you discard single details: your own tables, Goodreads, StoryGraph, Openreads, LibraryThing and others. Recognises column names in 14 languages. The formats of other apps follow their descriptions and have not been tried with real files yet.

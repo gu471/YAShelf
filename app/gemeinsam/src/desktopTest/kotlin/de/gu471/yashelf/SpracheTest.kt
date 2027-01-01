@@ -15,7 +15,7 @@ class SpracheTest {
     /** Texte, die erst zur Laufzeit in `tr` landen (Namen von Feldern, Sammlungen, Genres …): beim Lesen mitschreiben. */
     private fun ausDenSammlungen(): Set<String> { val alle = quelltext.values.joinToString("\n")
         return (Regex("""Feld\("[a-z]+", "([^"]+)"""").findAll(alle) + Regex("""mitName\("([^"]+)"\)""").findAll(alle)).map { it.groupValues[1] }.toSet() + SAMMLUNGEN.flatMap { it.genres } + Art.entries.map { it.zusatz }.filter { it.isNotEmpty() } +
-            SAMMLUNGEN.flatMap { s -> listOf(s.einzahl, s.mehrzahl, s.zustand?.ja, s.zustand?.nein) + s.sortierungen.map { it.anzeige } }.filterNotNull() + setOf("Reihe", "Genre", "Tag", "gedrosselt") }
+            SAMMLUNGEN.flatMap { s -> listOf(s.einzahl, s.mehrzahl, s.zustand?.ja, s.zustand?.nein) + s.sortierungen.map { it.anzeige } }.filterNotNull() + setOf("Reihe", "Genre", "Tag", "gedrosselt", "Deutsch") }
 
     @Test fun vollstaendig() { val noetig = imQuelltext + ausDenSammlungen(); assertTrue(noetig.size > 150, "zu wenig gefunden: ${noetig.size}")
         for ((sprache, t) in UEBERSETZUNGEN) { assertEquals(emptySet(), noetig - t.keys, "$sprache: Übersetzung fehlt"); assertEquals(emptySet(), t.keys - noetig, "$sprache: kommt im Quelltext nicht mehr vor")
@@ -24,6 +24,9 @@ class SpracheTest {
     @Test fun keinTextOhneUebersetzung() { val direkt = Regex("""\b(?:Schild|Schrift|Kopf|Stand|Fehler|IOException)\((?:if \([^"]*\) )?"[^"$]*\p{L}{2}""")
         val funde = quelltext.filterKeys { it.name !in setOf("Main.kt", "BookshelfCsv.kt") }.flatMap { (f, t) -> t.lines().filter { direkt.containsMatchIn(it) }.map { "${f.name}: ${it.trim().take(120)}" } }
         assertEquals(emptyList(), funde) }
+
+    @Test fun gewaehltGehtVorGeraet() { Sprache.vomGeraet("en"); assertEquals("en", Sprache.kuerzel); Sprache.waehlen("de"); assertEquals("de", Sprache.kuerzel); Sprache.waehlen(null); assertEquals("en", Sprache.kuerzel)
+        Sprache.vomGeraet("de"); assertEquals(listOf("Deutsch", "English"), listOf(Sprache.name("de"), Sprache.name("en"))); assertEquals(UEBERSETZUNGEN.size, UEBERSETZUNGEN.keys.map(Sprache::name).distinct().size) }
 
     @Test fun rueckfallIstEnglisch() { assertEquals("Zurück 3 Bücher", tr("Zurück {0} {1}", 3, "Bücher"))
         for (s in listOf("en", "fr", "ru")) { Sprache.waehlen(s); assertEquals("en", Sprache.kuerzel); assertEquals("Got it", tr("Verstanden")); assertEquals("3 books", tr("{0} {1}", 3, Buecher.mehrzahl)); assertEquals("unbekannt", tr("unbekannt")) }

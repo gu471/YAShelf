@@ -51,6 +51,9 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
     private fun merker(name: String) = File(tagebuch.parentFile, "gelesen-$name")
     /** Weggeklickte Hinweise merkt sich jedes Gerät für sich. */
     fun gelesen(name: String) = merker(name).exists()
+    /** In der App gewählte Sprache, nur für dieses Gerät; null = wie das Gerät. */
+    var sprache: String? get() = File(tagebuch.parentFile, "sprache").takeIf { it.isFile }?.readText()?.trim()?.ifEmpty { null }
+        set(s) = File(tagebuch.parentFile, "sprache").writeText(s.orEmpty())
     fun gelesenSetzen(name: String) { merker(name).createNewFile() }
 
     /** Werte setzen: (Kennung, Feld, Wert). Steht sicher auf der Platte, wenn die Funktion zurückkehrt; wirft sonst. */

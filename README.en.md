@@ -51,7 +51,7 @@ YAShelf is a private project, provided as is and without support. It was largely
 
 **Software**
 - Kotlin Multiplatform with Compose, one shared user interface for phone and PC
-- The app is in German if the device is set to German, otherwise in English. Translations are welcome, see [Contributing](CONTRIBUTING.en.md).
+- The app is in German if the device is set to German, otherwise in English. You can also choose the language in the menu under "Language". Translations are welcome, see [Contributing](CONTRIBUTING.en.md).
 - Everything runs on the CPU. No GPU is needed anywhere.
 
 ## Windows and iOS: help wanted
@@ -123,7 +123,7 @@ All optional, as environment variables:
 
 ## How to use it
 
-1. **Add books:** choose "Add books" in the menu (☰). On the phone, hold one barcode after another in front of the camera; on the PC, type the ISBN. With "Wish", everything goes to the wishlist.
+1. **Add books:** choose "Add books" in the menu (☰). On the phone, hold one barcode after another in front of the camera; on the PC, type the ISBN. With "Wish", everything goes to the wish list.
    - No barcode: switch to "Printed ISBN" below the camera image.
    - Found the ISBN later: "Add ISBN" on the book's page. If the same book is there with and without an ISBN, the app offers "Merge".
    - No ISBN at all: "Add books", "Type", then "Without ISBN". The camera reads title and author best from the title page inside, often not from decorative lettering on the cover.

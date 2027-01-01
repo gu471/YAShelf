@@ -12,7 +12,7 @@
 - **Guter Einstieg:** eine neue Sammlung (Musik, Filme, Spiele …), siehe [Eigene Sammlung bauen](SAMMLUNG-BAUEN.md), oder eine Datenquelle für eine andere Sprache, siehe [Datenquellen](DATENQUELLEN.md).
 - **Fotos verbessern:** Mit der Test-App aufnehmen und messen, siehe [Fotos testen und verbessern](FOTOTEST.md). Am Rechner gern mit Grafikkarte. Am Handy muss es einfach bleiben und ohne Grafikkarte laufen.
 - **Übersetzen:** Übersetzungen sind willkommen. Eine Sprache ist eine Datei:
-  1. `app/gemeinsam/src/commonMain/kotlin/de/gu471/yashelf/sprachen/Englisch.kt` kopieren und die rechte Seite übersetzen. `{0}` ist ein Platzhalter, `{0:klein}` schreibt ihn klein. Spaltennamen für den CSV-Import stehen daneben in `Spalten.kt`, auch für Sprachen ohne Übersetzung; Korrekturen von Muttersprachlern sind willkommen.
+  1. `app/gemeinsam/src/commonMain/kotlin/de/gu471/yashelf/sprachen/Englisch.kt` kopieren und die rechte Seite übersetzen. Hinter „Deutsch“ steht der Name der neuen Sprache, so erscheint sie in der Auswahl. `{0}` ist ein Platzhalter, `{0:klein}` schreibt ihn klein. Spaltennamen für den CSV-Import stehen daneben in `Spalten.kt`, auch für Sprachen ohne Übersetzung; Korrekturen von Muttersprachlern sind willkommen.
   2. In `Sprache.kt` eine Zeile mit dem Sprachkürzel ergänzen, zum Beispiel `"fr" to FRANZOESISCH`.
   3. Mit `YASHELF_SPRACHE=fr` am Rechner ansehen. Ein Test meldet vergessene Texte.
 

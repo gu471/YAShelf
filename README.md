@@ -50,7 +50,7 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 **Programm**
 - Kotlin Multiplatform mit Compose, eine gemeinsame Oberfläche für Handy und Rechner
 - Alles rechnet auf dem Prozessor. Eine Grafikkarte ist nirgends nötig.
-- Die Oberfläche ist deutsch oder englisch, je nach Sprache des Geräts. Für alle anderen Sprachen erscheint sie auf Englisch. Übersetzungen sind willkommen, siehe [Mitmachen](CONTRIBUTING.md).
+- Die Oberfläche ist deutsch oder englisch, je nach Sprache des Geräts oder im Menü unter „Sprache“ gewählt. Für alle anderen Sprachen erscheint sie auf Englisch. Übersetzungen sind willkommen, siehe [Mitmachen](CONTRIBUTING.md).
 - Quelltext, Kommentare und die Meldungen der Skripte sind deutsch
 
 ## Windows und iOS: Hilfe gesucht

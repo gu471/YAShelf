@@ -9,8 +9,13 @@ val UEBERSETZUNGEN: Map<String, Map<String, String>> = mapOf("en" to ENGLISCH)
 object Sprache {
     var kuerzel = "de"; private set
     val deutsch get() = kuerzel == "de"
-    /** Beim Start aufrufen, mit der Sprache des Geräts. */
-    fun waehlen(geraet: String) { kuerzel = if (geraet == "de" || geraet in UEBERSETZUNGEN) geraet else "en" }
+    private var geraet = "de"
+    /** Beim Start aufrufen, mit der Sprache des Geräts. Sie gilt, solange in der App keine andere gewählt ist. */
+    fun vomGeraet(sprache: String) { geraet = sprache; waehlen(null) }
+    /** null = wie das Gerät. */
+    fun waehlen(sprache: String?) { val s = sprache ?: geraet; kuerzel = if (s == "de" || s in UEBERSETZUNGEN) s else "en" }
+    /** Name der Sprache in ihr selbst: Jede Übersetzungsdatei übersetzt „Deutsch“ mit ihrem eigenen Namen. */
+    fun name(kuerzel: String) = if (kuerzel == "de") "Deutsch" else UEBERSETZUNGEN[kuerzel]?.get("Deutsch") ?: kuerzel
 }
 
 private val PLATZ = Regex("""\{(\d)(:klein)?\}""")

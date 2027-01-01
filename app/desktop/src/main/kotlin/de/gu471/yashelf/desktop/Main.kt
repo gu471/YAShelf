@@ -82,7 +82,7 @@ private fun rechner(q: SpeicherQuelle, fenster: java.awt.Frame?): Geraet { val o
         catch (e: Exception) { e.printStackTrace(); tr("Abgleich nicht fertig: {0}", e.message) } }) }
 
 fun main(args: Array<String>) {
-    Sprache.waehlen(umgebung("YASHELF_SPRACHE") ?: java.util.Locale.getDefault().language)
+    Sprache.vomGeraet(umgebung("YASHELF_SPRACHE") ?: java.util.Locale.getDefault().language)
     when (args.firstOrNull()) {
         "--uebernehmen" -> {   // Bookshelf-Export einlesen; vorhandene Bücher bleiben unberührt
             val buecher = csv(args[1], args[2]); val s = speicher(); s.laden()
@@ -118,7 +118,7 @@ fun main(args: Array<String>) {
             val q = quelle(); val anfang = systemDunkel()
             application {
                 Window({ runCatching { q.speicher.veroeffentlichen() }.onFailure { it.printStackTrace() }; exitApplication() },
-                    rememberWindowState(size = DpSize(900.dp, 900.dp)), title = if (BETRIEB) "YAShelf" else "YAShelf (Entw.)") { val g = remember { rechner(q, window) }; Thema(dunkel(anfang)) { CompositionLocalProvider(LocalGeraet provides g) { YAShelfApp(q) } } }
+                    rememberWindowState(size = DpSize(900.dp, 900.dp)), title = if (BETRIEB) "YAShelf" else "YAShelf (Entw.)") { Thema(dunkel(anfang)) { val g = remember { rechner(q, window) }; CompositionLocalProvider(LocalGeraet provides g) { YAShelfApp(q) } } }
             }
         }
     }

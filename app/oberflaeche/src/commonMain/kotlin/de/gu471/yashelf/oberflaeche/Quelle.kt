@@ -12,6 +12,9 @@ interface Quelle {
     /** Ist der Hinweis zu Inhalten aus dem Netz noch nicht weggeklickt? */
     val netzHinweisOffen: Boolean get() = false
     fun netzHinweisGelesen() {}
+    /** Gewählte Sprache der Oberfläche als Kürzel; null = wie das Gerät. */
+    val sprache: String? get() = null
+    fun spracheSetzen(kuerzel: String?): String? = null
     /** Heutiger Tag, JJJJ-MM-TT. */
     val datumHeute: String
     fun setzen(id: String, werte: Map<Feld, String>): String?

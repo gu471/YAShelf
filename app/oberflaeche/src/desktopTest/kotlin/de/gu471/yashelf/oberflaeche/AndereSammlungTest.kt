@@ -29,6 +29,13 @@ class AndereSammlungTest {
         assertEquals("Inselspiel", quelle(Brettspiele).bestand.eintraege.single().titel)
         val buecher = quelle(SAMMLUNGEN.first()); assertTrue(buecher.bestand.eintraege.isEmpty()); assertFalse("Strategie" in buecher.bestand.genres)
     }
+    /** Umschalten wirkt sofort auf alles und gilt auch nach einem Neustart. */
+    @Test fun spracheWaehlen() = runComposeUiTest { val q = quelle(SAMMLUNGEN.first())
+        try { setContent { Thema { YAShelfApp(q) } }; fun auf() { onNodeWithTag("menue").performClick(); onNodeWithTag("sprache").performScrollTo().performClick() }
+            onNodeWithTag("netz-verstanden").let { if (q.netzHinweisOffen) { q.netzHinweisGelesen(); waitForIdle() } }; onNodeWithText("Noch keine Bücher.").assertExists(); auf(); onNodeWithTag("sprache-en").assertTextEquals("English").performClick(); waitForIdle()
+            onNodeWithText("No books yet.").assertExists(); assertEquals("en", quelle(SAMMLUNGEN.first()).sprache); auf(); onNodeWithTag("sprache-de").assertTextEquals("Deutsch").performClick(); waitForIdle(); onNodeWithText("Noch keine Bücher.").assertExists()
+            auf(); onNodeWithTag("sprache-geraet").performClick(); waitForIdle(); assertNull(quelle(SAMMLUNGEN.first()).sprache)
+        } finally { Sprache.waehlen("de") } }
     @Test fun oberflaecheOhneBuchwissen() = runComposeUiTest {
         val q = quelle(Brettspiele); var melden: (String) -> Unit = {}
         setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, m -> melden = m })) { YAShelfApp(q) } }

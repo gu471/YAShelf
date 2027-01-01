@@ -14,12 +14,16 @@ import java.util.concurrent.atomic.AtomicInteger
 /** [Quelle] über [Speicher] und [Datenquelle]; für Linux und Android. Cover: unveränderliche Dateien `<kennung>-<prüfsumme>.jpg`. */
 class SpeicherQuelle(val speicher: Speicher, private val cover: File, private val daten: Datenquelle? = datenquelle(speicher.sammlung),
                      private val heute: () -> String = { java.time.LocalDate.now().toString() }) : Quelle {
+    init { speicher.sprache?.let(Sprache::waehlen) }   // vor allem anderen, was Texte bildet
     override var bestand by mutableStateOf(speicher.laden()); private set
     override var meldung by mutableStateOf(meldungText()); private set
     private fun meldungText() = speicher.probleme.takeIf { it.isNotEmpty() }?.let { (if (speicher.gesperrt) tr("App veraltet, Eingabe gesperrt. ") else "") + tr("Nicht gelesen: ") + it.joinToString("; ") }
 
     override var netzHinweisOffen by mutableStateOf(speicher.sammlung.ausDemNetz && !speicher.gelesen("netz")); private set
     override fun netzHinweisGelesen() { sicher { speicher.gelesenSetzen("netz") }; netzHinweisOffen = false }
+
+    override var sprache by mutableStateOf(speicher.sprache); private set
+    override fun spracheSetzen(kuerzel: String?) = sicher { speicher.sprache = kuerzel; sprache = kuerzel; Sprache.waehlen(kuerzel); meldung = meldungText() }
 
     private fun sicher(f: () -> Unit): String? = try { f(); null } catch (e: Exception) { e.printStackTrace(); e.message ?: e.toString() }
     override fun setzen(id: String, werte: Map<Feld, String>) = sicher { bestand = speicher.setzen(werte.map { Triple(id, it.key.schluessel, it.value) }) }

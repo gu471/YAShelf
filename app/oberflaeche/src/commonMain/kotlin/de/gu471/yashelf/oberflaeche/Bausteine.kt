@@ -33,7 +33,7 @@ val DUNKEL = Farben(Color(0xFF16181B), Color(0xFF202327), Color(0xFFECEAE6), Col
 val LocalFarben = staticCompositionLocalOf { HELL }
 
 @Composable fun Thema(dunkel: Boolean = isSystemInDarkTheme(), inhalt: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalFarben provides if (dunkel) DUNKEL else HELL, content = inhalt)
+    CompositionLocalProvider(LocalFarben provides if (dunkel) DUNKEL else HELL) { key(Sprachwahl.stand) { inhalt() } }
 
 @Composable fun Schrift(text: String, modifier: Modifier = Modifier, gross: Int = 15, fett: Boolean = false, farbe: Color = LocalFarben.current.text, zeilen: Int = Int.MAX_VALUE) =
     BasicText(text, modifier, TextStyle(color = farbe, fontSize = gross.sp, lineHeight = (gross * 1.4).sp, fontWeight = if (fett) FontWeight.SemiBold else FontWeight.Normal),

@@ -62,7 +62,7 @@ class HandyActivity : ComponentActivity() {
     private var fotoAn by mutableStateOf<((File?, Bild?) -> Unit)?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState); enableEdgeToEdge(); Sprache.waehlen(java.util.Locale.getDefault().language)
+        super.onCreate(savedInstanceState); enableEdgeToEdge(); Sprache.vomGeraet(java.util.Locale.getDefault().language)
         val aussen = checkNotNull(getExternalFilesDir(null)) { "Speicher nicht verfügbar" }
         quelle = SpeicherQuelle(Speicher(File(filesDir, "lokal"), File(aussen, "pakete"), "handy"), File(aussen, "cover").apply { mkdirs() })
         wlan = WlanAmHandy(this, File(filesDir, "lokal"), linkedMapOf("cover" to File(aussen, "cover"), "pakete" to File(aussen, "pakete")), { quelle.speicher.veroeffentlichen() },
