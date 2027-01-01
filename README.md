@@ -2,25 +2,62 @@
 
 *[Deutsche Fassung](README.de.md)*
 
-**Y**et **A**nother **Shelf**: an app for your own book collection, for **Android and Linux**.
+**Y**et **A**nother **Shelf**: an app for your own book collection, for **Android and Linux**. Hold the barcode in front of the camera, and the book is on your list with title, author, series and cover.
 
-**Home of the project is [GitHub](https://github.com/gu471/YAShelf)**: [bugs and ideas](https://github.com/gu471/YAShelf/issues), contributions and downloads. [GitLab](https://gitlab.com/gu471/YAShelf) has a full copy of the source code; if you prefer working there, I read that too.
+- **No account, no server, no ads.** Your data is stored in plain files on your own devices.
+- **Bring your books along:** import from Goodreads, StoryGraph, Openreads, LibraryThing or your own table.
+- **Phone and PC stay in sync,** directly over Wi-Fi or a USB cable.
+- **In the bookshop:** scan a book and see whether you already own it.
 
-**Tested on Android and Linux only.** I cannot test Windows or iOS myself. [Help is welcome](#windows-and-ios-help-wanted).
+YAShelf is a private project, provided as is and without support. It was largely written with [Claude Code](https://claude.com/claude-code).
 
-**Please note:** the author is German. The app and the documentation are available in English and German. The code, its comments and the messages of the scripts are in English.
+**[Download](#download)** · [What it can do](#what-it-can-do) · [Report a bug or an idea](https://github.com/gu471/YAShelf/issues)
+
+<p align="center"><img src="images/scan-en.gif" width="330" alt="Scanning in YAShelf: two new books are looked up and added, a third is already there, then one of them is opened"></p>
 
 ![YAShelf on the phone: the list, a book and the dark view](images/phone-en.png)
 
-*The books in the picture are invented.*
+*The books in the pictures are invented, and the camera image in the animation is drawn.*
 
-## What it is for
+## Download
 
-- **Know what is on your shelf.** Scan a barcode and the app looks up title, author and series. Then search, sort and tag.
-- **Your data is yours.** It is stored in plain files on your devices. No account, no server, no ads.
-- **A starting point for others.** Books are only the first collection. The core knows nothing about books, so music, films or games can be added. It scans the usual barcode on goods (EAN-13). Each collection decides which numbers belong to it: for books that is the ISBN, meaning an EAN starting with 978 or 979.
+Ready-made programs are in the [releases on GitHub](https://github.com/gu471/YAShelf/releases).
 
-YAShelf is a private project, provided as is and without support. It was largely written with [Claude Code](https://claude.com/claude-code).
+**Phone:** download `YAShelf-….apk` and open it. The first time, Android asks whether to allow apps from this source.
+
+**Phone, with [Obtainium](https://github.com/ImranR98/Obtainium)** (an app that installs programs straight from GitHub and keeps them up to date): tap the button on the phone. It opens a page of the Obtainium project, which passes you on to the app. Or add `https://github.com/gu471/YAShelf` in Obtainium yourself.
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22de.gu471.yashelf%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fgu471%2FYAShelf%22%2C%22author%22%3A%22gu471%22%2C%22name%22%3A%22YAShelf%22%7D"><img src="images/obtainium.png" height="60" alt="Get it on Obtainium"></a>
+
+**If Android refuses to install:** Google is introducing a check of app developers, worldwide during 2027. YAShelf is not registered there. You then have to allow apps from unverified developers once in the Android settings; Android makes you wait 24 hours before it takes effect. [Google explains the steps](https://developer.android.com/developer-verification/guides/faq).
+
+**Ubuntu and Debian:** download `yashelf_…_amd64.deb`, then in the folder with the file:
+
+```
+sudo apt install ./yashelf_*_amd64.deb
+```
+
+This also installs Java and the text recognition.
+
+**Other Linux systems:** unpack `YAShelf-…-linux-x64.tar.gz` and read `README.txt` (German and English). Java 21 or newer is required.
+
+**Check that the files arrived intact:** download `SHA256SUMS` as well, then:
+
+```
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+**On first start** the PC app asks where your books should be stored, and both apps ask whether they may look for updates. You can change both later in the menu.
+
+**Updating:** if you allow it, the app looks for a new version at most once a day. Otherwise it never does. Your data is kept with every update. Version 0.4.0 changes the data format, see the [Changelog](CHANGELOG.md) before you update from an older one.
+- **Phone:** downloads and installs by itself, automatically when you leave the app if you like. The first time Android asks for permission, on Android 11 every time.
+- **`.tar.gz`:** replaces itself on the next start. The previous version stays in the subfolder `old`.
+- **`.deb`:** downloads the new package and shows the command to install it.
+- **Built yourself:** no updates.
+
+Every update is signed, and the app checks this before installing. The menu shows the installed version under "About YAShelf".
+
+If you have built the phone app yourself so far, you need to uninstall it once, because the signature is different. **Sync first**, otherwise the data on the phone is lost.
 
 ## What it can do
 
@@ -69,39 +106,15 @@ YAShelf is a private project, provided as is and without support. It was largely
 
 I do not have the devices for Windows and iOS. I can neither build for them nor check whether a contribution works. If you use one of these systems, you are welcome to close the gap. [Contributing](CONTRIBUTING.md#windows-and-ios) explains what it would take.
 
-## Download
+## About the project
 
-Ready-made programs are in the [releases on GitHub](https://github.com/gu471/YAShelf/releases).
+- **A starting point for others.** Books are only the first collection. The core knows nothing about books, so music, films or games can be added. It scans the usual barcode on goods (EAN-13). Each collection decides which numbers belong to it: for books that is the ISBN, meaning an EAN starting with 978 or 979.
 
-**Phone:** download `YAShelf-….apk` and open it. The first time, Android asks whether to allow apps from this source.
+**Home of the project is [GitHub](https://github.com/gu471/YAShelf)**: [bugs and ideas](https://github.com/gu471/YAShelf/issues), contributions and downloads. [GitLab](https://gitlab.com/gu471/YAShelf) has a full copy of the source code; if you prefer working there, I read that too.
 
-**Ubuntu and Debian:** download `yashelf_…_amd64.deb`, then in the folder with the file:
+**Tested on Android and Linux only.** I cannot test Windows or iOS myself. [Help is welcome](#windows-and-ios-help-wanted).
 
-```
-sudo apt install ./yashelf_*_amd64.deb
-```
-
-This also installs Java and the text recognition.
-
-**Other Linux systems:** unpack `YAShelf-…-linux-x64.tar.gz` and read `README.txt` (German and English). Java 21 or newer is required.
-
-**Check that the files arrived intact:** download `SHA256SUMS` as well, then:
-
-```
-sha256sum --ignore-missing -c SHA256SUMS
-```
-
-**On first start** the PC app asks where your books should be stored, and both apps ask whether they may look for updates. You can change both later in the menu.
-
-**Updating:** if you allow it, the app looks for a new version at most once a day. Otherwise it never does. Your data is kept with every update. Version 0.4.0 changes the data format, see the [Changelog](CHANGELOG.md) before you update from an older one.
-- **Phone:** downloads and installs by itself, automatically when you leave the app if you like. The first time Android asks for permission, on Android 11 every time.
-- **`.tar.gz`:** replaces itself on the next start. The previous version stays in the subfolder `old`.
-- **`.deb`:** downloads the new package and shows the command to install it.
-- **Built yourself:** no updates.
-
-Every update is signed, and the app checks this before installing. The menu shows the installed version under "About YAShelf".
-
-If you have built the phone app yourself so far, you need to uninstall it once, because the signature is different. **Sync first**, otherwise the data on the phone is lost.
+**Please note:** the author is German. The app and the documentation are available in English and German. The code, its comments and the messages of the scripts are in English.
 
 ## Build it yourself
 

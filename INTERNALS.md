@@ -25,6 +25,7 @@ For everyone who works on the app. Collections: `BUILD-A-COLLECTION.md`. Run all
 | Tool | shows |
 |---|---|
 | `--screenshots` | every page as PNG, in PC and phone size |
+| `--demo` | frames for the scan animation in the README, from invented books in the development data |
 | `--dump` | everything the app makes of a copy of the data, as text: compare before and after a refactoring |
 | `--corner-benchmark`, `--glare-benchmark` | photo processing on images painted from covers |
 | `--viewfinder-benchmark`, `--frame-benchmark`, `--stitch-all`, `--stitch-trial` | photo processing on real photos (`truth.tsv` = correct corners) |

@@ -25,6 +25,7 @@ Für alle, die an der App mitbauen. Sammlungen: `BUILD-A-COLLECTION.de.md`. Befe
 | Werkzeug | zeigt |
 |---|---|
 | `--screenshots` | jede Seite als PNG, Rechner- und Handygröße |
+| `--demo` | Einzelbilder für die Scan-Animation im README, aus erfundenen Büchern im Testbestand |
 | `--dump` | alles, was die App aus einer Datenkopie macht, als Text: vor und nach einem Umbau vergleichen |
 | `--corner-benchmark`, `--glare-benchmark` | Fotoauswertung an gemalten Bildern aus Titelbildern |
 | `--viewfinder-benchmark`, `--frame-benchmark`, `--stitch-all`, `--stitch-trial` | Fotoauswertung an echten Aufnahmen (`truth.tsv` = richtige Ecken) |

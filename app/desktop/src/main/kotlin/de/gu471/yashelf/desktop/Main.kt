@@ -117,6 +117,7 @@ fun main(args: Array<String>) {
             println("$i " + (b?.let { "${it[Books.LANGUAGE]} | ${it.title.take(50)} | ${it.authors.joinToString(", ")} | ${it.publisher.take(25)} | ${it.published} | ${it.pages} | ${it.seriesWithVolume}" } ?: "–")) }
         "--dump" -> File(args[2]).writeText(dump(File(args[1])))
         "--screenshots" -> pictures(File(args[1]))
+        "--demo" -> demo(DATA, File(args[1]).also { it.mkdirs() })
         else -> {
             setWindowClass(if (PRODUCTION) "yashelf" else "yashelf-dev")
             lockExclusively(LOCAL_DIR); val atStart = systemDark(); val updates = if (PRODUCTION) UpdateOnComputer.ifSupported(SETTINGS, LOCAL_DIR, CACHE) else null
