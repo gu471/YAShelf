@@ -29,10 +29,10 @@ class UpdateTest {
     @Test fun fetchAndVerify() { val s = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0); val reply = HashMap<String, ByteArray>()
         s.createContext("/") { x -> val d = reply[x.requestURI.path]; x.sendResponseHeaders(if (d == null) 404 else 200, if (d == null) -1 else d.size.toLong()); d?.let { x.responseBody.write(it) }; x.close() }; s.start()
         try { val q = UpdateSource("http://127.0.0.1:${s.address.port}/r"); assertNull(q.latest(), "nothing published yet")
-            val t = text(); reply["/r/permalink/latest/downloads/latest.txt"] = t; assertFailsWith<IOException>("without signature") { q.latest() }; reply["/r/permalink/latest/downloads/latest.txt.sig"] = sig(t)
+            val t = text(); reply["/r/latest/download/latest.txt"] = t; assertFailsWith<IOException>("without signature") { q.latest() }; reply["/r/latest/download/latest.txt.sig"] = sig(t)
             val u = q.latest()!!.let { Update.read(it.first, it.second, pem) }; val d = u.files.getValue("tar"); val target = File(o, "z/a.tar.gz")
             assertFailsWith<IOException> { q.load(u, d, target) }
-            reply["/r/v0.3.0/downloads/a.tar.gz"] = contents.copyOf().also { it[7] = 99 }; assertFailsWith<IOException>("altered") { q.load(u, d, target) }; reply["/r/v0.3.0/downloads/a.tar.gz"] = contents + 1; assertFailsWith<IOException>("too long") { q.load(u, d, target) }
+            reply["/r/download/v0.3.0/a.tar.gz"] = contents.copyOf().also { it[7] = 99 }; assertFailsWith<IOException>("altered") { q.load(u, d, target) }; reply["/r/download/v0.3.0/a.tar.gz"] = contents + 1; assertFailsWith<IOException>("too long") { q.load(u, d, target) }
             assertEquals(emptyList(), target.parentFile.list()!!.toList(), "nothing half-done is left")
-            reply["/r/v0.3.0/downloads/a.tar.gz"] = contents; var p = 0; q.load(u, d, target) { p = it }; assertEquals(100, p); assertContentEquals(contents, target.readBytes()); reply.clear(); q.load(u, d, target) } finally { s.stop(0) } }
+            reply["/r/download/v0.3.0/a.tar.gz"] = contents; var p = 0; q.load(u, d, target) { p = it }; assertEquals(100, p); assertContentEquals(contents, target.readBytes()); reply.clear(); q.load(u, d, target) } finally { s.stop(0) } }
 }

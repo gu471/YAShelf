@@ -4,8 +4,8 @@
 
 ## Wohin damit?
 
-- **Fehler, Ideen und Beiträge** am besten auf [GitLab](https://gitlab.com/gu471/YAShelf). Dort läuft alles zusammen.
-- **[GitHub](https://github.com/gu471/YAShelf)** hat denselben Stand. Wer lieber dort arbeitet, kann sich auch dort melden, ich lese beides.
+- **Fehler, Ideen und Beiträge** am besten auf [GitHub](https://github.com/gu471/YAShelf). Dort läuft alles zusammen.
+- **[GitLab](https://gitlab.com/gu471/YAShelf)** hat eine Kopie des Quelltexts. Wer lieber dort arbeitet, kann sich auch dort melden, ich lese beides.
 
 ## Womit anfangen?
 
@@ -19,7 +19,7 @@
 ## Regeln
 
 - **Neue Texte** in der Oberfläche stehen englisch in `tr("…")` und brauchen eine deutsche Übersetzung in `languages/German.kt`. Fehlt eine Übersetzung, erscheint der englische Text.
-- **Tests:** `bash build` muss fehlerfrei durchlaufen. Jede Sammlung und jede Datenquelle braucht einen eigenen Test. GitLab lässt die Tests bei jedem Merge Request laufen, der etwas in `app/` ändert. Die Handy-App baut es nicht, dafür bei Änderungen daran bitte auch `bash build apk` ausführen.
+- **Tests:** `bash build` muss fehlerfrei durchlaufen. Jede Sammlung und jede Datenquelle braucht einen eigenen Test. GitHub lässt bei jedem Pull Request alle Tests laufen und baut die Handy-App.
 - **Nicht ins Repo:** echte Titelbilder, Klappentexte, persönliche Listen, Schlüssel. In Tests nur erfundene Bücher.
 - **Schlüssel von Feldern und Sammlungen nie ändern.** Sonst werden vorhandene Eingaben unsichtbar.
 - **Sprache:** Code, Kommentare, Commits und Issues sind englisch (Issues auf Deutsch sind auch willkommen). Die Doku gibt es auf Englisch und Deutsch; ändert sie sich, bitte beide anpassen.

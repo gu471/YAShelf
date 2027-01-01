@@ -40,13 +40,13 @@ class Update(val version: String, val files: Map<String, RemoteFile>, val new: M
     }
 }
 
-/** Fetches updates from the releases on GitLab. Nothing is transmitted but the request itself. */
+/** Fetches updates from the releases on GitHub. Nothing is transmitted but the request itself. */
 class UpdateSource(private val baseUrl: String = UPDATE_URL) {
     private fun <T> opened(address: String, read: (HttpURLConnection) -> T): T? {
         val v = URI(address).toURL().openConnection() as HttpURLConnection
         v.connectTimeout = 10_000; v.readTimeout = 20_000; v.setRequestProperty("User-Agent", "YAShelf/$VERSION")
         try { val c = v.responseCode; if (c == 404) return null; if (c != 200) throw IOException(tr("{0} answers with {1}", v.url.host, c)); return read(v) } finally { v.disconnect() } }
-    private fun shrink(name: String) = opened("$baseUrl/permalink/latest/downloads/$name") { v -> v.inputStream.use { s -> val output = java.io.ByteArrayOutputStream(); val p = ByteArray(8192)
+    private fun shrink(name: String) = opened("$baseUrl/latest/download/$name") { v -> v.inputStream.use { s -> val output = java.io.ByteArrayOutputStream(); val p = ByteArray(8192)
         while (true) { val n = s.read(p); if (n < 0) break; output.write(p, 0, n); if (output.size() > 100_000) throw IOException(tr("The update information cannot be read.")) }; output.toByteArray() } }
     /** Text and signature of the latest version; null = none released yet. */
     fun latest(): Pair<ByteArray, ByteArray>? { val t = shrink("latest.txt") ?: return null; return t to (shrink("latest.txt.sig") ?: throw IOException(tr("The signature of the update is not valid. It will not be used."))) }
@@ -56,7 +56,7 @@ class UpdateSource(private val baseUrl: String = UPDATE_URL) {
         if (target.isFile && target.length() == d.targetSize && total(target) == d.sha256) return
         target.parentFile.mkdirs(); val tmp = File(target.parentFile, ".${target.name}.tmp"); val m = MessageDigest.getInstance("SHA-256"); var present = 0L
         try {
-            opened("$baseUrl/v${u.version}/downloads/${d.name}") { v -> v.inputStream.use { input -> tmp.outputStream().use { output -> val p = ByteArray(65536)
+            opened("$baseUrl/download/v${u.version}/${d.name}") { v -> v.inputStream.use { input -> tmp.outputStream().use { output -> val p = ByteArray(65536)
                 while (true) { val n = input.read(p); if (n < 0) break; present += n; if (present > d.targetSize) break; output.write(p, 0, n); m.update(p, 0, n); progressCallback((present * 100 / d.targetSize).toInt()) }; output.fd.sync() } } }
                 ?: throw IOException(tr("{0} not found", d.name))
             if (present != d.targetSize || hex(m.digest()) != d.sha256) throw IOException(tr("{0} arrived damaged. Please try again.", d.name))

@@ -18,5 +18,5 @@ Für die Texterkennung: tesseract-ocr mit Sprachpaket. Für den Abgleich per Kab
   Menüeintrag:       bash menu-entry.sh
   Aktualisieren:     in der App erlauben oder neues Archiv entpacken. Die Daten liegen getrennt in ~/.local/share/yashelf
 
-Source code / Quelltext: https://gitlab.com/gu471/YAShelf
+Source code / Quelltext: https://github.com/gu471/YAShelf
 Licence / Lizenz: GPL-3.0 (LICENSE), libraries / Bibliotheken: licenses/

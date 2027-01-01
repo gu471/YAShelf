@@ -4,7 +4,7 @@
 
 **Y**et **A**nother **Shelf**: an app for your own book collection, for **Android and Linux**.
 
-**Find it on [GitLab](https://gitlab.com/gu471/YAShelf) and [GitHub](https://github.com/gu471/YAShelf)**, both always at the same state. Please report bugs and ideas on [GitLab](https://gitlab.com/gu471/YAShelf/-/issues) if you can, but I read GitHub too.
+**Home of the project is [GitHub](https://github.com/gu471/YAShelf)**: [bugs and ideas](https://github.com/gu471/YAShelf/issues), contributions and downloads. [GitLab](https://gitlab.com/gu471/YAShelf) has a full copy of the source code; if you prefer working there, I read that too.
 
 **Tested on Android and Linux only.** I cannot test Windows or iOS myself. [Help is welcome](#windows-and-ios-help-wanted).
 
@@ -71,7 +71,7 @@ I do not have the devices for Windows and iOS. I can neither build for them nor 
 
 ## Download
 
-Ready-made programs are in the [releases on GitLab](https://gitlab.com/gu471/YAShelf/-/releases), with the same files [on GitHub](https://github.com/gu471/YAShelf/releases).
+Ready-made programs are in the [releases on GitHub](https://github.com/gu471/YAShelf/releases).
 
 **Phone:** download `YAShelf-….apk` and open it. The first time, Android asks whether to allow apps from this source.
 
@@ -175,7 +175,7 @@ All optional, as environment variables:
 ## Network, privacy and rights
 
 - To look up a book, the app sends its **ISBN** to the German National Library, to Open Library and to K10plus. "Find another edition" and "Without ISBN" send the **title and author** you typed to the German National Library. Nothing else leaves your devices, and nothing is sent to the author.
-- **Updates:** only if you allow it, the app asks GitLab for a new version. It sends nothing about you or your books, but like any website GitLab sees the internet address.
+- **Updates:** only if you allow it, the app asks GitHub for a new version. It sends nothing about you or your books, but like any website GitHub sees the internet address.
 - Names entered for lending stay in the data files even after the book is back, because the app only ever appends there. A first name or initials are enough.
 - Syncing over Wi-Fi runs directly between phone and PC, encrypted with TLS 1.3 and only between paired devices. While the app is open on a paired phone, others on the Wi-Fi can see that YAShelf is running there, but not what is in it.
 - **Title data** from the German National Library and K10plus is free to use (CC0).

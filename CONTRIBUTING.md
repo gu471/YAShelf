@@ -4,8 +4,8 @@
 
 ## Where to?
 
-- **Bugs, ideas and contributions** are best placed on [GitLab](https://gitlab.com/gu471/YAShelf). Everything comes together there.
-- **[GitHub](https://github.com/gu471/YAShelf)** has the same state. If you prefer working there, get in touch there, I read both.
+- **Bugs, ideas and contributions** are best placed on [GitHub](https://github.com/gu471/YAShelf). Everything comes together there.
+- **[GitLab](https://gitlab.com/gu471/YAShelf)** has a copy of the source code. If you prefer working there, get in touch there, I read both.
 
 ## Where to start?
 
@@ -19,7 +19,7 @@
 ## Rules
 
 - **New texts** in the user interface are written in English inside `tr("…")` and need a German translation in `languages/German.kt`. Where a translation is missing, the English text applies.
-- **Tests:** `bash build` must pass without errors. Every collection and every data source needs its own test. GitLab runs the tests for every merge request that changes something in `app/`; it does not build the phone app, so please also run `bash build apk` if you changed something there.
+- **Tests:** `bash build` must pass without errors. Every collection and every data source needs its own test. GitHub runs all tests and builds the phone app for every pull request.
 - **Keep out of the repo:** real covers, blurbs, personal lists, keys. Use invented books only in tests.
 - **Never change the keys of fields or collections.** Existing entries would become invisible.
 - **Language:** code, comments, commits and issues are in English (issues in German are welcome too). The documentation exists in English and German; if you change it, please update both.

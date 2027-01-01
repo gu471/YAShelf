@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import de.gu471.yashelf.*
 
-private const val PROJECT_PAGE = "https://gitlab.com/gu471/YAShelf"
+private const val PROJECT_PAGE = "https://github.com/gu471/YAShelf"
 
 /** Version, origin and the licenses of the libraries, whose texts a prebuilt program has to ship with. */
 @Composable internal fun AboutPage(back: () -> Unit, license: (String) -> Unit) { val f = LocalPalette.current; val network = LocalUriHandler.current

@@ -38,8 +38,8 @@ Für alle, die an der App mitbauen. Sammlungen: `BUILD-A-COLLECTION.de.md`. Befe
 
 ## Veröffentlichen und Updates
 - `VERSION` und beide Changelogs anpassen (Überschrift `## <Version> (<Datum>)`, die Punkte darunter zeigt die App als Neuigkeiten), committen, `bash build packages`.
-- Veröffentlichung auf GitLab unter dem Tag `v<Version>`, mit **allen** Dateien aus dem Paketordner. Jede braucht einen festen Pfad (`filepath`) gleich ihrem Dateinamen, sonst findet die App sie nicht.
-- Die App liest `…/releases/permalink/latest/downloads/latest.txt` und `latest.txt.sig`, die Dateien selbst unter `…/releases/v<Version>/downloads/`. Geprüft wird gegen `update-certificate.pem`. Wer YAShelf unter eigenem Namen verteilt, ersetzt dieses Zertifikat und die Adresse in `app/core/build.gradle.kts`.
+- Veröffentlichung auf GitHub unter dem Tag `v<Version>`, mit **allen** Dateien aus dem Paketordner, nicht als Vorabversion (die findet die App nicht). GitLab bekommt nur Quelltext und Tag.
+- Die App liest `…/releases/latest/download/latest.txt` und `latest.txt.sig`, die Dateien selbst unter `…/releases/download/v<Version>/`. Geprüft wird gegen `update-certificate.pem`. Wer YAShelf unter eigenem Namen verteilt, ersetzt dieses Zertifikat und die Adresse in `app/core/build.gradle.kts`.
 - Updates gibt es nur in fertigen Programmen: am Rechner erkennbar an der Datei `PACKAGE`, am Handy an der Signatur.
 - Ohne Veröffentlichung proben: zwei Pakete mit `YASHELF_TRIAL_VERSION=<Version> YASHELF_UPDATE_URL=http://127.0.0.1:<Anschluss>/r` bauen und die Dateien unter den Pfaden oben anbieten; am Handy dazu `adb reverse`. Java nimmt den Heimordner nicht aus `HOME`, für leere Testdaten `JAVA_TOOL_OPTIONS=-Duser.home=<ordner>` setzen.
 

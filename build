@@ -50,7 +50,7 @@ elif [[ ${1:-} == packages ]]; then
   cp -r "$B/lib" "$D/usr/lib/yashelf/"; echo "$VERSION" > "$D/usr/lib/yashelf/VERSION"; echo deb > "$D/usr/lib/yashelf/PACKAGE"; install -m 755 "$PROJECT/linux/yashelf" "$D/usr/lib/yashelf/"; ln -s ../lib/yashelf/yashelf "$D/usr/bin/yashelf"
   install -m 644 "$PROJECT/linux/yashelf.desktop" "$D/usr/share/applications/"; install -m 644 "$PROJECT/icons/yashelf.svg" "$D/usr/share/icons/hicolor/scalable/apps/"
   cp -r "$PROJECT/licenses" "$D/usr/share/doc/yashelf/"
-  printf 'YAShelf, https://gitlab.com/gu471/YAShelf\nLicence: GPL-3.0, full text in /usr/share/common-licenses/GPL-3\nLibraries: see licenses/LIST.tsv\n' > "$D/usr/share/doc/yashelf/copyright"
+  printf 'YAShelf, https://github.com/gu471/YAShelf\nLicence: GPL-3.0, full text in /usr/share/common-licenses/GPL-3\nLibraries: see licenses/LIST.tsv\n' > "$D/usr/share/doc/yashelf/copyright"
   chmod -R u=rwX,go=rX "$D"
   cat > "$D/DEBIAN/control" <<CONTROL
 Package: yashelf
@@ -63,7 +63,7 @@ Recommends: tesseract-ocr, tesseract-ocr-deu, tesseract-ocr-eng
 Suggests: adb
 Section: misc
 Priority: optional
-Homepage: https://gitlab.com/gu471/YAShelf
+Homepage: https://github.com/gu471/YAShelf
 Description: your own book collection
  Scan, search, sort and lend books, keep track of series and wishes.
  Syncs with the Android app by cable or encrypted over Wi-Fi.

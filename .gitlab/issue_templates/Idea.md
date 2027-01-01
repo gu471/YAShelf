@@ -9,4 +9,4 @@
 **Do you have an idea what it could look like?** (optional)
 
 
-**Would you like to build it yourself?** (optional, see [Contributing](https://gitlab.com/gu471/YAShelf/-/blob/main/CONTRIBUTING.md))
+**Would you like to build it yourself?** (optional, see [Contributing](https://github.com/gu471/YAShelf/blob/main/CONTRIBUTING.md))

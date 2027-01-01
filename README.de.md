@@ -4,7 +4,7 @@
 
 **Y**et **A**nother **Shelf**, auf Deutsch etwa „noch ein Regal“: eine App für die eigene Büchersammlung, für **Android und Linux**.
 
-**Zu finden auf [GitLab](https://gitlab.com/gu471/YAShelf) und [GitHub](https://github.com/gu471/YAShelf)**, beide immer auf demselben Stand. Fehler und Vorschläge am liebsten auf [GitLab](https://gitlab.com/gu471/YAShelf/-/issues), GitHub lese ich aber auch.
+**Zu Hause ist das Projekt auf [GitHub](https://github.com/gu471/YAShelf)**: [Fehler und Vorschläge](https://github.com/gu471/YAShelf/issues), Beiträge und fertige Programme. Auf [GitLab](https://gitlab.com/gu471/YAShelf) liegt eine vollständige Kopie des Quelltexts. Wer lieber dort arbeitet, kann das tun, ich lese beides.
 
 **Getestet nur mit Android und Linux.** Windows und iOS kann ich selbst nicht testen. Hier ist [Hilfe willkommen](#windows-und-ios-hilfe-gesucht).
 
@@ -70,7 +70,7 @@ Für Windows und iOS fehlen mir die Geräte. Ich kann dafür weder etwas bauen n
 
 ## Herunterladen
 
-Fertige Programme liegen bei den [Veröffentlichungen auf GitLab](https://gitlab.com/gu471/YAShelf/-/releases), dieselben Dateien auch [auf GitHub](https://github.com/gu471/YAShelf/releases).
+Fertige Programme liegen bei den [Veröffentlichungen auf GitHub](https://github.com/gu471/YAShelf/releases).
 
 **Handy:** `YAShelf-….apk` herunterladen und öffnen. Android fragt beim ersten Mal, ob Apps aus dieser Quelle erlaubt sind.
 
@@ -174,7 +174,7 @@ Alles freiwillig, als Umgebungsvariablen:
 ## Netz, Datenschutz und Rechte
 
 - Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek, an Open Library und an K10plus. Bei „Andere Ausgabe suchen“ und „Ohne ISBN“ gehen der eingetippte **Titel und Autor** an die Deutsche Nationalbibliothek. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
-- **Updates:** Nur wenn du es erlaubst, fragt die App bei GitLab nach einer neuen Version. Dabei überträgt sie nichts über dich oder deine Bücher, GitLab sieht aber wie jede Webseite die Internetadresse.
+- **Updates:** Nur wenn du es erlaubst, fragt die App bei GitHub nach einer neuen Version. Dabei überträgt sie nichts über dich oder deine Bücher, GitHub sieht aber wie jede Webseite die Internetadresse.
 - Namen beim Verleih bleiben auch nach der Rückgabe in den Datendateien stehen, weil die App dort nur anhängt. Ein Vorname oder Kürzel genügt.
 - Der Abgleich im WLAN läuft direkt zwischen Handy und Rechner, verschlüsselt mit TLS 1.3 und nur zwischen gekoppelten Geräten. Solange die App am Handy offen und gekoppelt ist, ist im WLAN sichtbar, dass dort YAShelf läuft, aber nicht, was darin steht.
 - **Titeldaten** der Nationalbibliothek und von K10plus sind frei (CC0).

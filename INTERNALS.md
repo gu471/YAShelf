@@ -38,8 +38,8 @@ For everyone who works on the app. Collections: `BUILD-A-COLLECTION.md`. Run all
 
 ## Releases and updates
 - Adjust `VERSION` and both changelogs (heading `## <version> (<date>)`, the app shows the items below it as news), commit, run `bash build packages`.
-- Publish on GitLab under the tag `v<version>`, with **all** files from the package folder. Each needs a fixed path (`filepath`) equal to its file name, otherwise the app cannot find it.
-- The app reads `…/releases/permalink/latest/downloads/latest.txt` and `latest.txt.sig`, and the files themselves from `…/releases/v<version>/downloads/`. They are checked against `update-certificate.pem`. If you distribute YAShelf under your own name, replace this certificate and the address in `app/core/build.gradle.kts`.
+- Publish on GitHub under the tag `v<version>`, with **all** files from the package folder, not as a pre-release (the app would not find it). GitLab gets the source code and the tag only.
+- The app reads `…/releases/latest/download/latest.txt` and `latest.txt.sig`, and the files themselves from `…/releases/download/v<version>/`. They are checked against `update-certificate.pem`. If you distribute YAShelf under your own name, replace this certificate and the address in `app/core/build.gradle.kts`.
 - Only ready-made programs get updates: recognised on the PC by the file `PACKAGE`, on the phone by the signature.
 - Rehearse without publishing: build two packages with `YASHELF_TRIAL_VERSION=<version> YASHELF_UPDATE_URL=http://127.0.0.1:<port>/r` and serve the files under the paths above; on the phone also use `adb reverse`. Java does not take the home folder from `HOME`; for empty test data set `JAVA_TOOL_OPTIONS=-Duser.home=<folder>`.
 

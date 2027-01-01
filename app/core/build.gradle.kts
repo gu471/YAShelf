@@ -9,7 +9,7 @@ val writeBuildInfo = tasks.register("writeBuildInfo") {
     val version = rootProject.file("../VERSION"); val licenses = rootProject.file("../licenses"); val target = layout.buildDirectory.dir("buildinfo")
     val certificate = rootProject.file("../update-certificate.pem")
     // only for trials: another version, another place for updates
-    val trialVersion = System.getenv("YASHELF_TRIAL_VERSION").orEmpty(); val url = System.getenv("YASHELF_UPDATE_URL")?.takeIf { it.isNotBlank() } ?: "https://gitlab.com/gu471/YAShelf/-/releases"
+    val trialVersion = System.getenv("YASHELF_TRIAL_VERSION").orEmpty(); val url = System.getenv("YASHELF_UPDATE_URL")?.takeIf { it.isNotBlank() } ?: "https://github.com/gu471/YAShelf/releases"
     inputs.file(version); inputs.file(certificate); inputs.dir(licenses); inputs.property("trialVersion", trialVersion); inputs.property("url", url); outputs.dir(target)
     doLast {
         fun text(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\r", "").replace("\t", "\\t").replace("\n", "\\n") + "\""

@@ -1,18 +1,12 @@
-# Runs all tests on GitLab: for merge requests and for main, but only if something in app/ or this file has changed.
-# The tests need no Android SDK. The phone app itself is not built here, please do that locally: bash build apk
+# The tests normally run on GitHub (.github/workflows/tests.yml). Here they can be started by hand: Build > Pipelines > New pipeline.
+# The tests need no Android SDK, the phone app is not built here.
 workflow:
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "web"   # started by hand
+    - if: $CI_PIPELINE_SOURCE == "web"
 
 tests:
   image: eclipse-temurin:21-jdk-noble
   timeout: 20 minutes
-  interruptible: true   # a newer push stops the older run, free minutes are limited
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "web"
-    - changes: [app/**/*, VERSION, licenses/**/*, update-certificate.pem, .gitlab-ci.yml]
   variables:
     GRADLE_USER_HOME: $CI_PROJECT_DIR/.ci/gradle
     YASHELF_CACHE: $CI_PROJECT_DIR/.ci/out

@@ -467,7 +467,7 @@ val GERMAN: Map<String, String> = mapOf(
     "There are books here already, they will be opened: {0}" to "Hier liegen schon Bücher, sie werden geöffnet: {0}",
     "Books and covers go to: {0}" to "Bücher und Cover kommen nach: {0}",
     "Look for updates?" to "Nach Updates suchen?",
-    "The app then asks GitLab for a new version at most once a day. Nothing about you or your books is sent. Like any website, GitLab sees your internet address." to "Die App fragt dann höchstens einmal am Tag bei GitLab nach einer neuen Version. Über dich oder deine Bücher wird dabei nichts gesendet, GitLab sieht wie jede Webseite deine Internetadresse.",
+    "The app then asks GitHub for a new version at most once a day. Nothing about you or your books is sent. Like any website, GitHub sees your internet address." to "Die App fragt dann höchstens einmal am Tag bei GitHub nach einer neuen Version. Über dich oder deine Bücher wird dabei nichts gesendet, GitHub sieht wie jede Webseite deine Internetadresse.",
     "Install updates automatically?" to "Updates automatisch installieren?",
     "Otherwise the app only tells you that there is something new and waits for you." to "Sonst zeigt die App nur, dass es etwas Neues gibt, und wartet auf dich.",
     "Folder not found" to "Ordner nicht gefunden",

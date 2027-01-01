@@ -62,7 +62,7 @@ interface Updates {
         .onFailure { Label(it.message.orEmpty(), Modifier.testTag("folder-error"), 14, true, f.accent) } }
 
 @Composable private fun UpdateQuestions(u: Updates, searchFor: Boolean?, autoInstall: Boolean?, assign: (Boolean?, Boolean?) -> Unit) { val f = LocalPalette.current
-    Label(tr("Look for updates?"), isBold = true); Label(tr("The app then asks GitLab for a new version at most once a day. Nothing about you or your books is sent. Like any website, GitLab sees your internet address."), large = 14, tint = f.muted)
+    Label(tr("Look for updates?"), isBold = true); Label(tr("The app then asks GitHub for a new version at most once a day. Nothing about you or your books is sent. Like any website, GitHub sees your internet address."), large = 14, tint = f.muted)
     YesNo(searchFor, "check") { assign(it, if (it) autoInstall else false) }
     if (searchFor == true && u.canInstall) { Label(tr("Install updates automatically?"), isBold = true); Label(tr("Otherwise the app only tells you that there is something new and waits for you."), large = 14, tint = f.muted)
         YesNo(autoInstall, "install") { assign(searchFor, it) } } }
