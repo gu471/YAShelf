@@ -43,6 +43,17 @@ class BuchdatenTest {
             feld("880", "6" to "100-03/Cyrl", "a" to "Пробев, Иван", "e" to "VerfasserIn"), feld("880", "6" to "245-01/Cyrl", "a" to "Проба")))
         assertEquals("Проба", b.titel); assertEquals(listOf("Иван Пробев"), b.autoren); assertEquals("Dom", b.verlag)
     }
+    @Test fun andereAusgabe() {
+        fun band(isbn: String, vararg mehr: String) = satz(feld("020", "a" to isbn), feld("041", "a" to "ger"), feld("100", "a" to "Adam, A. B.", "4" to "aut"), feld("245", "a" to "Die Probe"), feld("264", "b" to "Haus", "c" to "2024"),
+            feld("490", "a" to "Adam, A. B., Die Reihe", "v" to "1"), feld("490", "a" to "Die Reihe / A. B. Adam", "v" to "Buch 1"), *mehr)
+        var frage = ""; val d = Buchdaten { u -> frage = java.net.URLDecoder.decode(u, "UTF-8"); antwort(band("9783423214124"), band(isbn, feld("300", "a" to "155 Seiten")), satz(feld("245", "a" to "Anderes"))) }
+        val a = d.ausgaben("Die Reihe: \"Die Probe\"", "A. B. Adam"); assertTrue("woe all \"Die Reihe Die Probe\" and per all \"A. B. Adam\"" in frage, frage)
+        assertNull(a.fehler); assertEquals(listOf("Die Probe", "Anderes"), a.treffer.map { it.titel }, "dasselbe Werk nur einmal"); assertEquals(155, a.treffer[0].seiten, "gedruckte Ausgabe zuerst")
+        assertEquals(mapOf(Feld.TITEL to "Die Probe", Buecher.AUTOREN to "A. B. Adam", Feld.REIHE to "Die Reihe", Feld.BAND to "1", Buecher.SPRACHE to "de"), Buecher.vonAusgabe(Buch("x", isbn = "9783000001017"), a.treffer[0]), "nichts von der Ausgabe")
+        assertEquals(setOf(Buecher.AUTOREN, Buecher.SPRACHE), Buecher.vonAusgabe(Buch("x", titel = "Meins", reihe = "Eigene"), a.treffer[0]).keys, "Eigenes bleibt")
+        frage = ""; assertTrue(d.ausgaben(" ?", "Adam").treffer.isEmpty()); assertEquals("", frage, "ohne Titel keine Abfrage")
+        assertNotNull(Buchdaten { throw IOException("kein Netz") }.ausgaben("Probe", "").fehler)
+    }
     @Test fun verbundkatalogNurBeiLuecken() { val gefragt = mutableListOf<String>(); Buchdaten { u -> gefragt += u; if ("services.dnb" in u) antwort(druck) else null }.suchen(isbn); assertTrue(gefragt.none { "k10plus" in it }) }
     @Test fun ergaenztNurLeeres() {
         val alt = Buch("a", titel = "Meins", reihe = "R"); val e = Buecher.ergaenzt(alt, Buch("b", titel = "X", seiten = 5, reihe = "Q", band = "9"))

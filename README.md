@@ -22,6 +22,7 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 - **Ordnen:** Suche, Sortierung, Genres, Tags, gelesen oder ungelesen, Bewertung, Anmerkungen
 - **Reihen:** Band davor und danach, fehlende Bände
 - **Übersicht „Was fehlt“:** welche Angaben noch leer sind und ob schon danach gesucht wurde
+- **Andere Ausgabe suchen:** Kennt keine Quelle die ISBN, sucht die App nach Titel und Autor und übernimmt, was in jeder Ausgabe gleich ist (Autor, Reihe, Band, Sprache)
 - **Cover fotografieren:** Die App führt durch vier Fotos, zieht sie gerade und setzt sie zusammen. Das mildert Spiegelungen, klappt aber nicht immer. Harte Schatten und stark glänzende Umschläge bleiben schwierig.
 - **Klappentext fotografieren:** Die Texterkennung läuft auf dem Rechner. Das Ergebnis sollte man gegenlesen.
 - **Abgleichen:** Handy und Rechner über das USB-Kabel, mehrere Rechner über ein beliebiges Programm zum Ordnerabgleich
@@ -115,13 +116,13 @@ Alles freiwillig, als Umgebungsvariablen:
 ## Benutzen
 
 1. **Bücher aufnehmen:** am Handy „Scannen“ und einen Barcode nach dem anderen vor die Kamera halten. Am Rechner „+ Buch“ und die ISBN eintippen.
-2. **Lücken schließen:** „Was fehlt“ zeigt, was die Suche nicht gefunden hat. Den Rest trägt man von Hand ein oder fotografiert ihn.
+2. **Lücken schließen:** „Was fehlt“ zeigt, was die Suche nicht gefunden hat. Kennt keine Quelle die ISBN, hilft beim Buch „Andere Ausgabe suchen“. Den Rest trägt man von Hand ein oder fotografiert ihn.
 3. **Abgleichen:** Handy anstecken, am Rechner „Handy abgleichen“.
 4. **Sichern:** Den Datenordner regelmäßig kopieren. Darin steckt alles.
 
 ## Netz, Datenschutz und Rechte
 
-- Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek, an Open Library und an K10plus. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
+- Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek, an Open Library und an K10plus. Bei „Andere Ausgabe suchen“ gehen der eingetippte **Titel und Autor** an die Deutsche Nationalbibliothek. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
 - **Titeldaten** der Nationalbibliothek und von K10plus sind frei (CC0).
 - **Cover und Klappentexte sind es nicht.** Die Rechte liegen bei den Verlagen. Bitte nur für die eigene Sammlung nutzen und nicht veröffentlichen. Die App weist beim ersten Start darauf hin.
 

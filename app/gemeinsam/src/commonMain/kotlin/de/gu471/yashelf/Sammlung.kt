@@ -29,6 +29,8 @@ abstract class Sammlung(
     open val sortierungen: List<Sortierung> get() = listOf(Sortierung.TITEL)
     /** Gibt es eine Datenquelle im Netz? */
     open val ausDemNetz = false
+    /** Felder, die in jeder Ausgabe gleich sind (Titel, Autor, Reihe – nicht Seiten oder Verlag). Leer = keine Suche nach anderen Ausgaben. */
+    open val werkFelder: List<Feld> = emptyList()
     open val texte: Texte get() = Texte(this)
 
     /** Vorgegebene Genres stehen in den Dateien deutsch und werden nur bei der Anzeige übersetzt; eigene bleiben, wie sie sind. */
@@ -43,6 +45,8 @@ abstract class Sammlung(
     fun angabenFehlen(e: Eintrag) = fehlt(e).any { it != Feld.COVER }
     /** Kann das Netz hier helfen? Ob es sich nach der letzten Suche noch lohnt, sagt [Eintrag.gesucht]. */
     fun ergaenzbar(e: Eintrag) = ausDemNetz && nummer(e).isNotEmpty() && fehlt(e).isNotEmpty()
+    /** Hilft die Suche nach einer anderen Ausgabe? Nur, wenn Titel oder Person fehlt. */
+    fun ausgabeSuchbar(e: Eintrag) = werkFelder.isNotEmpty() && (e.titel.isEmpty() || personen != null && personen(e).isEmpty())
     /** Kennung der erweiterbaren Genre-Liste in den Dateien; die der Bücher ist älter als die Sammlungen. */
     val genreListe get() = if (this === SAMMLUNGEN.first()) GENRE_LISTE else "$GENRE_LISTE-$schluessel"
 }

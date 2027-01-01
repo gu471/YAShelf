@@ -4,7 +4,7 @@
 
 ## Built in
 
-- **German National Library (DNB):** title data, blurbs, covers
+- **German National Library (DNB):** title data, blurbs, covers; the only one also searched by title and author ("Find another edition")
 - **Open Library:** fills gaps, international
 - **K10plus** (German library network): fills what is still missing, in many languages. Title data only, no covers
 

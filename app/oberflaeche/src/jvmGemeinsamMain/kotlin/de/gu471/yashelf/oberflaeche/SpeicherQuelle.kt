@@ -56,6 +56,8 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
 
     override suspend fun nachschlagen(nummer: String) = withContext(Dispatchers.IO) { daten?.suchen(nummer, mitBild = false, mitText = false)?.eintrag?.takeIf { it.titel.isNotEmpty() } }
 
+    override suspend fun ausgaben(titel: String, person: String) = withContext(Dispatchers.IO) { daten?.ausgaben(titel, person) ?: Datenquelle.Ausgaben(emptyList()) }
+
     private class Ergaenzt(val felder: Set<Feld> = emptySet(), val fehler: String? = null, val gedrosselt: Boolean = false)
 
     /** Sucht nur, was fehlt. [angaben] = false: die Nationalbibliothek nicht fragen (gedrosselt), nur ein Cover holen. */

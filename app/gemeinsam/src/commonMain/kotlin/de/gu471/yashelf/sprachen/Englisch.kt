@@ -108,6 +108,11 @@ val ENGLISCH: Map<String, String> = mapOf(
     "Kein Text erkannt." to "No text found.",
     "Bitte gegenlesen, der Text lässt sich hier ändern." to "Please check the text. You can change it here.",
     "Text" to "Text",
+    "Andere Ausgabe suchen" to "Find another edition",
+    "Suchen" to "Search",
+    "Antippen übernimmt, was noch leer ist: {0}. Alles andere gehört zur jeweiligen Ausgabe und bleibt frei." to "Tap to fill in what is still empty: {0}. Everything else belongs to that particular edition and is left blank.",
+    "Keine Verbindung ({0})." to "No connection ({0}).",
+    "Nichts gefunden. Titel und mehr lassen sich unter „Bearbeiten“ eintragen." to "Nothing found. You can enter the title and more under \"Edit\".",
     "Übernehmen" to "Use",
     "Übernehmen ersetzt die Beschreibung unten." to "\"Use\" replaces the description below.",
     // Bearbeiten und Anlegen

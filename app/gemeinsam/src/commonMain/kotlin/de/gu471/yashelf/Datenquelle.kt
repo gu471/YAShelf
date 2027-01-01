@@ -6,6 +6,16 @@ interface Datenquelle {
     data class Fund(val eintrag: Eintrag, val bild: ByteArray?, val fehler: List<String>) { val gedrosselt get() = fehler.any { "(429)" in it }; val leer get() = eintrag.titel.isEmpty() && bild == null }
     /** Nur holen, was gebraucht wird: Quellen drosseln nach vielen Abfragen (429). */
     fun suchen(nummer: String, mitBild: Boolean = true, mitAngaben: Boolean = true, mitText: Boolean = true): Fund
+    /** Treffer einer Suche nach Titel und Person, also meist andere Ausgaben. [fehler] null = Quelle hat geantwortet. */
+    class Ausgaben(val treffer: List<Eintrag>, val fehler: String? = null)
+    /** Für Stücke, deren Nummer keine Quelle kennt; gehört zu [Sammlung.werkFelder]. */
+    fun ausgaben(titel: String, person: String): Ausgaben = Ausgaben(emptyList())
+}
+
+/** Was [alt] von einer anderen Ausgabe übernehmen kann: nur leere Felder, und nur solche, die in jeder Ausgabe gleich sind. */
+fun Sammlung.vonAusgabe(alt: Eintrag, ausgabe: Eintrag): Map<Feld, String> {
+    val neu = ergaenzt(alt, Eintrag(ausgabe.id, ausgabe.werte.filterKeys { it in werkFelder }))
+    return felder.filter { neu[it] != alt[it] }.associateWith { neu[it] }
 }
 
 /** Nur leere Felder von [alt] füllen; Eigenes wird nie überschrieben. */

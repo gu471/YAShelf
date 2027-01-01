@@ -4,7 +4,7 @@
 
 ## Eingebaut
 
-- **Deutsche Nationalbibliothek:** Titeldaten, Klappentexte, Cover
+- **Deutsche Nationalbibliothek:** Titeldaten, Klappentexte, Cover; als einzige auch nach Titel und Autor („Andere Ausgabe suchen“)
 - **Open Library:** füllt Lücken, international
 - **K10plus** (Verbund deutscher Bibliotheken): füllt, was dann noch fehlt, in vielen Sprachen. Nur Titeldaten, keine Cover
 

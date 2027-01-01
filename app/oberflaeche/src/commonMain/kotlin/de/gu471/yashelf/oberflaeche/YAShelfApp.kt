@@ -26,6 +26,8 @@ sealed interface Seite {
     /** Übersicht der Lücken, siehe [Sammlung.fehlt]. */
     data object Fehlt : Seite
     data object Stapel : Seite
+    /** Andere Ausgabe über Titel und Person suchen. */
+    data class Ausgaben(val id: String) : Seite
     /** Nur prüfen, ob etwas schon da ist. */
     data object Laden : Seite
     class Zuschneiden(val id: String, val bild: ByteArray, val text: Boolean = false, val ecken: List<Ecke>? = null) : Seite
@@ -81,6 +83,8 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                 if (b != null) Einzelseite(b, quelle.bestand, zu, { laden(listOf(b.id)) }, { bild, text -> zu(Seite.Zuschneiden(b.id, bild.daten, text, bild.ecken)) },
                     { ablauf.launch { fehler = quelle.coverSetzen(b.id, null)?.let { tr("Nicht gespeichert: {0}", it) } } }) { werte -> fehler = quelle.setzen(b.id, werte)?.let { tr("Nicht gespeichert: {0}", it) } }
             }
+            is Seite.Ausgaben -> quelle.bestand.eintraege.firstOrNull { it.id == s.id }?.let { b -> AusgabenSeite(b, quelle, zurueck) { werte ->
+                fehler = if (werte.isEmpty()) null else quelle.setzen(b.id, werte)?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) zurueck() } }
             Seite.Fehlt -> FehltSeite(quelle.bestand, laeuft, zurueck, { zu(Seite.Einzeln(it)) }, laden)
             Seite.Laden -> LadenSeite(ladenlauf, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
             Seite.Stapel -> StapelSeite(scan, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
@@ -192,6 +196,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
         } }
         if (art.ergaenzbar(b)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Schild(if (b.gesucht.isEmpty()) tr("Fehlendes laden") else tr("Erneut suchen"), kennung = "laden", klick = laden)
             if (b.gesucht.isNotEmpty()) Schrift(tr("Am {0} gesucht: {1} nicht gefunden.", datum(b.gesucht), art.fehlt(b).joinToString(", ") { it.name }), gross = 14, farbe = f.leise) }
+        if (art.ausgabeSuchbar(b)) Schild(tr("Andere Ausgabe suchen"), kennung = "ausgabe-suchen") { zu(Seite.Ausgaben(b.id)) }
         if (Feld.TEXTFOTO in art.felder) Textfoto(b, neuesBild, setzen)
         SelectionContainer { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (b.anmerkung.isNotEmpty()) Column { Schrift(tr("Anmerkung"), gross = 13, farbe = f.leise); Schrift(b.anmerkung, gross = 16) }

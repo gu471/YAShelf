@@ -26,6 +26,8 @@ interface Quelle {
     suspend fun anlegen(nummer: String): Ergebnis
     /** Nur nachsehen, nichts speichern; null = nicht gefunden oder kein Netz. */
     suspend fun nachschlagen(nummer: String): Eintrag?
+    /** Nach Titel und Person suchen, wenn keine Quelle die Nummer kennt; speichert nichts. */
+    suspend fun ausgaben(titel: String, person: String): Datenquelle.Ausgaben = Datenquelle.Ausgaben(emptyList())
     /** Leere Felder und fehlende Cover aus dem Netz füllen; [fortschritt] bekommt (fertig, gesamt). */
     suspend fun ergaenzen(ids: List<String>, fortschritt: (Int, Int) -> Unit): Ergebnis
     data class Ergebnis(val meldung: String, val id: String? = null)

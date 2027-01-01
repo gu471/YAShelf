@@ -17,6 +17,7 @@ object Buecher : Sammlung("buecher", "Buch", "Bücher") {
     override val personen = AUTOREN
     override val genres = GENRES_VORGABE
     override val ausDemNetz = true
+    override val werkFelder = listOf(Feld.TITEL, Feld.UNTERTITEL, AUTOREN, Feld.REIHE, Feld.BAND, SPRACHE)
 
     val NACH_AUTOR = Sortierung.nachPerson("Autor", AUTOREN); val NACH_VERLAG = Sortierung.nach(VERLAG); val NACH_SEITEN = Sortierung.nach(SEITEN)
     override val sortierungen = listOf(Sortierung.TITEL, NACH_AUTOR, Sortierung.REIHE, NACH_VERLAG, Sortierung.ERSCHIENEN, NACH_SEITEN, Sortierung.GENRE, Sortierung.nach(GELESEN), Sortierung.BEWERTUNG, Sortierung.HINZUGEFUEGT)

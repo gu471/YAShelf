@@ -6,6 +6,9 @@ import kotlinx.serialization.json.*
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
 
+/** Ein MARC-Datensatz: Feldnummer → Unterfelder (Kennbuchstabe, Text). */
+private typealias Satz = List<Pair<String, List<Pair<String, String>>>>
+
 /** Angaben zu einer ISBN: Nationalbibliothek zuerst, dann füllen Open Library und K10plus (viele Sprachen, siehe DATENQUELLEN.md) die Lücken. */
 class Buchdaten(private val netz: Netz = EchtesNetz) : Datenquelle {
     /** Nur holen, was gebraucht wird: Die Nationalbibliothek drosselt nach vielen Abfragen (429). */
@@ -29,6 +32,15 @@ class Buchdaten(private val netz: Netz = EchtesNetz) : Datenquelle {
         return Datenquelle.Fund(b, bild, fehler)
     }
 
+    /** Alle Wörter müssen irgendwo im Datensatz stehen: So trifft auch „Reihe: Titel“, wie es auf dem Cover steht. */
+    override fun ausgaben(titel: String, person: String): Datenquelle.Ausgaben {
+        fun woerter(t: String) = t.replace(Regex("""[^\p{L}\p{N}.'’-]+"""), " ").trim()
+        val t = woerter(titel); val p = woerter(person); if (t.isEmpty()) return Datenquelle.Ausgaben(emptyList())
+        val frage = "woe all \"$t\"" + (if (p.isEmpty()) "" else " and per all \"$p\"") + " and mat=books"
+        return try { Datenquelle.Ausgaben(netz.holen("https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&query=${java.net.URLEncoder.encode(frage, "UTF-8")}&recordSchema=MARC21-xml&maximumRecords=20")?.let(::ausgabenLesen).orEmpty()) }
+        catch (e: Exception) { Datenquelle.Ausgaben(emptyList(), "Nationalbibliothek: ${e.message ?: e.javaClass.simpleName}") }
+    }
+
     companion object {
         fun istBild(d: ByteArray) = d.size > 1000 && (d[0] == 0xFF.toByte() && d[1] == 0xD8.toByte() || d[0] == 0x89.toByte() && d[1] == 'P'.code.toByte())
 
@@ -37,22 +49,34 @@ class Buchdaten(private val netz: Netz = EchtesNetz) : Datenquelle {
          * als Wort oder gar nicht, Verlagsreihen sind von echten Reihen nicht zu unterscheiden, und kyrillische Titel haben manchmal ein Feld mit der Originalschrift.
          */
         fun marcLesen(xml: ByteArray, isbn: String, verbund: Boolean = false): Pair<Buch, String?>? {
+            val passend = saetze(xml).filter { s -> s.alle("020").any { u -> u.any { (c, w) -> c in "az9" && Isbn.lesen(w.substringBefore(' ')) == isbn } } }
+            // gedruckte Ausgabe (mit Seitenzahl) vor der Online-Ausgabe
+            val s = passend.maxByOrNull { (if (seiten(it) != null) 2 else 0) + (if (textVon(it) != null) 1 else 0) } ?: return null
+            return buch(s, isbn, verbund)?.let { it to textVon(s) }
+        }
+
+        /** Alle Bücher einer Antwort; dasselbe Werk nur einmal, bevorzugt gedruckt. */
+        fun ausgabenLesen(xml: ByteArray): List<Buch> = saetze(xml).sortedBy { seiten(it) == null }.mapIndexedNotNull { i, s ->
+            val isbn = s.alle("020").flatten().filter { it.first in "az9" }.firstNotNullOfOrNull { Isbn.lesen(it.second.substringBefore(' ')) }.orEmpty()
+            buch(s, isbn, false)?.let { Eintrag("treffer-$i", it.werte) } }.filter { it.titel.isNotEmpty() }.distinctBy { b -> Buecher.werkFelder.map { sortierForm(b[it]) } }
+
+        private fun saetze(xml: ByteArray): List<Satz> {
             val fabrik = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true; isExpandEntityReferences = false }
             val wurzel = fabrik.newDocumentBuilder().parse(xml.inputStream()).documentElement
             fun Element.kinder(name: String) = getElementsByTagNameNS("*", name).let { l -> (0 until l.length).map { l.item(it) as Element } }
             // je Datensatz: Feldnummer → Unterfelder (Kennbuchstabe, Text)
-            val saetze = wurzel.kinder("record").filter { it.kinder("datafield").isNotEmpty() && it.namespaceURI.orEmpty().contains("MARC21") }.map { r ->
+            return wurzel.kinder("record").filter { it.kinder("datafield").isNotEmpty() && it.namespaceURI.orEmpty().contains("MARC21") }.map { r ->
                 r.kinder("datafield").map { d -> d.getAttribute("tag") to d.kinder("subfield").map { it.getAttribute("code") to sauber(it.textContent) } } }.map { satz ->
                 // 880 mit „245-01/Cyrl“ = Feld 245 in Originalschrift: an die Stelle der Umschrift setzen
                 val original = satz.filter { it.first == "880" }.mapNotNull { (_, u) -> u.firstOrNull { it.first == "6" }?.second?.takeIf { "/Cyrl" in it }?.let { it.substringBefore('/') to u } }.toMap()
                 if (original.isEmpty()) satz else satz.map { (tag, u) -> val nr = u.firstOrNull { it.first == "6" }?.second?.substringAfter('-'); tag to (original["$tag-$nr"] ?: u) } }
-            fun List<Pair<String, List<Pair<String, String>>>>.alle(tag: String) = filter { it.first == tag }.map { it.second }
-            fun List<Pair<String, String>>.w(code: String) = firstOrNull { it.first == code }?.second.orEmpty()
-            fun textVon(s: List<Pair<String, List<Pair<String, String>>>>) = s.alle("856").firstOrNull { it.w("3") == "Inhaltstext" }?.w("u")?.takeIf { it.startsWith("http") }
-            fun seiten(s: List<Pair<String, List<Pair<String, String>>>>) = s.alle("300").firstNotNullOfOrNull { SEITEN.find(it.w("a"))?.groupValues?.get(1)?.let { z -> Regex("""\d+""").findAll(z).maxOf { n -> n.value.toInt() } } }
-            val passend = saetze.filter { s -> s.alle("020").any { u -> u.any { (c, w) -> c in "az9" && Isbn.lesen(w.substringBefore(' ')) == isbn } } }
-            // gedruckte Ausgabe (mit Seitenzahl) vor der Online-Ausgabe
-            val s = passend.maxByOrNull { (if (seiten(it) != null) 2 else 0) + (if (textVon(it) != null) 1 else 0) } ?: return null
+        }
+        private fun Satz.alle(tag: String) = filter { it.first == tag }.map { it.second }
+        private fun List<Pair<String, String>>.w(code: String) = firstOrNull { it.first == code }?.second.orEmpty()
+        private fun textVon(s: Satz) = s.alle("856").firstOrNull { it.w("3") == "Inhaltstext" }?.w("u")?.takeIf { it.startsWith("http") }
+        private fun seiten(s: Satz) = s.alle("300").firstNotNullOfOrNull { SEITEN.find(it.w("a"))?.groupValues?.get(1)?.let { z -> Regex("""\d+""").findAll(z).maxOf { n -> n.value.toInt() } } }
+
+        private fun buch(s: Satz, isbn: String, verbund: Boolean): Buch? {
             val t = s.alle("245").firstOrNull() ?: return null
             val titel = listOf(t.w("a"), t.w("n"), t.w("p")).filter { it.isNotEmpty() }.joinToString(". ")
             val personen = s.alle("100") + s.alle("700")
@@ -61,15 +85,17 @@ class Buchdaten(private val netz: Netz = EchtesNetz) : Datenquelle {
                 return rolle in codes || verbund && rolle == "aut" && codes.isEmpty() && (wort == "VerfasserIn" || wort.isEmpty() && this in haupt) }
             fun namen(rolle: String) = personen.filter { it.ist(rolle) }.map { Bereinigung.name(umdrehen(it.w("a"))) }.distinct()
             val reihe = (s.alle("800").map { it.w("t") to it.w("v") } + (if (verbund) emptyList() else s.alle("490") + s.alle("830")).map { it.w("a") to it.w("v") })
-                .firstNotNullOfOrNull { (n, v) -> Regex("""\d+""").find(v)?.value?.toInt()?.takeIf { it in 1..99 && n.isNotEmpty() }?.let { n.trim('[', ']', ' ') to it.toString() } }
+                .firstNotNullOfOrNull { (n, v) -> Regex("""\d+""").find(v)?.value?.toInt()?.takeIf { it in 1..99 && n.isNotEmpty() }?.let { reihenname(n, haupt.firstOrNull()?.w("a").orEmpty()) to it.toString() } }
             val sauberTitel = Bereinigung.titel(titel, t.w("b"), reihe?.first.orEmpty(), reihe?.second.orEmpty())
             val v = s.alle("264").firstOrNull() ?: s.alle("260").firstOrNull().orEmpty()
             return Buch(Isbn.kennung(isbn), isbn, sauberTitel.titel, sauberTitel.untertitel, namen("aut"), namen("trl"), v.w("b").trimEnd(']', ' ').removeSurrounding("\""),
                 Regex("""\d{4}""").find(v.w("c"))?.value.orEmpty(), seiten(s), SPRACHEN[s.alle("041").firstOrNull()?.w("a")].orEmpty(),
                 reihe = sauberTitel.reihe, band = sauberTitel.band,
                 genres = genres(s.alle("653").map { it.w("a") }, s.alle("655").map { it.w("a") }, s.alle("082").map { it.w("a") }),
-                schlagworte = schlagworte(s.alle("653").map { it.w("a") }, namen("aut") + sauberTitel.titel)) to textVon(s)
+                schlagworte = schlagworte(s.alle("653").map { it.w("a") }, namen("aut") + sauberTitel.titel))
         }
+        /** „Adam, A. B., Die Reihe“ und „Die Reihe / A. B. Adam“ → „Die Reihe“. */
+        private fun reihenname(n: String, person: String) = n.trim('[', ']', ' ').let { if (person.isEmpty()) it else it.removePrefix("$person, ").removeSuffix(" / ${umdrehen(person)}") }
 
         private val SPRACHEN = mapOf("ger" to "de", "eng" to "en", "fre" to "fr", "spa" to "es", "ita" to "it", "por" to "pt", "pol" to "pl", "rus" to "ru", "ukr" to "uk", "bul" to "bg", "srp" to "sr")
         /** „383 Seiten“, „431 S.“, „250 p.“, auch mit Vorspann: „280, 8 S“ */

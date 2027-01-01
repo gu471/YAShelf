@@ -30,6 +30,7 @@ class YAShelfAppTest {
         override suspend fun bild(datei: String): ByteArray? = if (datei == "t.jpg") ByteArray(9) else null
         override suspend fun anlegen(nummer: String): Quelle.Ergebnis { dazu("n$nummer", mapOf("titel" to "Neues $nummer", "isbn" to nummer)); return Quelle.Ergebnis("Angelegt", "n$nummer") }
         override suspend fun ergaenzen(ids: List<String>, fortschritt: (Int, Int) -> Unit): Quelle.Ergebnis { gesuchteIds = ids; return Quelle.Ergebnis("${ids.size} geprüft") }
+        var antwort = Datenquelle.Ausgaben(emptyList()); var gefragt = ""; override suspend fun ausgaben(titel: String, person: String) = antwort.also { gefragt = "$titel|$person" }
         var gesuchteIds: List<String> = emptyList()
     }
     private fun probe() = Probe(Buch("p1", titel = "Abgrund", reihe = "Parabel", band = "1", autoren = listOf("P. Pohlmann"), genres = listOf("Horror")),
@@ -67,6 +68,19 @@ class YAShelfAppTest {
         onNodeWithTag("nur-genres").assertTextEquals("Genres: 1").performClick(); onNodeWithTag("fehlt-x").assertDoesNotExist(); onNodeWithTag("nur-genres").performClick()
         onNodeWithTag("offene-suchen").assertTextEquals("1 im Netz suchen").performClick(); waitForIdle(); assertTrue(q.gesuchteIds == listOf("p3")); onNodeWithTag("erneut-suchen").performClick(); waitForIdle(); assertTrue(q.gesuchteIds == listOf("x"))
         onNodeWithTag("fehlt-x").performClick(); onNodeWithTag("bearbeiten").assertExists(); onNodeWithTag("zurueck").performClick(); onNodeWithTag("fehltliste").assertExists()
+    }
+    @Test fun andereAusgabeSuchen() = runComposeUiTest {
+        val q = probe(); q.setzen("n", mapOf(Buecher.ISBN to "9783000001017")); setContent { YAShelfApp(q) }
+        onNodeWithTag("buch-x").performClick(); onNodeWithTag("ausgabe-suchen").assertDoesNotExist(); onNodeWithTag("zurueck").performClick()   // Titel und Autor sind da
+        onNodeWithTag("buch-n").performClick(); onNodeWithTag("ausgabe-suchen").performScrollTo().performClick()
+        onNodeWithTag("ausgabe-los").performClick(); waitForIdle(); assertTrue(q.gefragt == "", "ohne Titel keine Suche")
+        onNodeWithTag("ausgabe-titel").performTextInput("Ebbe"); onNodeWithTag("ausgabe-person").performTextInput("Pohlmann"); onNodeWithTag("ausgabe-los").performClick(); waitForIdle()
+        assertTrue(q.gefragt == "Ebbe|Pohlmann"); onNodeWithTag("ausgabe-stand").assertTextContains("Nichts gefunden", substring = true)
+        q.antwort = Datenquelle.Ausgaben(emptyList(), "aus"); onNodeWithTag("ausgabe-los").performClick(); waitForIdle(); onNodeWithTag("ausgabe-stand").assertTextEquals("Keine Verbindung (aus).")
+        q.antwort = Datenquelle.Ausgaben(listOf(Buch("treffer-0", isbn = "9783551551672", titel = "Ebbe", autoren = listOf("P. Pohlmann"), reihe = "Parabel", band = "3", seiten = 99, verlag = "Haus")))
+        onNodeWithTag("ausgabe-los").performClick(); waitForIdle(); q.kaputt = true; onNodeWithTag("ausgabe-treffer-0").performClick(); onNodeWithTag("meldung").assertExists(); q.kaputt = false
+        onNodeWithTag("ausgabe-treffer-0").performClick(); onNodeWithTag("bearbeiten").assertExists(); onNodeWithTag("ausgabe-suchen").assertDoesNotExist()
+        val b = q.bestand.eintraege.first { it.id == "n" }; assertTrue(b.titel == "Ebbe" && b.band == "3" && b.isbn == "9783000001017" && b.seiten == null && b.verlag.isEmpty(), "$b")
     }
     @Test fun genreSeite() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }
