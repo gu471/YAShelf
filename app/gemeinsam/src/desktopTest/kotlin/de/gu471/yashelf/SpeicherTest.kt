@@ -42,7 +42,9 @@ class SpeicherTest {
     }
     @Test fun handgriff() { val b = Buch("a", titel = "A", tags = listOf("x"), gelesen = true)
         assertEquals(mapOf(Feld.TAGS to "x\ny"), Handgriff(Feld.TAGS, true, "y").auf(b)); assertEquals(emptyMap(), Handgriff(Feld.TAGS, true, "x").auf(b)); assertEquals(mapOf(Feld.TAGS to ""), Handgriff(Feld.TAGS, false, "x").auf(b)); assertEquals(emptyMap(), Handgriff(Feld.TAGS, false, "q").auf(b))
-        assertEquals(emptyMap(), Handgriff(Buecher.GELESEN, true).auf(b)); assertEquals(mapOf(Buecher.GELESEN to ""), Handgriff(Buecher.GELESEN, false).auf(b)) }
+        assertEquals(emptyMap(), Handgriff(Buecher.GELESEN, true).auf(b)); assertEquals(mapOf(Buecher.GELESEN to ""), Handgriff(Buecher.GELESEN, false).auf(b))
+        val l = emptyList<Handgriff>().mit(Handgriff(Buecher.GELESEN, false)).mit(Handgriff(Buecher.GELESEN, true)).mit(Handgriff(Feld.TAGS, true, "y")).mit(Handgriff(Feld.TAGS, true, "z")).mit(Handgriff(Feld.TAGS, false, "x")); assertEquals(4, l.size, "Widersprüchliches ersetzt")
+        assertEquals(mapOf(Feld.TAGS to "y\nz"), l.auf(b), "gelesen ist es schon"); assertEquals(mapOf(Buecher.GELESEN to "ja"), l.auf(Buch("c", tags = listOf("y", "z")))); assertEquals(emptyMap(), l.auf(b.mit(Feld.TAGS, "y\nz"))) }
     @Test fun geloeschtesBuchNeuAnlegenZeigtNichtsAltes() {
         val t = s("pc"); t.anlegen(listOf(buch)); assertTrue(t.setzen(listOf(Triple(buch.id, GELOESCHT, "ja"))).eintraege.isEmpty())
         val neu = Buch(buch.id, isbn = buch.isbn, titel = "N"); t.anlegen(listOf(neu)); assertEquals(neu, t.laden().eintraege.single())

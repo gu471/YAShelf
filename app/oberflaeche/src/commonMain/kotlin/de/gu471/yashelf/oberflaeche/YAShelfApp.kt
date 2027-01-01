@@ -138,7 +138,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             Seite.Fehlt -> FehltSeite(quelle.bestand, laeuft, zurueck, { zu(Seite.Einzeln(it)) }, laden)
             Seite.Wlan -> geraet.wlan?.let { WlanSeite(it, zurueck) }
             is Seite.Import -> CsvSeite(s.name, s.tabelle, quelle.bestand, quelle.datumHeute, zurueck) { plan -> einspielen(plan, "import") { tr("Importiert: {0} neu, {1} geändert", plan.neu.size, plan.aenderungen.size) } }
-            Seite.Viele -> VieleSeite(viele, quelle.bestand, zurueck) { l -> einspielen(Importplan(emptyList(), l, 0, emptyList(), emptyList()), "viele") { viele.gewaehlt.clear(); viele.meldung = ""; viele.feld = null; viele.wert = ""; tr("{0} geändert", l.size) } }
+            Seite.Viele -> VieleSeite(viele, quelle.bestand, zurueck) { l -> einspielen(Importplan(emptyList(), l, 0, emptyList(), emptyList()), "viele") { viele.leeren(); tr("{0} geändert", l.size) } }
             Seite.Papierkorb -> PapierkorbSeite(quelle.bestand, quelle.letzte, zurueck, { if (!laeuft) { laeuft = true; ablauf.launch { try { fehler = quelle.zuruecknehmen()?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) hinweis = tr("Zurückgenommen.") } finally { laeuft = false } } } }) { id -> fehler = quelle.zurueckholen(id)?.let { tr("Nicht gespeichert: {0}", it) } }
             Seite.Laden -> LadenSeite(ladenlauf, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
             Seite.Stapel -> StapelSeite(scan, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
