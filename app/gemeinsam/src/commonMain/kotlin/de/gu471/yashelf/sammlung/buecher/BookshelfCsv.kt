@@ -64,6 +64,8 @@ object Bereinigung {
     private val AUSGABE = Regex("""\s*\((?:German Edition|Deutsche Ausgabe)\)""", RegexOption.IGNORE_CASE)
     private val KLAMMER = Regex("""\s*\(([^()#]+?),?\s*#(\d+(?:\.\d+)?)\)\s*$""")
     private val ANHANG = Regex("""\s+[–—-]\s+|:\s+|\s+\(""")
+    /** „Roman - Das große Epos vom Autor von …“: Werbung, kein Untertitel. */
+    private val WERBUNG = Regex("""^(?:Science[- ]Fiction[- ]Thriller|Roman|Thriller)\s+[–—-]\s.*""", RegexOption.IGNORE_CASE)
     private val FLOSKEL = Regex("""^(?:Science[- ]Fiction[- ]Thriller|Roman|Thriller)$""", RegexOption.IGNORE_CASE)
 
     /** „Titel (Reihe, #2)“ → Reihe + Band; die deutsche Reihe aus dem Titel geht vor der englischen aus der Spalte. */
@@ -74,7 +76,7 @@ object Bereinigung {
         if (teile.size > 1 && FLOSKEL.matches(teile.last())) t = teile.dropLast(1).joinToString(": ")
         // „Die Probe – Die Reihe“: Der angehängte Reihenname steht schon im eigenen Feld
         if (r.isNotEmpty()) ANHANG.findAll(t).firstOrNull { it.range.first > 0 && reihenForm(t.substring(it.range.last + 1)) == reihenForm(r) }?.let { t = t.substring(0, it.range.first).trim() }
-        val u = untertitel.split(" ; ").filterNot(FLOSKEL::matches).joinToString(" ; ").takeUnless { it.isEmpty() || FLOSKEL.matches(it) || t.endsWith(it) }.orEmpty()
+        val u = untertitel.split(" ; ").filterNot { FLOSKEL.matches(it) || WERBUNG.matches(it) }.joinToString(" ; ").takeUnless { it.isEmpty() || FLOSKEL.matches(it) || t.endsWith(it) }.orEmpty()
         return Titel(t, u, r, b)
     }
 

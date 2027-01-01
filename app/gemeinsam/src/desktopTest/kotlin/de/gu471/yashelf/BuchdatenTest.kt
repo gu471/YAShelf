@@ -65,6 +65,9 @@ class BuchdatenTest {
         assertEquals("o", Liste.doppelt(listOf(mit, ohne), mit, Buecher)?.id); assertEquals("m", Liste.doppelt(listOf(mit, ohne), ohne, Buecher)?.id)
         assertNull(Liste.doppelt(listOf(mit, Buch("n", isbn = "9783000001017", titel = "Die Probe")), mit, Buecher), "zwei Ausgaben"); assertNull(Liste.doppelt(listOf(ohne, Buch("o2", titel = "Die Probe")), ohne, Buecher), "zwei Exemplare")
     }
+    @Test fun werbungIstKeinUntertitel() { fun u(t: String) = Bereinigung.titel("Die Probe", t, "", "").untertitel
+        for (w in listOf("Roman - Das große Epos vom Autor von X", "Thriller – Der Bestseller", "Roman", "roman - x ; Thriller")) assertEquals("", u(w), w)
+        for (w in listOf("Romanze - ein Versuch", "Am Rand der Wüste", "Ein Roman - in Briefen", "Roman-Biografie")) assertEquals(w, u(w)) }
     @Test fun reihenZuordnen() {
         fun t(titel: String, reihe: String) = Bereinigung.titel(titel, "", reihe, "2").titel
         assertEquals("Die Probe", t("Die Probe – Adam’s Welt", "Adam's Welt-Serie")); assertEquals("Die Probe", t("Die Probe (Adams Welt)", "Adams Welt")); assertEquals("Die Probe: Teil - eins", t("Die Probe: Teil - eins", "Adams Welt"))
