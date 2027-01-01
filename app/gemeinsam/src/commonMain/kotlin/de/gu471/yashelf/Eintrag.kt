@@ -49,8 +49,10 @@ class Feld(val schluessel: String, private val bezeichnung: String, val art: Art
         val TEXTFOTO = Feld("textfoto", "Textfoto", eingabe = false, suchbar = false)
         /** Tag der letzten vollständigen Suche im Netz; danach noch Fehlendes kennt keine Quelle. */
         val GESUCHT = Feld("gesucht", "Zuletzt gesucht", Art.DATUM, eingabe = false, suchbar = false)
+        /** „ja“ = steht nur auf der Wunschliste, ist noch nicht da. */
+        val WUNSCH = Feld("wunsch", "Wunsch", Art.JA_NEIN, eingabe = false)
         /** Reihenfolge = Reihenfolge auf der Bearbeiten-Seite. */
-        val VERWALTUNG = listOf(HINZUGEFUEGT, COVER, SCHLAGWORTE, GENRES, TAGS, GESUCHT)
+        val VERWALTUNG = listOf(HINZUGEFUEGT, COVER, SCHLAGWORTE, GENRES, TAGS, GESUCHT, WUNSCH)
     }
     fun mitName(name: String) = Feld(schluessel, name, art, eingabe, info, suchbar)
 }
@@ -74,7 +76,7 @@ class Eintrag(val id: String, werte: Map<Feld, String>) {
     val beschreibung get() = this[Feld.BESCHREIBUNG]; val anmerkung get() = this[Feld.ANMERKUNG]
     val genres get() = liste(Feld.GENRES); val tags get() = liste(Feld.TAGS); val schlagworte get() = liste(Feld.SCHLAGWORTE)
     val bewertung: Double? get() = this[Feld.BEWERTUNG].toDoubleOrNull(); val hinzugefuegt get() = this[Feld.HINZUGEFUEGT]
-    val cover get() = this[Feld.COVER]; val textfoto get() = this[Feld.TEXTFOTO]; val gesucht get() = this[Feld.GESUCHT]
+    val cover get() = this[Feld.COVER]; val textfoto get() = this[Feld.TEXTFOTO]; val gesucht get() = this[Feld.GESUCHT]; val wunsch get() = this[Feld.WUNSCH] == "ja"
 }
 
 fun List<String>.alsText() = joinToString("\n")

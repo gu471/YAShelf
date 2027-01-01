@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 @Composable internal fun Nummernpflege(b: Eintrag, quelle: Quelle, ablauf: CoroutineScope, nachgetragen: (String) -> Unit, gezeigt: (String) -> Unit) {
     val art = quelle.sammlung; val f = LocalFarben.current; val geraet = LocalGeraet.current
     var fehler by remember(b.id) { mutableStateOf<String?>(null) }; var gleicheNummer by remember(b.id) { mutableStateOf<String?>(null) }; var sicher by remember(b.id) { mutableStateOf(false) }
-    val anderer = quelle.bestand.eintraege.firstOrNull { it.id == gleicheNummer } ?: remember(quelle.bestand, b) { Liste.doppelt(quelle.bestand.eintraege, b, art) }
+    val anderer = gleicheNummer?.let(quelle.bestand::eintrag) ?: remember(quelle.bestand, b) { Liste.doppelt(quelle.bestand.gleicheListe(b), b, art) }
     if (anderer != null) Column(Modifier.fillMaxWidth().background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp).testTag("doppelt"), Arrangement.spacedBy(8.dp)) {
         // der Eintrag mit Nummer bleibt: An ihr erkennt jedes Gerät das Stück wieder
         val (bleibt, weg) = if (art.nummer(b).isNotEmpty()) b to anderer else anderer to b

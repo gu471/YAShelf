@@ -42,24 +42,30 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
         return name
     }
 
-    override suspend fun anlegen(nummer: String): Quelle.Ergebnis {
+    override fun erhalten(id: String) = setzen(id, mapOf(Feld.WUNSCH to "", Feld.HINZUGEFUEGT to heute()))
+    private fun schonDa(e: Eintrag) = if (e.wunsch) tr("Steht auf deiner Wunschliste: {0}", sammlung.name(e)) else tr("Schon vorhanden: {0}", sammlung.name(e))
+
+    override suspend fun anlegen(nummer: String, wunsch: Boolean): Quelle.Ergebnis {
         val art = sammlung.nummer.name; val nr = sammlung.nummerLesen(nummer) ?: return Quelle.Ergebnis(tr("„{0}“ ist keine gültige {1}.", nummer, art))
-        bestand.eintraege.firstOrNull { sammlung.nummer(it) == nr }?.let { return Quelle.Ergebnis(tr("Schon vorhanden: {0}", it.titel.ifEmpty { nr }), it.id) }
+        bestand.alle.firstOrNull { sammlung.nummer(it) == nr }?.let { return Quelle.Ergebnis(schonDa(it), it.id) }
         val id = sammlung.kennung(nr)
         // erst die Nummer sichern, dann suchen: ohne Netz oder bei Abbruch ist das Stück trotzdem erfasst
-        sicher { speicher.anlegen(listOf(Eintrag(id, mapOf(sammlung.nummer to nr, Feld.HINZUGEFUEGT to heute())))); bestand = speicher.bestand() }?.let { return Quelle.Ergebnis(tr("Nicht gespeichert: {0}", it)) }
-        val fehler = einesErgaenzen(bestand.eintraege.first { it.id == id }).fehler
-        val b = bestand.eintraege.firstOrNull { it.id == id }; val titel = b?.titel.orEmpty()
-        if (b != null && Liste.doppelt(bestand.eintraege, b, sammlung) != null) return Quelle.Ergebnis(tr("Angelegt: {0}. Steht auch ohne {1} in der App: öffnen und zusammenführen.", titel, art), id, doppelt = true)
-        return Quelle.Ergebnis(when { titel.isNotEmpty() -> tr("Angelegt: {0}", titel); fehler != null -> tr("{0} gespeichert, aber keine Verbindung ({1}). Später „Fehlendes laden“.", art, fehler)
+        sicher { speicher.anlegen(listOf(Eintrag(id, mapOf(sammlung.nummer to nr, Feld.HINZUGEFUEGT to heute(), Feld.WUNSCH to if (wunsch) "ja" else "")))); bestand = speicher.bestand() }?.let { return Quelle.Ergebnis(tr("Nicht gespeichert: {0}", it)) }
+        val fehler = einesErgaenzen(bestand.alle.first { it.id == id }).fehler
+        val b = bestand.alle.firstOrNull { it.id == id }; val titel = b?.titel.orEmpty()
+        if (b != null && Liste.doppelt(bestand.gleicheListe(b), b, sammlung) != null) return Quelle.Ergebnis(tr("Angelegt: {0}. Steht auch ohne {1} in der App: öffnen und zusammenführen.", titel, art), id, doppelt = true)
+        // dasselbe Werk auf der jeweils anderen Liste: nur sagen, nichts verschieben
+        if (b != null && titel.isNotEmpty() && Liste.andereAusgabe(if (wunsch) bestand.eintraege else bestand.wuensche, b, sammlung) != null)
+            return Quelle.Ergebnis(if (wunsch) tr("Vorgemerkt: {0}. Eine andere Ausgabe hast du schon.", titel) else tr("Angelegt: {0}. Eine andere Ausgabe steht auf deiner Wunschliste.", titel), id, doppelt = true)
+        return Quelle.Ergebnis(when { titel.isNotEmpty() -> if (wunsch) tr("Vorgemerkt: {0}", titel) else tr("Angelegt: {0}", titel); fehler != null -> tr("{0} gespeichert, aber keine Verbindung ({1}). Später „Fehlendes laden“.", art, fehler)
             daten == null -> tr("{0} gespeichert. Bitte von Hand ausfüllen.", art); else -> tr("{0} gespeichert, aber keine Quelle kennt sie. Bitte von Hand ausfüllen.", art) }, id)
     }
 
     override suspend fun anlegenOhneNummer(eintrag: Eintrag, trotzdem: Boolean): Quelle.Ergebnis {
         if (eintrag.titel.isBlank()) return Quelle.Ergebnis(tr("Der Titel darf nicht leer sein."))
-        val da = bestand.eintraege.firstOrNull { it.id == eintrag.id } ?: Liste.andereAusgabe(bestand.eintraege, eintrag, sammlung)
-        if (da != null && !trotzdem) return Quelle.Ergebnis(tr("Schon vorhanden: {0}", da.titel), da.id, doppelt = true)
-        val vergeben = bestand.eintraege.map { it.id }.toSet()
+        val da = bestand.alle.firstOrNull { it.id == eintrag.id } ?: Liste.andereAusgabe(bestand.alle, eintrag, sammlung)
+        if (da != null && !trotzdem) return Quelle.Ergebnis(schonDa(da), da.id, doppelt = true)
+        val vergeben = bestand.alle.map { it.id }.toSet()
         val id = if (eintrag.id !in vergeben) eintrag.id else (2..99).map { "${eintrag.id}-$it" }.first { it !in vergeben }
         sicher { speicher.anlegen(listOf(Eintrag(id, eintrag.werte + (Feld.HINZUGEFUEGT to heute())))); bestand = speicher.bestand() }?.let { return Quelle.Ergebnis(tr("Nicht gespeichert: {0}", it)) }
         return Quelle.Ergebnis(tr("Angelegt: {0}", eintrag.titel), id)
@@ -67,18 +73,18 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
 
     override suspend fun nummerNachtragen(id: String, nummer: String): Quelle.Ergebnis {
         val art = sammlung.nummer.name; val nr = sammlung.nummerLesen(nummer) ?: return Quelle.Ergebnis(tr("„{0}“ ist keine gültige {1}.", nummer, art))
-        bestand.eintraege.firstOrNull { sammlung.nummer(it) == nr }?.let { return Quelle.Ergebnis(tr("Diese {0} hat schon: {1}", art, it.titel.ifEmpty { nr }), it.id, doppelt = true) }
-        val b = bestand.eintraege.firstOrNull { it.id == id } ?: return Quelle.Ergebnis(tr("{0} nicht gefunden", sammlung.einzahl)); val neu = Eintrag(sammlung.kennung(nr), b.werte + (sammlung.nummer to nr) - Feld.GESUCHT)
+        bestand.alle.firstOrNull { sammlung.nummer(it) == nr }?.let { return Quelle.Ergebnis(tr("Diese {0} hat schon: {1}", art, it.titel.ifEmpty { nr }), it.id, doppelt = true) }
+        val b = bestand.alle.firstOrNull { it.id == id } ?: return Quelle.Ergebnis(tr("{0} nicht gefunden", sammlung.einzahl)); val neu = Eintrag(sammlung.kennung(nr), b.werte + (sammlung.nummer to nr) - Feld.GESUCHT)
         sicher { speicher.umziehen(neu, id); bestand = speicher.bestand() }?.let { return Quelle.Ergebnis(tr("Nicht gespeichert: {0}", it)) }
         return Quelle.Ergebnis("", neu.id)
     }
-    override fun zusammenfuehren(bleibt: String, weg: String): String? { val a = bestand.eintraege.firstOrNull { it.id == bleibt }; val b = bestand.eintraege.firstOrNull { it.id == weg }
+    override fun zusammenfuehren(bleibt: String, weg: String): String? { val a = bestand.alle.firstOrNull { it.id == bleibt }; val b = bestand.alle.firstOrNull { it.id == weg }
         if (a == null || b == null || a.id == b.id) return tr("{0} nicht gefunden", sammlung.einzahl)
         return sicher { speicher.umziehen(sammlung.zusammengefuehrt(a, b), b.id); bestand = speicher.bestand() } }
 
     override suspend fun nachschlagen(nummer: String) = withContext(Dispatchers.IO) { daten?.suchen(nummer, mitBild = false, mitText = false)?.eintrag?.takeIf { it.titel.isNotEmpty() } }
 
-    override suspend fun ausgaben(titel: String, person: String) = withContext(Dispatchers.IO) { daten?.ausgaben(titel, person) ?: Datenquelle.Ausgaben(emptyList()) }.let { a -> Datenquelle.Ausgaben(a.treffer.map { Liste.reiheAngleichen(bestand.eintraege, it) }, a.fehler) }
+    override suspend fun ausgaben(titel: String, person: String) = withContext(Dispatchers.IO) { daten?.ausgaben(titel, person) ?: Datenquelle.Ausgaben(emptyList()) }.let { a -> Datenquelle.Ausgaben(a.treffer.map { Liste.reiheAngleichen(bestand.alle, it) }, a.fehler) }
 
     private class Ergaenzt(val felder: Set<Feld> = emptySet(), val fehler: String? = null, val gedrosselt: Boolean = false)
 
@@ -86,10 +92,10 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
     private suspend fun einesErgaenzen(b: Eintrag, angaben: Boolean = true): Ergaenzt = if (daten == null) Ergaenzt() else try {
         val f = withContext(Dispatchers.IO) { daten.suchen(sammlung.nummer(b), mitBild = b.cover.isEmpty(), mitAngaben = angaben && sammlung.angabenFehlen(b), mitText = b.beschreibung.isEmpty()) }
         // Stand von jetzt, nicht von vor dem Laden: inzwischen Eingegebenes bleibt
-        val alt = bestand.eintraege.firstOrNull { it.id == b.id }
+        val alt = bestand.alle.firstOrNull { it.id == b.id }
         if (alt == null) Ergaenzt() else {
             val bild = f.bild?.takeIf { alt.cover.isEmpty() }?.let { withContext(Dispatchers.IO) { bildSpeichern(b.id, it) } }
-            val fund = Liste.reiheAngleichen(bestand.eintraege, f.eintrag); val neu = sammlung.ergaenzt(alt, if (bild != null) fund.mit(Feld.COVER, bild) else fund)
+            val fund = Liste.reiheAngleichen(bestand.alle, f.eintrag); val neu = sammlung.ergaenzt(alt, if (bild != null) fund.mit(Feld.COVER, bild) else fund)
             // Nur eine vollständige, störungsfreie Suche zählt als „gesucht“; sonst bleibt der Eintrag für das nächste Mal vorgemerkt
             val fertig = angaben && f.fehler.isEmpty() && sammlung.fehlt(neu).isNotEmpty()
             val werte = sammlung.felder.filter { neu[it] != alt[it] }.associateWith { neu[it] } + if (fertig && alt.gesucht != heute()) mapOf(Feld.GESUCHT to heute()) else emptyMap()
@@ -100,7 +106,7 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
 
     override suspend fun ergaenzen(ids: List<String>, fortschritt: (Int, Int) -> Unit): Quelle.Ergebnis = coroutineScope {
         val fertig = AtomicInteger(); val grenze = Semaphore(2); val gedrosselt = java.util.concurrent.atomic.AtomicBoolean()
-        val offen = bestand.eintraege.filter { it.id in ids && sammlung.ergaenzbar(it) }
+        val offen = bestand.alle.filter { it.id in ids && sammlung.ergaenzbar(it) }
         if (offen.isEmpty()) return@coroutineScope Quelle.Ergebnis(tr("Es fehlt nichts."))
         fortschritt(0, offen.size)
         val funde = offen.map { b -> async { grenze.withPermit {

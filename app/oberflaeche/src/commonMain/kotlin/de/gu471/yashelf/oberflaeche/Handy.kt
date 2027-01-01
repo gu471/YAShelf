@@ -69,9 +69,9 @@ internal class Scanlauf(art: Sammlung) {
     val geraet = LocalGeraet.current; val f = LocalFarben.current; val stapel = lauf.stapel; val zeilen = lauf.zeilen; val fehler = lauf.fehler
     Kopf(tr("{0} scannen", quelle.sammlung.mehrzahl), zurueck)
     Nummernkamera(quelle.sammlung) { code ->
-        stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { i -> quelle.bestand.eintraege.any { quelle.sammlung.nummer(it) == i } }?.let { (nr, art) ->
+        stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { i -> quelle.bestand.alle.any { quelle.sammlung.nummer(it) == i } }?.let { (nr, art) ->
             val neu = art == Stapel.Art.NEU; geraet.rueckmeldung(neu); zeilen.add(0, Scanzeile(zeilen.size, nr, !neu))
-            if (neu) ablauf.launch { val e = quelle.anlegen(nr); if (e.id == null || e.doppelt || quelle.bestand.eintraege.none { quelle.sammlung.nummer(it) == nr && it.titel.isNotEmpty() }) fehler[nr] = e.meldung }
+            if (neu) ablauf.launch { val e = quelle.anlegen(nr); if (e.id == null || e.doppelt || quelle.bestand.alle.none { quelle.sammlung.nummer(it) == nr && it.titel.isNotEmpty() }) fehler[nr] = e.meldung }
         } }
     val neue = zeilen.count { !it.schonDa }
     Schrift(if (zeilen.isEmpty()) quelle.sammlung.texte.scanHinweis else tr("{0} neu, {1} schon vorhanden", neue, zeilen.size - neue),
@@ -79,12 +79,12 @@ internal class Scanlauf(art: Sammlung) {
     // Neuestes steht oben; ohne das hielte die Liste an der bisherigen Stelle fest
     val stand = rememberLazyListState(); LaunchedEffect(zeilen.size) { if (zeilen.isNotEmpty()) stand.scrollToItem(0) }
     LazyColumn(Modifier.testTag("scanliste"), stand) { items(zeilen, { it.lauf }) { z ->
-        val b = quelle.bestand.eintraege.firstOrNull { quelle.sammlung.nummer(it) == z.nr }
+        val b = quelle.bestand.alle.firstOrNull { quelle.sammlung.nummer(it) == z.nr }
         Row(Modifier.fillMaxWidth().testTag("scan-${z.lauf}").clickable(enabled = b != null) { b?.let { oeffnen(it.id) } }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Cover(b?.cover.orEmpty(), b?.titel.orEmpty(), 34.dp)
             Column(Modifier.weight(1f)) {
                 Schrift(b?.titel?.ifEmpty { null } ?: z.nr, fett = true, zeilen = 2)
-                Schrift(if (z.schonDa) tr("Schon vorhanden") else fehler[z.nr] ?: if (b?.titel.isNullOrEmpty()) tr("Wird gesucht …") else tr("Neu"), gross = 13, farbe = if (z.schonDa) f.akzent else f.leise)
+                Schrift(if (z.schonDa) { if (b?.wunsch == true) tr("Steht auf deiner Wunschliste") else tr("Schon vorhanden") } else fehler[z.nr] ?: if (b?.titel.isNullOrEmpty()) tr("Wird gesucht …") else tr("Neu"), gross = 13, farbe = if (z.schonDa) f.akzent else f.leise)
             }
         }
         Linie()

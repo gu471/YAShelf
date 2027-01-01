@@ -57,14 +57,21 @@ private class Ausgabensuche(titel: String, person: String) {
 
 /** Neu anlegen ohne Nummer: Titel und Person eintippen oder mit der Kamera lesen, dann einen Treffer nehmen oder ohne anlegen. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun OhneNummerSeite(quelle: Quelle, zurueck: () -> Unit, fertig: (String) -> Unit) {
-    val art = quelle.sammlung; val f = LocalFarben.current; val ablauf = rememberCoroutineScope(); val s = remember { Ausgabensuche("", "") }; val kamera = LocalGeraet.current.textkamera
+@Composable internal fun OhneNummerSeite(start: Seite.OhneNummer, quelle: Quelle, zurueck: () -> Unit, fertig: (String) -> Unit) {
+    val art = quelle.sammlung; val f = LocalFarben.current; val ablauf = rememberCoroutineScope(); val s = remember { Ausgabensuche(start.titel, start.person) }; val kamera = LocalGeraet.current.textkamera
     var liest by remember { mutableStateOf(false) }; val gesammelt = remember { Textzeilen() }; var zeilen by remember { mutableStateOf(emptyList<String>()) }; var fuerPerson by remember { mutableStateOf(false) }
     var offen by remember { mutableStateOf<String?>(null) }; var stand by remember { mutableStateOf<Quelle.Ergebnis?>(null) }; var wunsch by remember { mutableStateOf<Eintrag?>(null) }; var speichert by remember { mutableStateOf(false) }
     fun anlegen(e: Eintrag, trotzdem: Boolean = false) { if (speichert) return; speichert = true; wunsch = e
         ablauf.launch { try { val r = quelle.anlegenOhneNummer(e, trotzdem); if (r.id != null && !r.doppelt) fertig(r.id) else stand = r } finally { speichert = false } } }
-    fun eingabe() = Eintrag("", mapOf(Feld.TITEL to s.titel.trim()) + (art.personen?.let { mapOf(it to s.person.split(',', ';').map(String::trim).filter(String::isNotEmpty).alsText()) } ?: emptyMap()))
-    Kopf(tr("{0} ohne {1}", art.einzahl, art.nummer.name), zurueck)
+    /** Wunsch nach einem Treffer: Hat er eine Nummer, kommt sie mit, damit der Laden-Scan ihn erkennt. */
+    fun vormerken(a: Eintrag) { val nr = art.nummer(a); if (nr.isEmpty()) { anlegen(art.ohneNummer(a, true).mit(Feld.WUNSCH, "ja")); return }; if (speichert) return; speichert = true; wunsch = null
+        ablauf.launch { try { val r = quelle.anlegen(nr, true); if (r.id != null) fertig(r.id) else stand = r } finally { speichert = false } } }
+    // Mit vorgegebener Reihe zuerst suchen und den gesuchten Band nach oben
+    LaunchedEffect(Unit) { if (start.titel.isNotEmpty() && start.person.isNotEmpty()) s.los(quelle) }
+    fun rang(a: Eintrag) = if (start.reihe.isEmpty()) 0 else if (reihenForm(a.reihe) != reihenForm(start.reihe)) 2 else if (a.band == start.band) 0 else 1
+    fun eingabe() = Eintrag("", mapOf(Feld.TITEL to s.titel.trim()) + (art.personen?.let { mapOf(it to s.person.split(',', ';').map(String::trim).filter(String::isNotEmpty).alsText()) } ?: emptyMap()) +
+        mapOf(Feld.REIHE to start.reihe, Feld.BAND to start.band).filterValues { it.isNotEmpty() } + if (start.wunsch) mapOf(Feld.WUNSCH to "ja") else emptyMap())
+    Kopf(if (start.band.isNotEmpty()) tr("{0}: Band {1} vormerken", start.reihe, start.band) else if (start.wunsch) tr("{0} vormerken", art.einzahl) else tr("{0} ohne {1}", art.einzahl, art.nummer.name), zurueck)
     LazyColumn(Modifier.fillMaxSize().widthIn(max = 820.dp).testTag("ohneliste")) {
         item { Column(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(12.dp)) {
             if (kamera != null) {
@@ -81,11 +88,12 @@ private class Ausgabensuche(titel: String, person: String) {
                 if (e.doppelt) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Schild(tr("{0} öffnen", art.einzahl), true, "ohne-oeffnen") { e.id?.let(fertig) }; Schild(tr("Trotzdem anlegen"), kennung = "ohne-trotzdem") { wunsch?.let { anlegen(it, true) } } } }
             s.ergebnis?.let { e -> Schrift(when { e.fehler != null -> tr("Keine Verbindung ({0}).", e.fehler!!); e.treffer.isEmpty() -> tr("Nichts gefunden."); else -> tr("{0} Treffer. Passenden antippen.", e.treffer.size) }, Modifier.testTag("ausgabe-stand"), fett = true)
                 if (e.treffer.size > 9) Schrift(tr("Zu viele? Verlag oder Jahr hinter den Titel schreiben und noch einmal suchen."), gross = 14, farbe = f.leise) }
-            if (s.titel.isNotBlank()) Schild(tr("Ohne Treffer anlegen"), kennung = "ohne-anlegen") { anlegen(art.ohneNummer(eingabe(), false)) }
+            if (s.titel.isNotBlank()) Schild(tr("Ohne Treffer anlegen"), kennung = "ohne-anlegen") { anlegen(eingabe().let { e -> art.ohneNummer(e, false).let { if (e.wunsch) it.mit(Feld.WUNSCH, "ja") else it } }) }
         } }
         // Ausgaben ohne Nummer zuerst: Auf dem eigenen Stück steht ja auch keine
-        items(s.ergebnis?.treffer.orEmpty().sortedBy { art.nummer(it).isNotEmpty() }, { it.id }) { a -> Trefferzeile(a, art, { offen = if (offen == a.id) null else a.id }) {
-            if (offen == a.id) Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(6.dp)) {
+        items(s.ergebnis?.treffer.orEmpty().sortedWith(compareBy({ rang(it) }, { !start.wunsch && art.nummer(it).isNotEmpty() })), { it.id }) { a -> Trefferzeile(a, art, { offen = if (offen == a.id) null else a.id }) {
+            if (offen == a.id && start.wunsch) Schild(tr("Vormerken"), true, "nimm-wunsch") { vormerken(a) }
+            else if (offen == a.id) Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(6.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Schild(tr("Genau meine Ausgabe"), true, "nimm-genau") { anlegen(art.ohneNummer(a, true)) }; Schild(tr("Andere Ausgabe"), kennung = "nimm-andere") { anlegen(art.ohneNummer(a, false)) } }
                 Schrift(tr("Bei „Andere Ausgabe“ bleiben Verlag, Jahr und Seiten leer."), gross = 13, farbe = f.leise) }

@@ -78,7 +78,7 @@ fun main(args: Array<String>) {
             val neu = s.anlegen(buecher); println("${buecher.size} gelesen, ${neu.size} neu angelegt, ${s.veroeffentlichen() ?: "kein neues Paket"}")
         }
         "--pruefliste" -> File(args[3]).writeText(pruefliste(csv(args[1], args[2])))
-        "--ergaenzen" -> { val q = quelle(); println(kotlinx.coroutines.runBlocking { q.ergaenzen(q.bestand.eintraege.map { it.id }) { a, b -> if (a % 11 == 0) println("$a von $b") } }.meldung); q.speicher.veroeffentlichen() }
+        "--ergaenzen" -> { val q = quelle(); println(kotlinx.coroutines.runBlocking { q.ergaenzen(q.bestand.alle.map { it.id }) { a, b -> if (a % 11 == 0) println("$a von $b") } }.meldung); q.speicher.veroeffentlichen() }
         "--abgleichen" -> { val q = quelle(); println(kotlinx.coroutines.runBlocking { rechner(q, null).abgleich?.second?.invoke() } ?: "nur im Betrieb") }
         "--textprobe" -> textprobe(quelle().bestand.eintraege.map { it.beschreibung }.filter { it.length > 300 }.take(12), args.getOrNull(1)?.let(::File))
         "--texterkennen" -> args.drop(1).forEach { d -> println("## ${d.takeLast(22)} Güte je Lesart: ${LESARTEN.map { a -> lesen(File(d).readBytes(), a).guete }}\n${texterkennung(File(d).readBytes())}\n") }

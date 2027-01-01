@@ -46,6 +46,14 @@ class SpeicherQuelleTest {
         // früher gelöscht und neu nachgetragen: Altes scheint nicht durch
         q.loeschen(e.id!!); netz = false; q.nummerNachtragen(zwei, "9783551551672"); val c = q().bestand.eintraege.single(); assertEquals("Anderes", c.titel); assertTrue(c.tags.isEmpty() && c.seiten == null, "$c")
     }
+    @Test fun wunschliste() = runBlocking {
+        val q = q(); assertEquals("Vorgemerkt: Aus dem Netz", q.anlegen("9783551551672", true).meldung); val id = "isbn-9783551551672"
+        assertEquals(0, q.bestand.eintraege.size); assertEquals(listOf(id), q().bestand.wuensche.map { it.id }); assertTrue(q.bestand.wuensche.single().cover.isNotEmpty())
+        val e = q.anlegen("9783551551672"); assertEquals("Steht auf deiner Wunschliste: Aus dem Netz", e.meldung); assertEquals(id, e.id); assertEquals(1, q.bestand.wuensche.size, "Scannen verschiebt nichts")
+        val o = Buecher.ohneNummer(Buch("", titel = "Aus dem Netz"), false); assertTrue(q.anlegenOhneNummer(o).doppelt); val ohne = q.anlegenOhneNummer(o, true).id!!; assertNull(Liste.doppelt(q.bestand.gleicheListe(q.bestand.eintrag(ohne)!!), q.bestand.eintrag(ohne)!!, Buecher), "Wunsch und Vorhandenes sind nicht doppelt")
+        assertNull(q.zusammenfuehren(id, ohne)); assertFalse(q.bestand.eintrag(id)!!.wunsch, "eines war da"); q.setzen(id, mapOf(Feld.WUNSCH to "ja", Feld.HINZUGEFUEGT to "2026-01-01"))
+        assertNull(q.erhalten(id)); val b = q().bestand.eintraege.single(); assertEquals("2026-12-30", b.hinzugefuegt); assertTrue(q.bestand.wuensche.isEmpty())
+    }
     @Test fun erfolgloseSucheWirdGemerktStoerungNicht() = runBlocking {
         netz = false; val q = q(); val id = q.anlegen("9783551551672").id!!; assertEquals("", q.bestand.eintraege.single().gesucht, "kein Netz zählt nicht als gesucht")
         netz = true; q.ergaenzen(listOf(id)) { _, _ -> }; val b = q().bestand.eintraege.single()

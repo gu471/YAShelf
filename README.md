@@ -22,6 +22,7 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 - **Ohne Strichcode:** Die Kamera liest auch die gedruckte ISBN. Bücher ganz ohne ISBN legt man über Titel und Autor an, mit Treffern der Deutschen Nationalbibliothek oder von Hand
 - **Ordnen:** Suche, Sortierung, Genres, Tags, gelesen oder ungelesen, Bewertung, Anmerkungen
 - **Reihen:** Band davor und danach, fehlende Bände
+- **Wunschliste:** Bücher vormerken, auch fehlende Bände einer Reihe. Der Scan im Buchladen erkennt sie wieder
 - **Übersicht „Was fehlt“:** welche Angaben noch leer sind und ob schon danach gesucht wurde
 - **Andere Ausgabe suchen:** Kennt keine Quelle die ISBN, sucht die App nach Titel und Autor und übernimmt, was in jeder Ausgabe gleich ist (Autor, Reihe, Band, Sprache)
 - **Cover fotografieren:** Die App führt durch vier Fotos, zieht sie gerade und setzt sie zusammen. Das mildert Spiegelungen, klappt aber nicht immer. Harte Schatten und stark glänzende Umschläge bleiben schwierig.

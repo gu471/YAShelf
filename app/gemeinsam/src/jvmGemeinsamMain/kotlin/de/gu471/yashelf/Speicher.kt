@@ -71,7 +71,7 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
 
     /** Neue Einträge speichern; schon vorhandene Kennungen werden übersprungen. Gibt die angelegten zurück. */
     @Synchronized fun anlegen(eintraege: List<Eintrag>): List<Eintrag> {
-        val da = Bestand.aus(alle, sammlung).eintraege.map { it.id }.toSet()
+        val da = Bestand.aus(alle, sammlung).alle.map { it.id }.toSet()
         val neu = eintraege.filter { it.id !in da }.distinctBy { it.id }
         val bekannt = alle.map { it.id }.toSet()   // früher gelöscht: auch leere Werte schreiben, sonst scheint Altes durch
         setzen(neu.flatMap { b -> listOf(Triple(b.id, GELOESCHT, "")) + (if (sammlung == SAMMLUNGEN.first()) emptyList() else listOf(Triple(b.id, SAMMLUNG, sammlung.schluessel))) +
@@ -81,7 +81,7 @@ class Speicher(lokal: File, private val pakete: File, val geraet: String, privat
 
     /** [ziel] schreiben und [weg] löschen, in einem Zug. Ein schon vorhandenes Ziel bekommt nur, was sich ändert: Sonst überschriebe es neuere Eingaben anderer Geräte. */
     @Synchronized fun umziehen(ziel: Eintrag, weg: String) {
-        val da = Bestand.aus(alle, sammlung).eintraege.firstOrNull { it.id == ziel.id }; val frueher = alle.any { it.id == ziel.id }
+        val da = Bestand.aus(alle, sammlung).eintrag(ziel.id); val frueher = alle.any { it.id == ziel.id }
         val kopf = if (da != null) emptyList() else listOf(Triple(ziel.id, GELOESCHT, "")) + (if (sammlung == SAMMLUNGEN.first()) emptyList() else listOf(Triple(ziel.id, SAMMLUNG, sammlung.schluessel)))
         setzen(kopf + sammlung.felder.filter { if (da != null) da[it] != ziel[it] else frueher || ziel[it].isNotEmpty() }.map { Triple(ziel.id, it.schluessel, ziel[it]) } + Triple(weg, GELOESCHT, "ja"))
     }

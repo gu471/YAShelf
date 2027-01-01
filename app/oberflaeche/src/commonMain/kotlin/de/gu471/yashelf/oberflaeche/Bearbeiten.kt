@@ -27,6 +27,7 @@ import de.gu471.yashelf.*
         Schrift(if (was == "loeschen") art.texte.loeschenFrage else tr("Änderungen verwerfen?"), fett = true)
         Schild(tr("Ja"), true, "frage-ja") { if (was == "loeschen") loeschen() else zurueck() }; Schild(tr("Nein"), kennung = "frage-nein") { frage = null } } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 820.dp).padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Schild(tr("Habe ich"), werte[Feld.WUNSCH].isNullOrEmpty(), "ist-da") { setze(Feld.WUNSCH, "") }; Schild(tr("Wunsch"), werte[Feld.WUNSCH] == "ja", "ist-wunsch") { setze(Feld.WUNSCH, "ja") } }
         if (Feld.GENRES in art.felder) Auswahl(tr("Genres"), werte[Feld.GENRES].orEmpty().alsListe(), bestand.genres, "genre", tr("Neues Genre"), { umschalten(Feld.GENRES, it) }, art::genreName) { g -> if (genreAnlegen(g)) umschalten(Feld.GENRES, g) }
         val tags = werte.getValue(Feld.TAGS).alsListe()
         Auswahl(tr("Tags"), tags, bestand.eintraege.flatMap { it.tags }.distinct().sortedBy(::sortierForm), "tag", tr("Neuer Tag"), { umschalten(Feld.TAGS, it) }) { umschalten(Feld.TAGS, it) }
@@ -59,11 +60,12 @@ import de.gu471.yashelf.*
 }
 
 /** Nummer eintippen. Nach dem Anlegen bleibt das Feld offen für das nächste Stück. */
-@Composable internal fun NeuSeite(art: Sammlung, zurueck: () -> Unit, laeuft: Boolean, ergebnis: Quelle.Ergebnis?, oeffnen: (String) -> Unit, ohneNummer: () -> Unit, anlegen: (String) -> Unit) {
+@Composable internal fun NeuSeite(art: Sammlung, zurueck: () -> Unit, laeuft: Boolean, ergebnis: Quelle.Ergebnis?, oeffnen: (String) -> Unit, ohneNummer: () -> Unit, wunsch: Boolean, wunschSetzen: (Boolean) -> Unit, anlegen: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
     val los = { if (!laeuft && text.isNotBlank()) { anlegen(text); text = "" } }
     Kopf(art.texte.neu, zurueck)
     Column(Modifier.widthIn(max = 520.dp), Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Schild(tr("Habe ich"), !wunsch, "neu-da") { wunschSetzen(false) }; Schild(tr("Wunsch"), wunsch, "neu-wunsch") { wunschSetzen(true) } }
         Schrift(art.texte.neuHinweis, farbe = LocalFarben.current.leise)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Eingabezeile(text, art.texte.nummerBeispiel, "isbn", Modifier.weight(1f).onPreviewKeyEvent { if (it.key == Key.Enter && it.type == KeyEventType.KeyDown) { los(); true } else false }) { text = it }

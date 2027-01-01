@@ -23,7 +23,9 @@ interface Quelle {
     fun neuLaden()
     suspend fun bild(datei: String): ByteArray?
     /** Neuen Eintrag zur Nummer (ISBN …) anlegen, Angaben und Cover aus dem Netz. */
-    suspend fun anlegen(nummer: String): Ergebnis
+    suspend fun anlegen(nummer: String, wunsch: Boolean = false): Ergebnis
+    /** Wunsch ist jetzt da: wandert von der Wunschliste zum Bestand. Passiert nur auf Knopfdruck, nie beim Scannen. */
+    fun erhalten(id: String): String? = setzen(id, mapOf(Feld.WUNSCH to ""))
     /** Nur nachsehen, nichts speichern; null = nicht gefunden oder kein Netz. */
     suspend fun nachschlagen(nummer: String): Eintrag?
     /** Nach Titel und Person suchen, wenn keine Quelle die Nummer kennt; speichert nichts. */

@@ -24,6 +24,7 @@ YAShelf is a private project, provided as is and without support. It was largely
 - **No barcode:** the camera also reads a printed ISBN. Books without any ISBN are added by title and author, using results from the German National Library or by hand
 - **Organise:** search, sorting, genres, tags, read or unread, rating, notes
 - **Series:** previous and next volume, missing volumes
+- **Wish list:** note down books you want, including missing volumes of a series. The scan in the bookshop recognises them
 - **"What is missing":** which details are still empty and whether they have been looked up
 - **Find another edition:** if no source knows the ISBN, the app searches by title and author and takes over what is the same in every edition (author, series, volume, language)
 - **Photograph covers:** the app guides you through four photos, straightens and combines them. This reduces reflections but does not always work. Hard shadows and very glossy covers remain difficult.

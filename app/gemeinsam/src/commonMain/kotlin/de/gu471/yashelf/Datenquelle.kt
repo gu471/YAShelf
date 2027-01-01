@@ -27,6 +27,7 @@ fun Sammlung.zusammengefuehrt(bleibt: Eintrag, weg: Eintrag): Eintrag {
     var e = ergaenzt(bleibt, weg)
     for (f in listOfNotNull(Feld.TAGS, Feld.GENRES, Feld.SCHLAGWORTE).filter { it in felder }) e = e.mit(f, (bleibt.liste(f) + weg.liste(f)).distinctBy(::sortierForm).alsText())
     if (bleibt.anmerkung.isNotEmpty() && weg.anmerkung.isNotEmpty() && weg.anmerkung !in bleibt.anmerkung) e = e.mit(Feld.ANMERKUNG, bleibt.anmerkung + "\n\n" + weg.anmerkung)
+    e = e.mit(Feld.WUNSCH, if (bleibt.wunsch && weg.wunsch) "ja" else "")   // eines davon ist da
     listOf(bleibt.hinzugefuegt, weg.hinzugefuegt).filter { it.isNotEmpty() }.minOrNull()?.let { e = e.mit(Feld.HINZUGEFUEGT, it) }
     return e
 }

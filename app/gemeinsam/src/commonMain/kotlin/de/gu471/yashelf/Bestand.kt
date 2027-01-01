@@ -12,7 +12,13 @@ const val GELOESCHT = "geloescht"
 const val SAMMLUNG = "sammlung"
 
 /** Einträge und Genres einer [Sammlung] aus den Änderungen aller Geräte. Je Feld gewinnt die jüngste Eingabe. */
-class Bestand private constructor(val sammlung: Sammlung, val eintraege: List<Eintrag>, val genres: List<String>) {
+class Bestand private constructor(val sammlung: Sammlung, /** Auch die Wünsche; zum Nachschlagen einer Kennung oder Nummer. */ val alle: List<Eintrag>, val genres: List<String>) {
+    /** Was wirklich da ist. Alles Zählen und Auflisten geht hiervon aus. */
+    val eintraege = alle.filter { !it.wunsch }
+    val wuensche = alle.filter { it.wunsch }
+    fun eintrag(id: String) = alle.firstOrNull { it.id == id }
+    /** Die Einträge derselben Liste wie [e]: Wünsche oder Vorhandenes. */
+    fun gleicheListe(e: Eintrag) = if (e.wunsch) wuensche else eintraege
     companion object {
         private val JUENGER = compareBy<Aenderung>({ it.zeit }, { it.geraet }, { it.nummer })
 
