@@ -9,6 +9,9 @@ fun sortierForm(s: String): String = buildString {
     }
 }.trim()
 
+/** Zum Vergleichen von Reihennamen: „Adam's Welt-Serie“ und „Adam’s Welt“ sind dieselbe Reihe. */
+fun reihenForm(s: String): String = sortierForm(s).let { it.removeSuffix(" serie").removeSuffix(" reihe").removeSuffix(" series").ifEmpty { it } }
+
 /** Zum Sortieren: Zahlen nach ihrem Wert, „Parabel 2“ vor „Parabel 10“. */
 fun sortierSchluessel(s: String): String = Regex("""\d+""").replace(sortierForm(s)) { it.value.padStart(8, '0') }
 
@@ -69,6 +72,10 @@ object Liste {
         return eintraege.firstOrNull { x -> (sortierForm(x.titel) == t || x.untertitel.isNotEmpty() && sortierForm(x.titel + " " + x.untertitel) == t || b.untertitel.isNotEmpty() && sortierForm(b.titel + " " + b.untertitel) == sortierForm(x.titel)) &&
             (namen(x).isEmpty() || namen(b).isEmpty() || namen(x).any { it in namen(b) }) }
     }
+
+    /** Aus dem Netz Geholtes: Gibt es die Reihe unter etwas anderem Namen schon, gilt der vorhandene (bei mehreren der häufigste). */
+    fun reiheAngleichen(eintraege: List<Eintrag>, neu: Eintrag): Eintrag { if (neu.reihe.isEmpty()) return neu; val k = reihenForm(neu.reihe)
+        return eintraege.filter { reihenForm(it.reihe) == k }.groupingBy { it.reihe }.eachCount().maxByOrNull { it.value }?.let { neu.mit(Feld.REIHE, it.key) } ?: neu }
 
     /** Lücken einer Reihe: Bände 1 bis zum höchsten vorhandenen, die fehlen. */
     fun fehlendeBaende(eintraege: List<Eintrag>): List<Int> {

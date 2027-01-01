@@ -32,6 +32,10 @@ class SpeicherQuelleTest {
         val b = SpeicherQuelle(Speicher(File(o, "l2"), File(o, "p"), "handy"), File(o, "cover"), null, { "2026-12-31" }); b.anlegenOhneNummer(Buecher.ohneNummer(Buch("", titel = "Die Probe", autoren = listOf("Adam, Eva")), false)); q.speicher.veroeffentlichen(); b.speicher.veroeffentlichen(); q.neuLaden()
         assertEquals(1, q.bestand.eintraege.count { it.titel == "Die Probe" })
     }
+    @Test fun warntWennSchonOhneIsbnDa() = runBlocking {
+        val q = q(); q.anlegenOhneNummer(Buecher.ohneNummer(Buch("", titel = "Aus dem Netz"), false)); val e = q.anlegen("9783551551672")
+        assertEquals("Angelegt: Aus dem Netz. Steht auch ohne ISBN in der App, bitte eines löschen.", e.meldung); assertTrue(e.doppelt); assertEquals("isbn-9783551551672", e.id)
+    }
     @Test fun erfolgloseSucheWirdGemerktStoerungNicht() = runBlocking {
         netz = false; val q = q(); val id = q.anlegen("9783551551672").id!!; assertEquals("", q.bestand.eintraege.single().gesucht, "kein Netz zählt nicht als gesucht")
         netz = true; q.ergaenzen(listOf(id)) { _, _ -> }; val b = q().bestand.eintraege.single()

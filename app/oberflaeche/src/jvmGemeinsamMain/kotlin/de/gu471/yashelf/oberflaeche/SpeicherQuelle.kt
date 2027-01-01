@@ -49,7 +49,8 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
         // erst die Nummer sichern, dann suchen: ohne Netz oder bei Abbruch ist das Stück trotzdem erfasst
         sicher { speicher.anlegen(listOf(Eintrag(id, mapOf(sammlung.nummer to nr, Feld.HINZUGEFUEGT to heute())))); bestand = speicher.bestand() }?.let { return Quelle.Ergebnis(tr("Nicht gespeichert: {0}", it)) }
         val fehler = einesErgaenzen(bestand.eintraege.first { it.id == id }).fehler
-        val titel = bestand.eintraege.firstOrNull { it.id == id }?.titel.orEmpty()
+        val b = bestand.eintraege.firstOrNull { it.id == id }; val titel = b?.titel.orEmpty()
+        if (b != null && Liste.andereAusgabe(bestand.eintraege.filter { sammlung.nummer(it).isEmpty() }, b, sammlung) != null) return Quelle.Ergebnis(tr("Angelegt: {0}. Steht auch ohne {1} in der App, bitte eines löschen.", titel, art), id, doppelt = true)
         return Quelle.Ergebnis(when { titel.isNotEmpty() -> tr("Angelegt: {0}", titel); fehler != null -> tr("{0} gespeichert, aber keine Verbindung ({1}). Später „Fehlendes laden“.", art, fehler)
             daten == null -> tr("{0} gespeichert. Bitte von Hand ausfüllen.", art); else -> tr("{0} gespeichert, aber keine Quelle kennt sie. Bitte von Hand ausfüllen.", art) }, id)
     }
@@ -66,7 +67,7 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
 
     override suspend fun nachschlagen(nummer: String) = withContext(Dispatchers.IO) { daten?.suchen(nummer, mitBild = false, mitText = false)?.eintrag?.takeIf { it.titel.isNotEmpty() } }
 
-    override suspend fun ausgaben(titel: String, person: String) = withContext(Dispatchers.IO) { daten?.ausgaben(titel, person) ?: Datenquelle.Ausgaben(emptyList()) }
+    override suspend fun ausgaben(titel: String, person: String) = withContext(Dispatchers.IO) { daten?.ausgaben(titel, person) ?: Datenquelle.Ausgaben(emptyList()) }.let { a -> Datenquelle.Ausgaben(a.treffer.map { Liste.reiheAngleichen(bestand.eintraege, it) }, a.fehler) }
 
     private class Ergaenzt(val felder: Set<Feld> = emptySet(), val fehler: String? = null, val gedrosselt: Boolean = false)
 
@@ -77,7 +78,7 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
         val alt = bestand.eintraege.firstOrNull { it.id == b.id }
         if (alt == null) Ergaenzt() else {
             val bild = f.bild?.takeIf { alt.cover.isEmpty() }?.let { withContext(Dispatchers.IO) { bildSpeichern(b.id, it) } }
-            val neu = sammlung.ergaenzt(alt, if (bild != null) f.eintrag.mit(Feld.COVER, bild) else f.eintrag)
+            val fund = Liste.reiheAngleichen(bestand.eintraege, f.eintrag); val neu = sammlung.ergaenzt(alt, if (bild != null) fund.mit(Feld.COVER, bild) else fund)
             // Nur eine vollständige, störungsfreie Suche zählt als „gesucht“; sonst bleibt der Eintrag für das nächste Mal vorgemerkt
             val fertig = angaben && f.fehler.isEmpty() && sammlung.fehlt(neu).isNotEmpty()
             val werte = sammlung.felder.filter { neu[it] != alt[it] }.associateWith { neu[it] } + if (fertig && alt.gesucht != heute()) mapOf(Feld.GESUCHT to heute()) else emptyMap()

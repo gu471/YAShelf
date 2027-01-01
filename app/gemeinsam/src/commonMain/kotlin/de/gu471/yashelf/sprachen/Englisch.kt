@@ -120,6 +120,7 @@ val ENGLISCH: Map<String, String> = mapOf(
     "{0} Treffer. Passenden antippen." to "{0} results. Tap the right one.",
     "Zu viele? Verlag oder Jahr hinter den Titel schreiben und noch einmal suchen." to "Too many? Add the publisher or year after the title and search again.",
     "Ohne Treffer anlegen" to "Add without a result",
+    "Angelegt: {0}. Steht auch ohne {1} in der App, bitte eines löschen." to "Added: {0}. It is also in the app without {1}, please delete one of them.",
     "Trotzdem anlegen" to "Add anyway",
     "Genau meine Ausgabe" to "Exactly my edition",
     "Andere Ausgabe" to "Another edition",

@@ -71,7 +71,7 @@ internal class Scanlauf(art: Sammlung) {
     Nummernkamera(quelle.sammlung) { code ->
         stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { i -> quelle.bestand.eintraege.any { quelle.sammlung.nummer(it) == i } }?.let { (nr, art) ->
             val neu = art == Stapel.Art.NEU; geraet.rueckmeldung(neu); zeilen.add(0, Scanzeile(zeilen.size, nr, !neu))
-            if (neu) ablauf.launch { val e = quelle.anlegen(nr); if (e.id == null || quelle.bestand.eintraege.none { quelle.sammlung.nummer(it) == nr && it.titel.isNotEmpty() }) fehler[nr] = e.meldung }
+            if (neu) ablauf.launch { val e = quelle.anlegen(nr); if (e.id == null || e.doppelt || quelle.bestand.eintraege.none { quelle.sammlung.nummer(it) == nr && it.titel.isNotEmpty() }) fehler[nr] = e.meldung }
         } }
     val neue = zeilen.count { !it.schonDa }
     Schrift(if (zeilen.isEmpty()) quelle.sammlung.texte.scanHinweis else tr("{0} neu, {1} schon vorhanden", neue, zeilen.size - neue),

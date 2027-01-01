@@ -59,6 +59,13 @@ class BuchdatenTest {
         for (t in listOf("ISBN 978-3-551-55167-2", "ISBN-13: 978-3-551-55167-2", "lSBN 3-551-55167-7", "ISBN-10 3 551 55167 7 DM 12,80", "Printed\n9783551551672", "ISBN 3-55l-55167-7", "ISBN 3–551–55167–7\n2. Auflage 1999")) assertEquals("9783551551672", Isbn.ausText(t), t)
         for (t in listOf("3-551-55167-7", "ISBN 3-551-55167-8", "Telefon 0355 1551672", "ISBN", "978-3-551-55167-3", "")) assertNull(Isbn.ausText(t), t)
     }
+    @Test fun reihenZuordnen() {
+        fun t(titel: String, reihe: String) = Bereinigung.titel(titel, "", reihe, "2").titel
+        assertEquals("Die Probe", t("Die Probe – Adam’s Welt", "Adam's Welt-Serie")); assertEquals("Die Probe", t("Die Probe (Adams Welt)", "Adams Welt")); assertEquals("Die Probe: Teil - eins", t("Die Probe: Teil - eins", "Adams Welt"))
+        assertEquals("Adams Welt: Die Probe", t("Adams Welt: Die Probe", "Adams Welt"), "vorn bleibt er stehen"); assertEquals("Adams Welt", t("Adams Welt", "Adams Welt"))
+        val da = listOf(Buch("a", titel = "A", reihe = "Adam’s Welt"), Buch("b", titel = "B", reihe = "Eine Serie")); fun r(n: String) = Liste.reiheAngleichen(da, Buch("x", reihe = n, band = "2")).reihe
+        assertEquals("Adam’s Welt", r("Adam's Welt-Serie")); assertEquals("Adams Mond", r("Adams Mond")); assertEquals("", r("")); assertEquals("Serie", r("Serie"))
+    }
     @Test fun kennungOhneIsbn() {
         val k = Buecher.kennungOhneNummer("Die Probe", "Eva Adam"); assertEquals("buecher-ohne-eccd2972145eec70", k, "steht in den Dateien, darf sich nie ändern")
         assertEquals(k, Buecher.kennungOhneNummer("die  Probe!", "Adam, Eva")); assertNotEquals(k, Buecher.kennungOhneNummer("Die Probe", "Eva Bach"))
