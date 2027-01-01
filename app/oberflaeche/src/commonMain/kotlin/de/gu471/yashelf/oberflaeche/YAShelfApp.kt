@@ -227,13 +227,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
     val f = LocalFarben.current; val art = bestand.sammlung
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 820.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            var auswahl by remember(b.id) { mutableStateOf(false) }; val geraet = LocalGeraet.current
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Cover(b.cover, b.titel, 150.dp)
-                if (geraet.bildwege.isNotEmpty()) Schild(if (b.cover.isEmpty()) tr("Cover hinzufügen") else tr("Cover ändern"), auswahl, "cover-aendern") { auswahl = !auswahl }
-                if (auswahl) { geraet.bildwege.forEach { (name, weg) -> Schild(name, kennung = "bildweg-$name") { weg { neuesBild(it, false) } } }
-                    if (b.cover.isNotEmpty()) Schild(tr("Entfernen"), kennung = "cover-weg") { auswahl = false; bildWeg() } }
-            }
+            Cover(b.cover, b.titel, 150.dp)
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (b.untertitel.isNotEmpty()) Schrift(b.untertitel, gross = 17, farbe = f.leise)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -253,14 +247,24 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             b.tags.forEach { t -> Schild("# $t", kennung = "tag-$t") { zu(Seite.Gruppe("Tag", t, Filter(tags = Auswahl(t)))) } }
         }
         } }
+        // Ein Knopf offen, sein Inhalt darunter. Schließt sich, sobald gespeichert ist; scheitert das Speichern, bleibt die Eingabe stehen
+        var offen by remember(b.id, b.cover, b.textfoto, b.verliehenAn, b.verliehenAm) { mutableStateOf<String?>(null) }; val wege = LocalGeraet.current.bildwege; val textDazu = Feld.TEXTFOTO in art.felder && b.textfoto.isEmpty() && wege.isNotEmpty()
+        if (wege.isNotEmpty() || !b.wunsch && b.verliehenAn.isEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { fun um(w: String) { offen = if (offen == w) null else w }
+            if (wege.isNotEmpty()) Schild(if (b.cover.isEmpty()) tr("Cover dazu") else tr("Cover ändern"), offen == "cover", "cover-aendern") { um("cover") }
+            if (!b.wunsch && b.verliehenAn.isEmpty()) Schild(tr("Verleihen"), offen == "verleih", "verleihen") { um("verleih") }
+            if (textDazu) Schild(tr("Klappentext"), offen == "text", "text-foto") { um("text") } }
+        if (offen == "cover" || offen == "text" && textDazu) Column(Modifier.fillMaxWidth().background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp), Arrangement.spacedBy(8.dp)) { val text = offen == "text"
+            Schrift(if (text) tr("Klappentext vom Foto") else if (b.cover.isEmpty()) tr("Cover hinzufügen") else tr("Cover ändern"), fett = true)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { wege.forEach { (name, weg) -> Schild(name, kennung = (if (text) "textweg-" else "bildweg-") + name) { weg { neuesBild(it, text) } } }
+                if (!text && b.cover.isNotEmpty()) Schild(tr("Entfernen"), kennung = "cover-weg") { offen = null; bildWeg() } } }
         if (b.wunsch) Row(Modifier.fillMaxWidth().background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp).testTag("wunsch"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Schrift(tr("Steht auf deiner Wunschliste"), Modifier.weight(1f), fett = true); Schild(tr("Habe ich jetzt"), true, "erhalten", erhalten) }
-        if (!b.wunsch) Verleih(b, bestand, heute, setzen)
+        if (!b.wunsch) Verleih(b, bestand, heute, offen == "verleih", { offen = if (it) "verleih" else null }, setzen)
         pflege()
         if (art.ergaenzbar(b)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Schild(if (b.gesucht.isEmpty()) tr("Fehlendes laden") else tr("Erneut suchen"), kennung = "laden", klick = laden)
             if (b.gesucht.isNotEmpty()) Schrift(tr("Am {0} gesucht: {1} nicht gefunden.", datum(b.gesucht), art.fehlt(b).joinToString(", ") { it.name }), gross = 14, farbe = f.leise) }
         if (art.ausgabeSuchbar(b)) Schild(tr("Andere Ausgabe suchen"), kennung = "ausgabe-suchen") { zu(Seite.Ausgaben(b.id)) }
-        if (Feld.TEXTFOTO in art.felder) Textfoto(b, neuesBild, setzen)
+        if (b.textfoto.isNotEmpty()) Textfoto(b, setzen)
         SelectionContainer { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (b.anmerkung.isNotEmpty()) Column { Schrift(tr("Anmerkung"), gross = 13, farbe = f.leise); Schrift(b.anmerkung, gross = 16) }
             Schrift(b.beschreibung.ifEmpty { tr("Noch keine Beschreibung.") }, gross = 16, farbe = if (b.beschreibung.isEmpty()) f.leise else f.text)
@@ -272,12 +276,8 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
 
 /** Klappentext vom Foto: aufnehmen (Handy), erkennen und gegenlesen (Rechner). Gespeichert wird erst mit „Übernehmen“. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Textfoto(b: Eintrag, neuesBild: (Bild, Boolean) -> Unit, setzen: (Map<Feld, String>) -> Unit) {
+@Composable private fun Textfoto(b: Eintrag, setzen: (Map<Feld, String>) -> Unit) {
     val geraet = LocalGeraet.current; val f = LocalFarben.current; val erkennung = geraet.texterkennung; val laden = LocalBilder.current
-    if (b.textfoto.isEmpty()) { if (geraet.bildwege.isNotEmpty()) { var auf by remember(b.id) { mutableStateOf(false) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Schild(tr("Klappentext vom Foto"), auf, "text-foto") { auf = !auf }; if (auf) geraet.bildwege.forEach { (name, weg) -> Schild(name, kennung = "textweg-$name") { weg { neuesBild(it, true) } } } } }
-        return }
     if (erkennung == null) { Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Schrift(tr("Klappentext-Foto liegt bereit, der Text wird nach dem Abgleich am Rechner erkannt."), Modifier.weight(1f).testTag("text-wartet"), 14, farbe = f.leise); Schild(tr("Verwerfen"), kennung = "text-weg") { setzen(mapOf(Feld.TEXTFOTO to "")) } }; return }
     var text by remember(b.textfoto) { mutableStateOf<String?>(null) }; var fehler by remember(b.textfoto) { mutableStateOf<String?>(null) }

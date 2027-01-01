@@ -26,7 +26,7 @@ What changes for users, newest first. Small things are only in the commits. Ther
 ### Changed
 - **Menu:** everything except searching, sorting and filtering is now in the menu at the top left (☰).
 - **"Add books"** replaces "Scan" and "New book": barcode, printed ISBN or typing on one page.
-- A line above the camera picture says what happens to scanned books.
+- A line above the camera picture says what happens to scanned books. The phone's light can be switched on there, too.
 - On Linux the app follows the system's light or dark setting.
 - Series names from the web are matched to series you already have, even if they are spelled slightly differently.
 - Advertising in the subtitle ("Roman - Das große Epos …") is no longer taken over.

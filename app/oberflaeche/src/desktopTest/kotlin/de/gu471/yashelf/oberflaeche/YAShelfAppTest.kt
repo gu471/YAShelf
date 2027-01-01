@@ -264,6 +264,15 @@ class YAShelfAppTest {
         setContent { YAShelfApp(q) }; im("papierkorb-oeffnen"); val l = onNodeWithTag("papierkorb"); onNodeWithTag("war-a-tags").assertTextEquals("Tags: + y"); onNodeWithTag("war-a-gelesen").assertTextEquals("Gelesen: Nein → Ja"); onNodeWithText("Seitdem noch einmal geändert, bleibt so.").assertExists()
         onNodeWithTag("war-genres").assertTextEquals("Liste der Genres: − Horror"); l.performScrollToNode(hasTestTag("war-alle")); onNodeWithTag("war-z6").assertDoesNotExist(); onNodeWithTag("war-alle").assertTextEquals("Alle 8 zeigen").performClick(); l.performScrollToNode(hasTestTag("war-z6"))
     }
+    @Test fun lichtBeimScannen() = runComposeUiTest { val licht = mutableStateOf(false); setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, _ -> }, textkamera = { _, _ -> }, licht = licht)) { YAShelfApp(probe()) } }
+        im("neu"); onNodeWithTag("kamera-licht").assertTextEquals("Licht an").performClick(); assertTrue(licht.value); onNodeWithTag("kamera-licht").assertTextEquals("Licht aus"); onNodeWithTag("lesen-text").performClick(); assertTrue(licht.value, "bleibt beim Umschalten an")
+        onNodeWithTag("zurueck").performClick(); waitForIdle(); assertTrue(!licht.value, "Verlassen schaltet aus")
+    }
+    @Test fun knoepfeNebeneinander() = runComposeUiTest { setContent { CompositionLocalProvider(LocalGeraet provides Geraet(bildwege = listOf("Datei" to {}))) { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(372.dp, 700.dp)) { YAShelfApp(probe()) } } }
+        onNodeWithTag("buch-x").performClick(); val oben = listOf("cover-aendern", "verleihen", "text-foto").map { onNodeWithTag(it).getUnclippedBoundsInRoot().top }.toSet(); assertTrue(oben.size == 1, "eine Zeile: $oben")
+        onNodeWithTag("cover-aendern").performClick(); onNodeWithTag("bildweg-Datei").assertExists(); onNodeWithTag("verleihen").performClick(); onNodeWithTag("bildweg-Datei").assertDoesNotExist(); onNodeWithTag("verleih-name").assertExists()
+        onNodeWithTag("text-foto").performClick(); onNodeWithTag("verleih-name").assertDoesNotExist(); onNodeWithTag("textweg-Datei").assertExists(); onNodeWithTag("text-foto").performClick(); onNodeWithTag("textweg-Datei").assertDoesNotExist()
+    }
     @Test fun kameraSagtWasGeschieht() = runComposeUiTest { setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, _ -> })) { YAShelfApp(probe()) } }
         im("neu"); onNodeWithTag("kamera-was").assertTextEquals("Bücher aufnehmen"); onNodeWithTag("neu-wunsch").performClick(); onNodeWithTag("kamera-was").assertTextEquals("Auf die Wunschliste setzen"); onNodeWithTag("zurueck").performClick()
         im("im-laden"); onNodeWithTag("kamera-was").assertTextEquals("Im Laden prüfen"); onNodeWithTag("zurueck").performClick()

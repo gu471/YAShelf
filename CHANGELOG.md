@@ -26,7 +26,7 @@ Was sich für Nutzer ändert, das Neueste zuerst. Kleinigkeiten stehen nur in de
 ### Geändert
 - **Menü:** Alles außer Suchen, Sortieren und Filtern liegt jetzt im Menü oben links (☰).
 - **„Bücher aufnehmen“** ersetzt „Scannen“ und „Neues Buch“: Strichcode, gedruckte ISBN oder Eintippen auf einer Seite.
-- Über dem Kamerabild steht, was mit dem Gescannten geschieht.
+- Über dem Kamerabild steht, was mit dem Gescannten geschieht. Dort lässt sich auch das Handylicht einschalten.
 - Am Linux-Rechner folgt die App der Einstellung für hell und dunkel.
 - Reihennamen aus dem Netz werden vorhandenen Reihen zugeordnet, auch bei leicht anderer Schreibweise.
 - Werbung im Untertitel („Roman - Das große Epos …“) wird nicht mehr übernommen.

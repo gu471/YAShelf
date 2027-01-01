@@ -413,6 +413,7 @@ val ENGLISCH: Map<String, String> = mapOf(
     "neu dazugekommen, schon gelöscht" to "newly added, already deleted",
     "Seitdem noch einmal geändert, bleibt so." to "Changed again since, stays as it is.",
     "Alle {0} zeigen" to "Show all {0}",
+    "Cover dazu" to "Add cover",
     "CSV-Import" to "CSV import",
     "Tabelle speichern" to "Save table",
     "Gespeichert: {0}, {1} Einträge" to "Saved: {0}, {1} entries",

@@ -36,6 +36,8 @@ class Geraet(
     val scanner: (@Composable (Modifier, (String) -> Unit) -> Unit)? = null,
     /** Kamerabild, das gedruckten Text liest; ruft je Bild mit den sicher gelesenen Zeilen auf. */
     val textkamera: (@Composable (Modifier, (List<String>) -> Unit) -> Unit)? = null,
+    /** Handylicht beim Scannen, von Hand geschaltet; null = hat das Gerät nicht. */
+    val licht: MutableState<Boolean>? = null,
     /** Spürbare Rückmeldung beim Scannen. */
     val rueckmeldung: (neu: Boolean) -> Unit = {},
     /** Wege zu einem Bild: Beschriftung und Aufruf; das Ergebnis ist ein aufrechtes Bild als Datei-Inhalt. */
@@ -72,7 +74,9 @@ internal enum class Leseweg { STRICHCODE, GEDRUCKT, TIPPEN }
 @Composable internal fun Nummernkamera(art: Sammlung, was: String, weg: MutableState<Leseweg> = remember { mutableStateOf(Leseweg.STRICHCODE) }, tippen: (@Composable () -> Unit)? = null, erkannt: (String) -> Unit) { val geraet = LocalGeraet.current; val m = Modifier.fillMaxWidth().height(260.dp)
     if (geraet.scanner == null) { tippen?.invoke(); return }
     val text = geraet.textkamera?.takeIf { art.nummerImText }
-    if (weg.value != Leseweg.TIPPEN || tippen == null) Schrift(was, Modifier.fillMaxWidth().background(LocalFarben.current.akzent).padding(horizontal = 12.dp, vertical = 7.dp).testTag("kamera-was"), 14, true, LocalFarben.current.aufAkzent, 3)
+    if (weg.value != Leseweg.TIPPEN || tippen == null) Row(Modifier.fillMaxWidth().background(LocalFarben.current.akzent).padding(horizontal = 12.dp, vertical = 7.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Schrift(was, Modifier.weight(1f).testTag("kamera-was"), 14, true, LocalFarben.current.aufAkzent, 3); geraet.licht?.let { l -> Schild(if (l.value) tr("Licht aus") else tr("Licht an"), kennung = "kamera-licht") { l.value = !l.value } } }
+    DisposableEffect(Unit) { onDispose { geraet.licht?.value = false } }   // beim nächsten Mal wieder aus
     if (weg.value == Leseweg.TIPPEN && tippen != null) tippen() else if (weg.value == Leseweg.GEDRUCKT && text != null) text(m) { z -> art.nummerAusText(z.joinToString("\n"))?.let(erkannt) } else geraet.scanner.invoke(m, erkannt)
     if (text != null || tippen != null) FlowRow(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("Strichcode"), weg.value == Leseweg.STRICHCODE, "lesen-code") { weg.value = Leseweg.STRICHCODE }
         if (text != null) Schild(tr("Gedruckte {0}", art.nummer.name), weg.value == Leseweg.GEDRUCKT, "lesen-text") { weg.value = Leseweg.GEDRUCKT }
