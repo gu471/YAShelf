@@ -2,13 +2,15 @@
 
 *[English version](CHANGELOG.en.md)*
 
-Was sich für Nutzer ändert, das Neueste zuerst. Kleinigkeiten stehen nur in den Commits. Feste Versionen gibt es noch nicht, deshalb nach Datum.
+Was sich für Nutzer ändert, das Neueste zuerst. Kleinigkeiten stehen nur in den Commits. Die Version steht in der App im Menü unter „Über YAShelf“.
 
-## 1. Januar 2027
+## 0.2.0 (1. Januar 2027)
 
 **Beim Aktualisieren beachten:** Alle Geräte gemeinsam auf den neuen Stand bringen. Ältere Fassungen zeigen Wünsche wie eigene Bücher. Vorhandene Daten bleiben, wie sie sind.
 
 ### Neu
+- **Fertige Downloads:** APK fürs Handy, `.deb` und `.tar.gz` für Linux.
+- **Über YAShelf:** Version und Lizenzen, im Menü ganz unten.
 - **Wunschliste:** Bücher vormerken, auch fehlende Bände einer Reihe. „Im Laden prüfen“ erkennt sie wieder.
 - **Verleih:** eintragen, wer ein Buch seit wann hat, mit eigener Ansicht für alles Verliehene.
 - **Abgleich per WLAN:** einmal per QR-Code koppeln, danach ohne Kabel. Verschlüsselt mit TLS 1.3, nur zwischen gekoppelten Geräten.

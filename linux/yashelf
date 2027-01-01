@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# YAShelf starten (fertiges Paket). Daten: ~/.local/share/yashelf/daten, änderbar mit YASHELF_DATEN. Protokoll: ~/.cache/yashelf/starten.log
+ORT=$(dirname "$(readlink -f "$0")"); LOG=${YASHELF_CACHE:-$HOME/.cache/yashelf}/starten.log; mkdir -p "$(dirname "$LOG")"
+deutsch() { [[ ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} == de* ]]; }
+meldung() { echo "$1" | tee -a "$LOG" >&2; notify-send -a YAShelf -i yashelf YAShelf "$1" 2>/dev/null || true; }
+# Java ab 21 mit Fenstern (Pakete mit „headless“ im Namen reichen nicht)
+taugt() { local v; [[ -x $1/bin/java && -e $1/lib/libawt_xawt.so && -r $1/release ]] || return 1; v=$(sed -n 's/^JAVA_VERSION="\([0-9]*\).*/\1/p' "$1/release"); [[ ${v:-0} -ge 21 ]]; }
+JAVA=; PFAD=$(command -v java || true); [[ -z $PFAD ]] || PFAD=$(dirname "$(dirname "$(readlink -f "$PFAD")")")
+for j in "${JAVA_HOME:-}" /usr/lib/jvm/*21* "$PFAD" /usr/lib/jvm/*; do if [[ -n $j ]] && taugt "$j"; then JAVA=$j/bin/java; break; fi; done
+if [[ -z $JAVA ]]; then if deutsch; then meldung "Java 21 oder neuer fehlt (z. B. Paket openjdk-21-jre)."; else meldung "Java 21 or newer is missing (e.g. package openjdk-21-jre)."; fi; exit 1; fi
+echo "=== $(date '+%F %T') Start $(cat "$ORT/VERSION") mit $JAVA" >> "$LOG"
+"$JAVA" --add-opens java.desktop/sun.awt.X11=ALL-UNNAMED --enable-native-access=ALL-UNNAMED -Dyashelf.betrieb=ja -cp "$ORT/lib/*" de.gu471.yashelf.desktop.MainKt "$@" 2>&1 | tee -a "$LOG"; r=${PIPESTATUS[0]}
+case $r in 0) ;; 3) if deutsch; then meldung "YAShelf läuft schon."; else meldung "YAShelf is already running."; fi ;; *) if deutsch; then meldung "Fehler, Protokoll: $LOG"; else meldung "Error, see log: $LOG"; fi ;; esac
+exit "$r"

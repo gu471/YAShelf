@@ -4,8 +4,8 @@
 
 ## Wohin damit?
 
-- **Fehler, Ideen und Beiträge** am besten auf [GitHub](https://github.com/gu471/YAShelf). Dort läuft alles zusammen.
-- **[GitLab](https://gitlab.com/gu471/YAShelf)** hat denselben Stand. Wer lieber dort arbeitet, kann sich auch dort melden, ich lese beides.
+- **Fehler, Ideen und Beiträge** am besten auf [GitLab](https://gitlab.com/gu471/YAShelf). Dort läuft alles zusammen.
+- **[GitHub](https://github.com/gu471/YAShelf)** hat denselben Stand. Wer lieber dort arbeitet, kann sich auch dort melden, ich lese beides.
 
 ## Womit anfangen?
 

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=YAShelf
+Comment=Your own book collection: search, sort, series
+Comment[de]=Eigene Bücher: suchen, sortieren, Reihen
+Exec=yashelf
+Icon=yashelf
+Terminal=false
+Categories=Office;
+StartupWMClass=yashelf

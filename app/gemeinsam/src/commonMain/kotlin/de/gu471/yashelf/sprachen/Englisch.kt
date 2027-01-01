@@ -447,4 +447,11 @@ val ENGLISCH: Map<String, String> = mapOf(
     "{0}: auf demselben Stand." to "{0}: up to date.",
     "Abgeglichen mit {0}: {1} Dateien erhalten, {2} gesendet." to "Synced with {0}: {1} files received, {2} sent.",
     "Tesseract fehlt (Pakete tesseract-ocr und tesseract-ocr-deu)" to "Tesseract is missing (packages tesseract-ocr and tesseract-ocr-eng)",
+    "Über YAShelf" to "About YAShelf",
+    "Version {0}" to "Version {0}",
+    "Freie Software unter der GNU General Public License, Version 3, ohne jede Gewährleistung. Den Quelltext gibt es auf der Projektseite." to "Free software under the GNU General Public License, version 3, without any warranty. The source code is on the project page.",
+    "Enthaltene Bibliotheken" to "Included libraries",
+    "Antippen zeigt den Lizenztext." to "Tap to read the licence.",
+    "nur Handy" to "phone only",
+    "nur Rechner" to "PC only",
 )

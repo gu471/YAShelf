@@ -4,7 +4,7 @@
 
 **Y**et **A**nother **Shelf**, auf Deutsch etwa „noch ein Regal“: eine App für die eigene Büchersammlung, für **Android und Linux**.
 
-**Zu finden auf [GitHub](https://github.com/gu471/YAShelf) und [GitLab](https://gitlab.com/gu471/YAShelf)**, beide immer auf demselben Stand. Fehler und Vorschläge am liebsten auf [GitHub](https://github.com/gu471/YAShelf/issues), GitLab lese ich aber auch.
+**Zu finden auf [GitLab](https://gitlab.com/gu471/YAShelf) und [GitHub](https://github.com/gu471/YAShelf)**, beide immer auf demselben Stand. Fehler und Vorschläge am liebsten auf [GitLab](https://gitlab.com/gu471/YAShelf/-/issues), GitHub lese ich aber auch.
 
 **Getestet nur mit Android und Linux.** Windows und iOS kann ich selbst nicht testen. Hier ist [Hilfe willkommen](#windows-und-ios-hilfe-gesucht).
 
@@ -14,7 +14,7 @@
 - **Die Daten gehören dir.** Sie liegen als einfache Dateien auf deinen Geräten. Kein Konto, kein Server, keine Werbung.
 - **Eine Grundlage für andere.** Bücher sind nur die erste Sammlung. Der Kern weiß nichts von Büchern, also lassen sich Musik, Filme oder Spiele ergänzen. Er scannt den üblichen Strichcode auf Waren (EAN-13). Jede Sammlung entscheidet, welche Nummern zu ihr gehören: bei Büchern die ISBN, also EAN mit 978 oder 979 am Anfang.
 
-YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgehend mit [Claude Code](https://claude.com/claude-code) geschrieben. Es gibt keine fertigen Downloads, nur den Quelltext.
+YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgehend mit [Claude Code](https://claude.com/claude-code) geschrieben.
 
 ## Was es kann
 
@@ -64,6 +64,32 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 
 Für Windows und iOS fehlen mir die Geräte. Ich kann dafür weder etwas bauen noch prüfen, ob ein Beitrag läuft. Wer eines der Systeme nutzt, darf die Lücke gern schließen. Was dafür nötig wäre, steht unter [Mitmachen](CONTRIBUTING.md#windows-und-ios).
 
+## Herunterladen
+
+Fertige Programme liegen bei den [Veröffentlichungen auf GitLab](https://gitlab.com/gu471/YAShelf/-/releases), dieselben Dateien auch [auf GitHub](https://github.com/gu471/YAShelf/releases).
+
+**Handy:** `YAShelf-….apk` herunterladen und öffnen. Android fragt beim ersten Mal, ob Apps aus dieser Quelle erlaubt sind.
+
+**Ubuntu und Debian:** `yashelf_…_amd64.deb` herunterladen, dann im Ordner mit der Datei:
+
+```
+sudo apt install ./yashelf_*_amd64.deb
+```
+
+Java und die Texterkennung kommen dabei mit.
+
+**Andere Linux-Systeme:** `YAShelf-…-linux-x64.tar.gz` entpacken, `LIESMICH.txt` lesen. Java 21 oder neuer muss vorhanden sein.
+
+**Prüfen, ob alles heil angekommen ist:** `SHA256SUMS` dazu herunterladen, dann:
+
+```
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+**Aktualisieren:** die neue Fassung einfach darüber installieren, die Daten bleiben. Von selbst sucht die App nicht nach neuen Fassungen. Welche läuft, steht im Menü unter „Über YAShelf“.
+
+Wer die Handy-App bisher selbst gebaut hat, muss sie einmal löschen, weil die Signatur eine andere ist. **Vorher abgleichen**, sonst sind die Daten auf dem Handy weg.
+
 ## Selbst bauen
 
 ### 1. Voraussetzungen
@@ -106,6 +132,8 @@ Am Handy USB-Debugging einschalten, Kabel anstecken, dann:
 ```
 bash bau installieren
 ```
+
+Fertige Pakete wie oben (APK, `.deb`, `.tar.gz`) baut `bash bau pakete`, mit eigenem Signaturschlüssel. Die Version steht in der Datei `VERSION`.
 
 **Wichtig:** Ohne eigenen Signaturschlüssel nimmt der Bau den Debug-Schlüssel dieses Rechners. Eine Fassung von einem anderen Rechner lässt sich dann nicht darüber installieren. Man müsste die App erst löschen, und damit auch die Daten auf dem Handy.
 

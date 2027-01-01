@@ -4,6 +4,26 @@ plugins {
     id("com.android.kotlin.multiplatform.library")
 }
 
+// Version (../VERSION) und Lizenztexte (../lizenzen) als Quelltext, damit Handy und Rechner sie gleich anzeigen
+val angabenSchreiben = tasks.register("angabenSchreiben") {
+    val version = rootProject.file("../VERSION"); val lizenzen = rootProject.file("../lizenzen"); val ziel = layout.buildDirectory.dir("angaben")
+    inputs.file(version); inputs.dir(lizenzen); outputs.dir(ziel)
+    doLast {
+        fun text(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\r", "").replace("\t", "\\t").replace("\n", "\\n") + "\""
+        val liste = lizenzen.resolve("LISTE.tsv").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split('\t') }
+        val dateien = liste.map { it[2] }.distinct()
+        ziel.get().asFile.resolve("Angaben.kt").writeText(buildString {
+            appendLine("// erzeugt aus VERSION und lizenzen/, nicht von Hand ändern\npackage de.gu471.yashelf\n")
+            appendLine("const val VERSION = ${text(version.readText().trim())}")
+            appendLine("/** Fremde Bestandteile; [wo]: beide, handy oder rechner. */\nclass Bestandteil(val name: String, val lizenz: String, val datei: String, val wo: String)")
+            appendLine("val BESTANDTEILE = listOf(" + liste.joinToString { "Bestandteil(${it.joinToString { s -> text(s) }})" } + ")")
+            // jede Datei eine eigene Funktion: Eine Zeichenkette darf höchstens 64 KB lang sein
+            dateien.forEachIndexed { i, d -> appendLine("private fun lizenz$i() = ${text(lizenzen.resolve(d).readText())}") }
+            appendLine("fun lizenztext(datei: String): String = when (datei) { ${dateien.withIndex().joinToString("; ") { (i, d) -> "${text(d)} -> lizenz$i()" }}; else -> \"\" }")
+        })
+    }
+}
+
 kotlin {
     jvmToolchain(21)
     // Quellordner jvmGemeinsamMain: Android + Desktop gemeinsam, darf java.io nutzen
@@ -28,6 +48,7 @@ kotlin {
         minSdk = 30
     }
     sourceSets {
+        commonMain { kotlin.srcDir(angabenSchreiben) }
         commonMain.dependencies { implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0") }
         commonTest.dependencies { implementation(kotlin("test")) }
     }

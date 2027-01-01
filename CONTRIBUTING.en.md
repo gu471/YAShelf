@@ -4,8 +4,8 @@
 
 ## Where to?
 
-- **Bugs, ideas and contributions** are best placed on [GitHub](https://github.com/gu471/YAShelf). Everything comes together there.
-- **[GitLab](https://gitlab.com/gu471/YAShelf)** has the same state. If you prefer working there, get in touch there, I read both.
+- **Bugs, ideas and contributions** are best placed on [GitLab](https://gitlab.com/gu471/YAShelf). Everything comes together there.
+- **[GitHub](https://github.com/gu471/YAShelf)** has the same state. If you prefer working there, get in touch there, I read both.
 
 ## Where to start?
 

@@ -50,6 +50,11 @@ class YAShelfAppTest {
     private fun probe() = Probe(Buch("p1", titel = "Abgrund", reihe = "Parabel", band = "1", autoren = listOf("P. Pohlmann"), genres = listOf("Horror")),
         Buch("p3", titel = "Ebbe", reihe = "Parabel", band = "3", autoren = listOf("P. Pohlmann")), Buch("x", titel = "Zebra", autoren = listOf("A. Adam"), genres = listOf("Horror")))
 
+    @Test fun ueberMitLizenzen() = runComposeUiTest { setContent { YAShelfApp(probe()) }
+        im("ueber"); onNodeWithTag("version").assertTextEquals("Version $VERSION"); assertTrue(Regex("""\d+\.\d+\.\d+""").matches(VERSION))
+        onNodeWithTag("teil-Skia").performScrollTo().performClick(); onNodeWithText("Google Inc", substring = true).assertExists()
+        BESTANDTEILE.forEach { assertTrue(lizenztext(it.datei).length > 800, it.name) } }
+
     @Test fun suchenFilternSortieren() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }
         onNodeWithTag("anzahl").assertTextEquals("3")

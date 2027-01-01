@@ -1,0 +1,25 @@
+# Was in den fertigen Programmen steckt: Name	Lizenz	Datei mit dem Text	wo (beide, handy, rechner). Daraus entsteht die Seite „Über YAShelf“.
+Kotlin, kotlinx.coroutines, kotlinx.serialization, atomicfu	Apache-2.0	Apache-2.0.txt	beide
+Compose Multiplatform, Jetpack Compose, AndroidX	Apache-2.0	Apache-2.0.txt	beide
+JSpecify, JetBrains Annotations	Apache-2.0	Apache-2.0.txt	beide
+ZXing	Apache-2.0	Apache-2.0.txt	rechner
+JetBrains Runtime API	Apache-2.0	Apache-2.0.txt	rechner
+Skiko	Apache-2.0	Apache-2.0.txt	rechner
+Skia	BSD-3-Clause	Skia.txt	rechner
+FreeType	FreeType License	FreeType.txt	rechner
+HarfBuzz	Old MIT	HarfBuzz.txt	rechner
+ICU	Unicode License v3	ICU.txt	rechner
+libpng	libpng License	libpng.txt	beide
+libjpeg-turbo	BSD-3-Clause, IJG	libjpeg-turbo.txt	beide
+libjpeg	IJG	libjpeg.txt	beide
+libwebp	BSD-3-Clause	libwebp.txt	rechner
+Expat	MIT	Expat.txt	rechner
+zlib	zlib License	zlib.txt	beide
+Wuffs, piex	Apache-2.0	Apache-2.0.txt	rechner
+CameraX	Apache-2.0	Apache-2.0.txt	handy
+libyuv	BSD-3-Clause	libyuv.txt	handy
+zxing-cpp	Apache-2.0	Apache-2.0.txt	handy
+Tesseract, Tesseract4Android, tessdata	Apache-2.0	Apache-2.0.txt	handy
+Leptonica	BSD-2-Clause	Leptonica.txt	handy
+Jakarta Inject	Apache-2.0	Apache-2.0.txt	handy
+Adobe DNG SDK	DNG SDK License	DNG-SDK.txt	rechner

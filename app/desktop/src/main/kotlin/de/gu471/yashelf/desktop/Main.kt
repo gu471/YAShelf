@@ -138,7 +138,7 @@ private fun pruefliste(buecher: List<Buch>) = buildString {
 private fun bilder(ordner: File) {
     ordner.mkdirs(); val q = quelle(); val b = Liste.sortiert(q.bestand.eintraege.filter { it.reihe.isNotEmpty() && it.beschreibung.isNotEmpty() }, Sortierung.REIHE).firstOrNull()
     val foto = b?.let { File(DATEN, "cover/${it.cover}") }?.takeIf { it.isFile }?.readBytes()
-    val seiten = listOfNotNull("liste" to Seite.Liste, "stapel" to Seite.Stapel, "ordnen" to Seite.Ordnen, "laden" to Seite.Laden, "fehlt" to Seite.Fehlt, b?.let { "buch" to Seite.Einzeln(it.id) }, b?.let { "bearbeiten" to Seite.Bearbeiten(it.id) },
+    val seiten = listOfNotNull("liste" to Seite.Liste, "stapel" to Seite.Stapel, "ordnen" to Seite.Ordnen, "laden" to Seite.Laden, "fehlt" to Seite.Fehlt, "ueber" to Seite.Ueber, "lizenz" to Seite.Lizenz("FreeType.txt"), b?.let { "buch" to Seite.Einzeln(it.id) }, b?.let { "bearbeiten" to Seite.Bearbeiten(it.id) },
         b?.let { "reihe" to Seite.Gruppe("Reihe", it.reihe, Filter(gruppe = Feld.REIHE to it.reihe)) }, foto?.let { "zuschneiden" to Seite.Zuschneiden(b.id, it) }, foto?.let { "textfoto" to Seite.Einzeln(b.id) })
     val text = File(ordner, "text-hell auf dunkel.jpg").takeIf { it.isFile && !BETRIEB && b != null }?.readBytes()
     val handy = Geraet(scanner = { m, _ -> androidx.compose.foundation.layout.Box(m) { Schrift("(Kamerabild)") } }, bildwege = listOf("Foto aufnehmen" to {}, "Aus Galerie" to {}), alsJpeg = ::jpeg)

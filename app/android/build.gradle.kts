@@ -17,6 +17,10 @@ if (tessdata == null) logger.warn("Sprachdaten von Tesseract nicht gefunden: Die
 val sprachdatenHolen = tasks.register<Sync>("sprachdatenHolen") { tessdata?.let { from(it) { include("deu.traineddata", "eng.traineddata") } }; into(File(sprachdaten, "tessdata")) }
 tasks.named("preBuild") { dependsOn(sprachdatenHolen) }
 
+// Version steht in ../VERSION. Die Nummer für Android muss mit jeder Fassung steigen: 1.2.3 → 10203
+val fassung = rootProject.file("../VERSION").readText().trim()
+val fassungTeile = fassung.split('.').map { it.toInt() }.also { require(it.size == 3 && it.all { n -> n in 0..99 }) { "VERSION muss wie 1.2.3 aussehen: $fassung" } }
+
 android {
     sourceSets.getByName("main").assets.directories.add(sprachdaten.path)
     namespace = "de.gu471.yashelf"
@@ -25,8 +29,8 @@ android {
         applicationId = "de.gu471.yashelf"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = fassungTeile[0] * 10_000 + fassungTeile[1] * 100 + fassungTeile[2]
+        versionName = fassung
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {

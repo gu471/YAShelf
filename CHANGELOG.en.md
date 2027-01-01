@@ -2,13 +2,15 @@
 
 *[Deutsche Fassung](CHANGELOG.md)*
 
-What changes for users, newest first. Small things are only in the commits. There are no fixed versions yet, so entries are sorted by date.
+What changes for users, newest first. Small things are only in the commits. The app shows its version in the menu under "About YAShelf".
 
-## 1 January 2027
+## 0.2.0 (1 January 2027)
 
 **When updating:** bring all devices to the new state together. Older versions show wishes like books you own. Existing data stays as it is.
 
 ### New
+- **Ready-made downloads:** APK for the phone, `.deb` and `.tar.gz` for Linux.
+- **About YAShelf:** version and licences, at the bottom of the menu.
 - **Wish list:** note down books you want, including missing volumes of a series. "Check in store" recognises them.
 - **Lending:** note who has a book and since when, with a view of its own for everything you have lent.
 - **Sync over Wi-Fi:** pair once with a QR code, then sync without a cable. Encrypted with TLS 1.3, only between paired devices.
