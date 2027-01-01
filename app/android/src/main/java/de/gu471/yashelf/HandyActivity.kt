@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import de.gu471.yashelf.oberflaeche.*
@@ -117,7 +118,8 @@ internal fun ComponentActivity.punkte(d: File): Punkte = bitmap(Uri.fromFile(d),
     LaunchedEffect(Unit) { if (!erlaubt) fragen.launch(Manifest.permission.CAMERA) }
     if (!erlaubt || fehler != null) { Column(modifier, Arrangement.Center, Alignment.CenterHorizontally) {
         Schrift(fehler ?: tr("Zum Scannen braucht die App die Kamera.")); if (!erlaubt) Schild(tr("Kamera erlauben")) { fragen.launch(Manifest.permission.CAMERA) } }; return }
-    val vorschau = remember { PreviewView(c) }
+    // COMPATIBLE: Die Vorgabe zeichnet in eine eigene Ebene, die Compose nicht abschneidet; das Bild verdeckte dann die Knöpfe darüber
+    val vorschau = remember { PreviewView(c).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
     DisposableEffect(Unit) {
         c.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val faden = Executors.newSingleThreadExecutor(); val haupt = ContextCompat.getMainExecutor(c); val zukunft = ProcessCameraProvider.getInstance(c); var weg = false; var leserZu: (() -> Unit)? = null
@@ -135,7 +137,7 @@ internal fun ComponentActivity.punkte(d: File): Punkte = bitmap(Uri.fromFile(d),
         } catch (e: Exception) { Log.e("yashelf", "Kamera", e); fehler = tr("Kamera startet nicht: {0}", e.message) } }, haupt)
         onDispose { weg = true; if (zukunft.isDone) runCatching { zukunft.get().unbindAll() }; faden.execute { leserZu?.invoke() }; faden.shutdown(); c.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
-    AndroidView({ vorschau }, modifier)
+    AndroidView({ vorschau }, modifier.clipToBounds())
 }
 
 /**
