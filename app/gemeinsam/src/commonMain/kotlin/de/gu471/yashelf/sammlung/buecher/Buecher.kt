@@ -34,7 +34,6 @@ object Buecher : Sammlung("buecher", "Buch", "Bücher") {
         override val keinTreffer get() = tr("Kein Buch passt zu Suche und Filter.")
         override val person get() = tr("Autor")
         override val ohnePerson get() = tr("Autor unbekannt")
-        override val neu get() = tr("Neues Buch")
         override val neuHinweis get() = tr("ISBN eingeben, mit oder ohne Striche. Titel, Klappentext und Cover kommen aus dem Netz.")
         override val nummerBeispiel get() = "978 …"
         override val netzHinweis get() = tr("Cover und Klappentexte kommen aus dem Netz. Die Rechte liegen bei den Verlagen: bitte nur für die eigene Sammlung nutzen, nicht veröffentlichen.")

@@ -17,12 +17,15 @@ Was sich für Nutzer ändert, das Neueste zuerst. Kleinigkeiten stehen nur in de
 - **Andere Ausgabe suchen:** Kennt keine Quelle die ISBN, hilft die Suche nach Titel und Autor.
 - **Mehrere ändern:** Tag, Genre oder „Gelesen“ für viele Bücher auf einmal, ausgewählt per Scan oder Häkchen.
 - **Mehrere Tags oder Genres filtern:** Bücher mit allen gewählten oder mit mindestens einem davon.
+- **Tags und Genres verwalten:** umbenennen, zusammenlegen, löschen. Die App zeigt vorher, welche Bücher sie noch haben.
+- **Wünsche scannen:** beim Aufnehmen zwischen „Habe ich“ und „Wunsch“ wählen.
 - **Papierkorb:** Gelöschtes zurückholen, den letzten Import oder „Mehrere ändern“ zurücknehmen.
 - **CSV-Export:** alle Bücher als Tabelle speichern.
 - **CSV-Import** mit Vorschau, in der sich App und Tabelle vergleichen und einzelne Angaben verwerfen lassen: eigene Tabellen, Goodreads, StoryGraph, Openreads, LibraryThing und andere. Erkennt Spaltennamen in 14 Sprachen. Die Formate der anderen Apps sind nach deren Beschreibungen gebaut und noch nicht mit echten Dateien erprobt.
 
 ### Geändert
-- **Menü:** Alles außer Suchen, Sortieren und Filtern liegt jetzt im Menü oben links (☰), auch „Scannen“.
+- **Menü:** Alles außer Suchen, Sortieren und Filtern liegt jetzt im Menü oben links (☰).
+- **„Bücher aufnehmen“** ersetzt „Scannen“ und „Neues Buch“: Strichcode, gedruckte ISBN oder Eintippen auf einer Seite.
 - Reihennamen aus dem Netz werden vorhandenen Reihen zugeordnet, auch bei leicht anderer Schreibweise.
 - Werbung im Untertitel („Roman - Das große Epos …“) wird nicht mehr übernommen.
 

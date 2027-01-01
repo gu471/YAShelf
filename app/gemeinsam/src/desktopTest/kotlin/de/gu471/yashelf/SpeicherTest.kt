@@ -36,6 +36,13 @@ class SpeicherTest {
         assertEquals(a.mit(Feld.TAGS, "z"), nach.eintrag("a"), "Eingabe vom anderen Gerät bleibt"); assertEquals(b.mit(Buecher.VERLAG, "Von Hand"), nach.eintrag("b")); assertEquals(listOf("Neu"), nach.geloescht.map { it.titel }); assertNull(n.letzte)
         File(o, "pc/letzte-aenderung.tsv").writeText("kaputt"); assertNull(n.letzte); n.zuruecknehmen()
     }
+    @Test fun genreUmbenennenUndZurueck() {
+        val a = Buch("a", titel = "A", genres = listOf("Horror", "Krimi")); val w = Buch("w", titel = "W", genres = listOf("Horror")).mit(Feld.WUNSCH, "ja"); val t = s("pc"); t.anlegen(listOf(a, w)); val vorher = t.laden().genres; assertTrue("Horror" in vorher)
+        fun los(alt: String, neu: String?) { val p = umbenennen(t.laden(), Feld.GENRES, alt, neu); t.einspielen(p.neu, p.aenderungen, p.genreListe) { Letzte("viele", "2027-01-01", it, p.aenderungen.size) } }
+        los("Horror", "Krimi"); var n = s("pc").laden(); assertEquals(listOf("Krimi"), n.eintrag("a")!!.genres, "nicht doppelt"); assertEquals(listOf("Krimi"), n.eintrag("w")!!.genres); assertFalse("Horror" in n.genres)
+        t.zuruecknehmen(); n = s("pc").laden(); assertEquals(a, n.eintrag("a")); assertEquals(w, n.eintrag("w")); assertEquals(vorher, n.genres, "auch die Liste der Genres")
+        los("Krimi", null); n = s("pc").laden(); assertEquals(listOf("Horror"), n.eintrag("a")!!.genres); assertFalse("Krimi" in n.genres)
+    }
     @Test fun papierkorb() {
         val t = s("pc"); t.anlegen(listOf(buch, Buch("b", titel = "B"), Buch("leer"))); for (i in listOf("b", buch.id, "leer")) t.setzen(listOf(Triple(i, GELOESCHT, "ja")))
         assertEquals(listOf(buch.id, "b"), t.bestand().geloescht.map { it.id }, "Neuestes zuerst, Namenloses nicht"); assertEquals(buch, t.setzen(listOf(Triple(buch.id, GELOESCHT, ""))).eintraege.single(), "vollständig zurück")

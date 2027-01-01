@@ -22,7 +22,6 @@ sealed interface Seite {
     data object Liste : Seite
     data class Einzeln(val id: String) : Seite
     data class Bearbeiten(val id: String) : Seite
-    data object Neu : Seite
     /** Übersicht der Lücken, siehe [Sammlung.fehlt]. */
     data object Fehlt : Seite
     data object Stapel : Seite
@@ -36,6 +35,8 @@ sealed interface Seite {
     /** Ein Handgriff für viele Einträge. */
     data object Viele : Seite
     data object Papierkorb : Seite
+    /** Tags und Genres verwalten. */
+    data object Ordnen : Seite
     class Import(val name: String, val tabelle: Tabelle) : Seite
     class Zuschneiden(val id: String, val bild: ByteArray, val text: Boolean = false, val ecken: List<Ecke>? = null) : Seite
     /** Alles mit demselben Genre, Tag, Autor oder derselben Reihe. */
@@ -54,9 +55,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
     var fehler by remember { mutableStateOf<String?>(null) }
     var hinweis by remember { mutableStateOf<String?>(null) }      // laufendes oder letztes Laden
     var laeuft by remember { mutableStateOf(false) }
-    var angelegt by remember { mutableStateOf<Quelle.Ergebnis?>(null) }
     var wunschliste by remember { mutableStateOf(false) }   // welche der beiden Listen die Startseite zeigt
-    var alsWunsch by remember { mutableStateOf(false) }
     val ablauf = rememberCoroutineScope()
     var nachVorher by remember { mutableStateOf(Sortierung.TITEL to false) }   // gilt wieder, wenn „Verliehen“ abgewählt wird
     var scan by remember { mutableStateOf(Scanlauf(art)) }; var ladenlauf by remember { mutableStateOf(Ladenlauf(art)) }
@@ -65,8 +64,8 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
     val viele = remember { Sammellauf(art) }; var rueckbar by remember { mutableStateOf(false) }   // gerade viel geändert: Weg zurück anbieten
     val listenStand = rememberLazyListState()
     val zu = { s: Seite -> verlauf = verlauf + s; rueckbar = false; if (!laeuft) hinweis = null }
-    val einspielen = { plan: Importplan, was: String, danach: () -> String -> if (!laeuft) { laeuft = true; ablauf.launch { try { fehler = quelle.einspielen(plan, was)?.let { tr("Nicht gespeichert: {0}", it) }
-        if (fehler == null) { verlauf = listOf(Seite.Liste); hinweis = danach(); rueckbar = quelle.letzte != null } } finally { laeuft = false } } } }
+    val einspielen = { plan: Importplan, was: String, ziel: List<Seite>, danach: () -> String -> if (!laeuft) { laeuft = true; ablauf.launch { try { fehler = quelle.einspielen(plan, was)?.let { tr("Nicht gespeichert: {0}", it) }
+        if (fehler == null) { verlauf = ziel; hinweis = danach(); rueckbar = quelle.letzte != null } } finally { laeuft = false } } } }
     val zurueck = { if (verlauf.size > 1) { verlauf = verlauf.dropLast(1); fehler = null } }
     val gezeigt = if (wunschliste) quelle.bestand.wuensche else quelle.bestand.eintraege
     val verliehen = quelle.bestand.eintraege.count { it.verliehenAn.isNotEmpty() }
@@ -77,17 +76,18 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
         filter = filter.copy(verliehen = verliehene) }
     val treffer = remember(quelle.bestand, wunschliste, filter, nach, absteigend) {
         Liste.sortiert(gezeigt.filter { Liste.passt(it, filter, art) }, nach, absteigend) }
-    val aufnehmen = { angelegt = null; alsWunsch = wunschliste; zu(Seite.Neu) }; val scannen = { scan = Scanlauf(art); zu(Seite.Stapel) }
+    val aufnehmen = { scan = Scanlauf(art, wunschliste); zu(Seite.Stapel) }
     var menue by remember { mutableStateOf(false) }; val geraet = LocalGeraet.current
     @Composable fun abschnitte(): List<Abschnitt> { val b = quelle.bestand; val fehlt = b.eintraege.count { art.fehlt(it).isNotEmpty() }; val fotos = b.eintraege.filter { it.textfoto.isNotEmpty() }
         return listOf(Abschnitt("", listOfNotNull(Punkt(art.mehrzahl, "meine", !wunschliste && !filter.verliehen) { ansicht(false, false) },
                 Punkt(if (b.wuensche.isEmpty()) tr("Wunschliste") else tr("Wunschliste: {0}", b.wuensche.size), "wunschliste", wunschliste) { ansicht(true, false) },
                 if (verliehen > 0 || filter.verliehen) Punkt(tr("Verliehen: {0}", verliehen), "verliehen", filter.verliehen) { ansicht(false, true) } else null)),
-            Abschnitt(tr("Aufnehmen"), listOfNotNull(if (geraet.scanner != null) Punkt(tr("Scannen"), "scannen", klick = scannen) else null, Punkt(art.texte.neu, "neu", klick = aufnehmen),
+            Abschnitt(tr("Aufnehmen"), listOfNotNull(Punkt(tr("{0} aufnehmen", art.mehrzahl), "neu", klick = aufnehmen),
                 if (geraet.scanner != null) Punkt(tr("Im Laden prüfen"), "im-laden") { ladenlauf = Ladenlauf(art); zu(Seite.Laden) } else null)),
             Abschnitt(tr("Pflegen"), listOfNotNull(if (fehlt > 0) Punkt(tr("Was fehlt: {0}", fehlt), "was-fehlt") { zu(Seite.Fehlt) } else null,
                 if (fotos.isNotEmpty() && geraet.texterkennung != null) Punkt(if (fotos.size == 1) tr("1 Klappentext prüfen") else tr("{0} Klappentexte prüfen", fotos.size), "texte-pruefen") { zu(Seite.Einzeln(fotos.first().id)) } else null,
                 if (b.alle.isNotEmpty()) Punkt(tr("Mehrere ändern"), "viele") { viele.oeffnen(wunschliste, filter, nach, absteigend); zu(Seite.Viele) } else null,
+                if (b.alle.isNotEmpty()) Punkt(if (Feld.GENRES in art.felder) tr("Tags und Genres") else tr("Tags"), "ordnen") { zu(Seite.Ordnen) } else null,
                 if (quelle.letzte != null || b.geloescht.isNotEmpty()) Punkt(tr("Papierkorb"), "papierkorb-oeffnen") { zu(Seite.Papierkorb) } else null)),
             Abschnitt(tr("Abgleich und Tabellen"), listOfNotNull(geraet.abgleich?.let { (name, abgleichen) -> Punkt(name, "abgleich") { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
                     ablauf.launch { try { hinweis = abgleichen(); quelle.neuLaden() } finally { laeuft = false } } } } },
@@ -99,7 +99,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
         if (verlauf.last() == Seite.Liste) Leiste(if (wunschliste) tr("Wunschliste") else if (filter.verliehen) tr("Verliehen") else null) { menue = true }
         (fehler ?: quelle.meldung)?.let { Schrift(it, Modifier.fillMaxWidth().padding(top = 12.dp).testTag("meldung"), fett = true, farbe = f.akzent) }
         hinweis?.let { Schrift(it, Modifier.padding(top = 12.dp).testTag("hinweis"), farbe = f.akzent) }
-        if (rueckbar && verlauf.last() == Seite.Liste) Row(Modifier.padding(top = 8.dp)) { Schild(tr("Zurücknehmen …"), kennung = "zurueck-anbieten") { zu(Seite.Papierkorb) } }
+        if (rueckbar && (verlauf.last() == Seite.Liste || verlauf.last() == Seite.Ordnen)) Row(Modifier.padding(top = 8.dp)) { Schild(tr("Zurücknehmen …"), kennung = "zurueck-anbieten") { zu(Seite.Papierkorb) } }
         when (val s = verlauf.last()) {
             Seite.Liste -> {
                 if (quelle.netzHinweisOffen) Row(Modifier.fillMaxWidth().padding(top = 12.dp).background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp).testTag("netzhinweis"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -107,7 +107,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                 Suchkopf(quelle.bestand, wunschliste, filter, { filter = it }, nach, absteigend, treffer.size) { neu -> if (neu == nach) absteigend = !absteigend else { nach = neu; absteigend = false } }
                 if (treffer.isEmpty()) Schrift(if (gezeigt.isEmpty()) { if (wunschliste) tr("Noch keine Wünsche.") else art.texte.leer } else art.texte.keinTreffer, Modifier.padding(vertical = 24.dp), farbe = f.leise)
                 // ganz am Anfang gleich anbieten, womit es losgeht
-                if (quelle.bestand.alle.isEmpty()) Row(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(8.dp)) { if (geraet.scanner != null) Schild(tr("Scannen"), true, "leer-scannen", scannen); Schild(art.texte.neu, geraet.scanner == null, "leer-neu", aufnehmen) }
+                if (quelle.bestand.alle.isEmpty()) Row(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("{0} aufnehmen", art.mehrzahl), true, "leer-neu", aufnehmen) }
                 LazyColumn(Modifier.fillMaxSize().testTag("liste"), listenStand) { items(treffer, { it.id }) { Zeile(it, art) { zu(Seite.Einzeln(it.id)) } } }
             }
             is Seite.Gruppe -> {
@@ -137,14 +137,16 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             is Seite.OhneNummer -> OhneNummerSeite(s, quelle, zurueck) { id -> verlauf = verlauf.dropLast(1) + Seite.Einzeln(id) }
             Seite.Fehlt -> FehltSeite(quelle.bestand, laeuft, zurueck, { zu(Seite.Einzeln(it)) }, laden)
             Seite.Wlan -> geraet.wlan?.let { WlanSeite(it, zurueck) }
-            is Seite.Import -> CsvSeite(s.name, s.tabelle, quelle.bestand, quelle.datumHeute, zurueck) { plan -> einspielen(plan, "import") { tr("Importiert: {0} neu, {1} geändert", plan.neu.size, plan.aenderungen.size) } }
-            Seite.Viele -> VieleSeite(viele, quelle.bestand, zurueck) { l -> einspielen(Importplan(emptyList(), l, 0, emptyList(), emptyList()), "viele") { viele.leeren(); tr("{0} geändert", l.size) } }
+            is Seite.Import -> CsvSeite(s.name, s.tabelle, quelle.bestand, quelle.datumHeute, zurueck) { plan -> einspielen(plan, "import", listOf(Seite.Liste)) { tr("Importiert: {0} neu, {1} geändert", plan.neu.size, plan.aenderungen.size) } }
+            Seite.Viele -> VieleSeite(viele, quelle.bestand, zurueck) { l -> einspielen(Importplan(emptyList(), l, 0, emptyList(), emptyList()), "viele", listOf(Seite.Liste)) { viele.leeren(); tr("{0} geändert", l.size) } }
+            Seite.Ordnen -> OrdnenSeite(quelle.bestand, zurueck, { feld, w -> zu(if (feld == Feld.TAGS) Seite.Gruppe("Tag", w, Filter(tags = Auswahl(w))) else Seite.Gruppe("Genre", w, Filter(genres = Auswahl(w)))) }) { feld, alt, neu -> val plan = umbenennen(quelle.bestand, feld, alt, neu); val name = if (feld == Feld.GENRES) art.genreName(alt) else alt
+                einspielen(plan, "viele", verlauf) { // ein Filter auf den alten Namen fände nichts mehr
+                    filter = if (feld == Feld.TAGS) filter.copy(tags = filter.tags.copy(werte = filter.tags.werte - alt)) else filter.copy(genres = filter.genres.copy(werte = filter.genres.werte - alt))
+                    if (neu == null) tr("„{0}“ gelöscht, {1} geändert", name, plan.aenderungen.size) else tr("„{0}“ heißt jetzt „{1}“, {2} geändert", name, if (feld == Feld.GENRES) art.genreName(neu) else neu, plan.aenderungen.size) } }
             Seite.Papierkorb -> PapierkorbSeite(quelle.bestand, quelle.letzte, zurueck, { if (!laeuft) { laeuft = true; ablauf.launch { try { fehler = quelle.zuruecknehmen()?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) hinweis = tr("Zurückgenommen.") } finally { laeuft = false } } } }) { id -> fehler = quelle.zurueckholen(id)?.let { tr("Nicht gespeichert: {0}", it) } }
             Seite.Laden -> LadenSeite(ladenlauf, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
-            Seite.Stapel -> StapelSeite(scan, ablauf, quelle, zurueck) { zu(Seite.Einzeln(it)) }
+            Seite.Stapel -> StapelSeite(scan, ablauf, quelle, zurueck, { zu(Seite.OhneNummer(scan.wunsch)) }) { zu(Seite.Einzeln(it)) }
             is Seite.Zuschneiden -> Zuschneideseite(s.bild, s.text, s.ecken, zurueck) { jpeg -> ablauf.launch { fehler = (if (s.text) quelle.textfotoSetzen(s.id, jpeg) else quelle.coverSetzen(s.id, jpeg))?.let { tr("Nicht gespeichert: {0}", it) }; if (fehler == null) zurueck() } }
-            Seite.Neu -> NeuSeite(art, zurueck, laeuft, angelegt, { zu(Seite.Einzeln(it)) }, { zu(Seite.OhneNummer(alsWunsch)) }, alsWunsch, { alsWunsch = it }) { nummer ->
-                laeuft = true; ablauf.launch { try { angelegt = quelle.anlegen(nummer, alsWunsch) } finally { laeuft = false } } }
             is Seite.Bearbeiten -> quelle.bestand.eintrag(s.id)?.let { b ->
                 Bearbeitungsseite(b, quelle.bestand, zurueck, { g -> quelle.genreAnlegen(g).also { fehler = it?.let { t -> tr("Nicht gespeichert: {0}", t) } } == null },
                     { fehler = quelle.loeschen(b.id)?.let { tr("Nicht gelöscht: {0}", it) }; if (fehler == null) verlauf = listOf(Seite.Liste) }) { werte ->

@@ -17,12 +17,15 @@ What changes for users, newest first. Small things are only in the commits. Ther
 - **Find another edition:** if no source knows the ISBN, searching by title and author helps.
 - **Change several:** tag, genre or "Read" for many books at once, picked by scanning or ticking.
 - **Filter by several tags or genres:** books with all chosen ones or with at least one of them.
+- **Manage tags and genres:** rename, merge, delete. The app first shows which books still use them.
+- **Scan wishes:** choose "I have it" or "Wish" while adding.
 - **Trash:** restore deleted books, undo the last import or "Change several".
 - **CSV export:** save all books as a table.
 - **CSV import** with a preview that compares app and table and lets you discard single details: your own tables, Goodreads, StoryGraph, Openreads, LibraryThing and others. Recognises column names in 14 languages. The formats of other apps follow their descriptions and have not been tried with real files yet.
 
 ### Changed
-- **Menu:** everything except searching, sorting and filtering is now in the menu at the top left (☰), including "Scan".
+- **Menu:** everything except searching, sorting and filtering is now in the menu at the top left (☰).
+- **"Add books"** replaces "Scan" and "New book": barcode, printed ISBN or typing on one page.
 - Series names from the web are matched to series you already have, even if they are spelled slightly differently.
 - Advertising in the subtitle ("Roman - Das große Epos …") is no longer taken over.
 

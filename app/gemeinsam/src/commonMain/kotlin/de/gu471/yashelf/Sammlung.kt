@@ -72,7 +72,6 @@ open class Texte(private val s: Sammlung) {
     open val keinTreffer get() = tr("Nichts passt zu Suche und Filter.")
     open val person get() = s.personen?.name.orEmpty()
     open val ohnePerson get() = ""
-    open val neu get() = tr("{0} anlegen", s.einzahl)
     open val neuHinweis get() = tr("{0} eingeben.", s.nummer.name)
     open val nummerBeispiel get() = ""
     open val loeschenFrage get() = tr("{0} wirklich löschen?", s.einzahl)

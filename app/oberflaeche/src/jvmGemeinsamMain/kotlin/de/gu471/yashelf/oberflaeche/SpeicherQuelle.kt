@@ -73,7 +73,7 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
     }
 
     override var letzte by mutableStateOf(speicher.letzte); private set
-    override suspend fun einspielen(plan: Importplan, art: String) = sicher { try { speicher.einspielen(plan.neu, plan.aenderungen) { neu -> Letzte(art, heute(), neu, plan.aenderungen.size) } } finally { bestand = speicher.bestand(); letzte = speicher.letzte } }
+    override suspend fun einspielen(plan: Importplan, art: String) = sicher { try { speicher.einspielen(plan.neu, plan.aenderungen, plan.genreListe) { neu -> Letzte(art, heute(), neu, plan.aenderungen.size) } } finally { bestand = speicher.bestand(); letzte = speicher.letzte } }
     override suspend fun zuruecknehmen() = sicher { try { speicher.zuruecknehmen() } finally { bestand = speicher.bestand(); letzte = speicher.letzte } }
     override fun zurueckholen(id: String) = sicher { bestand = speicher.setzen(listOf(Triple(id, GELOESCHT, ""))) }
 

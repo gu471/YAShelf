@@ -33,7 +33,7 @@ class AndereSammlungTest {
         val q = quelle(Brettspiele); var melden: (String) -> Unit = {}
         setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, m -> melden = m })) { YAShelfApp(q) } }
         onNodeWithText("Noch keine Brettspiele.").assertExists(); onNodeWithTag("filter-genre").assertDoesNotExist(); onNodeWithTag("filter-gelesen").assertDoesNotExist()
-        onNodeWithTag("leer-scannen").performClick(); runOnIdle { repeat(3) { melden("4002051693602") } }; waitForIdle(); onNodeWithTag("scanstand").assertTextEquals("1 neu, 0 schon vorhanden")
+        onNodeWithTag("leer-neu").performClick(); runOnIdle { repeat(3) { melden("4002051693602") } }; waitForIdle(); onNodeWithTag("scanstand").assertTextEquals("1 neu, 0 schon vorhanden")
         onNodeWithTag("scan-0").performClick(); onNodeWithTag("bearbeiten").performClick(); onNodeWithTag("feld-seiten").assertDoesNotExist()
         onNodeWithTag("feld-titel").performTextInput("Inselspiel"); onNodeWithTag("feld-spieler").performTextInput("x"); onNodeWithTag("speichern").performClick(); onNodeWithText("Spieler ab: bitte eine Zahl.").assertExists()
         onNodeWithTag("feld-spieler").performTextReplacement("3"); onNodeWithTag("speichern").performClick(); onNodeWithText("Spieler ab").assertExists()

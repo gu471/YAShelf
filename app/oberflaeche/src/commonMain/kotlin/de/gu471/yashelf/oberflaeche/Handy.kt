@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -57,29 +58,43 @@ val LocalGeraet = staticCompositionLocalOf { Geraet() }
 internal data class Scanzeile(val lauf: Int, val nr: String, val schonDa: Boolean)
 
 /** Ein Scan-Durchgang. Lebt länger als die Seite: Ein Buch zwischendurch zu öffnen verliert weder Liste noch laufende Suchen. */
-internal class Scanlauf(art: Sammlung) {
+internal class Scanlauf(art: Sammlung, wunsch: Boolean = false) {
+    /** Wohin Neues kommt: auf die Wunschliste oder zum Bestand. */
+    var wunsch by mutableStateOf(wunsch); val weg = mutableStateOf(Leseweg.STRICHCODE); var text by mutableStateOf(""); var meldung by mutableStateOf("")
     val stapel = Stapel(lesen = art::nummerLesen); val zeilen = mutableStateListOf<Scanzeile>(); val fehler = mutableStateMapOf<String, String>()
     val start = kotlin.time.TimeSource.Monotonic.markNow()
 }
 
-/** Strichcode oder, umgeschaltet, die gedruckte Nummer lesen; beides meldet Nummern an [erkannt]. */
-@Composable internal fun Nummernkamera(art: Sammlung, erkannt: (String) -> Unit) { val geraet = LocalGeraet.current; var gedruckt by remember { mutableStateOf(false) }; val m = Modifier.fillMaxWidth().height(260.dp)
+internal enum class Leseweg { STRICHCODE, GEDRUCKT, TIPPEN }
+
+/** Strichcode oder, umgeschaltet, die gedruckte Nummer lesen; beides meldet Nummern an [erkannt]. [tippen]: dritter Weg statt der Kamera. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable internal fun Nummernkamera(art: Sammlung, weg: MutableState<Leseweg> = remember { mutableStateOf(Leseweg.STRICHCODE) }, tippen: (@Composable () -> Unit)? = null, erkannt: (String) -> Unit) { val geraet = LocalGeraet.current; val m = Modifier.fillMaxWidth().height(260.dp)
+    if (geraet.scanner == null) { tippen?.invoke(); return }
     val text = geraet.textkamera?.takeIf { art.nummerImText }
-    if (gedruckt && text != null) text(m) { z -> art.nummerAusText(z.joinToString("\n"))?.let(erkannt) } else geraet.scanner?.invoke(m, erkannt)
-    if (text != null) Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("Strichcode"), !gedruckt, "lesen-code") { gedruckt = false }; Schild(tr("Gedruckte {0}", art.nummer.name), gedruckt, "lesen-text") { gedruckt = true } }
+    if (weg.value == Leseweg.TIPPEN && tippen != null) tippen() else if (weg.value == Leseweg.GEDRUCKT && text != null) text(m) { z -> art.nummerAusText(z.joinToString("\n"))?.let(erkannt) } else geraet.scanner.invoke(m, erkannt)
+    if (text != null || tippen != null) FlowRow(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("Strichcode"), weg.value == Leseweg.STRICHCODE, "lesen-code") { weg.value = Leseweg.STRICHCODE }
+        if (text != null) Schild(tr("Gedruckte {0}", art.nummer.name), weg.value == Leseweg.GEDRUCKT, "lesen-text") { weg.value = Leseweg.GEDRUCKT }
+        if (tippen != null) Schild(tr("Eintippen"), weg.value == Leseweg.TIPPEN, "lesen-tippen") { weg.value = Leseweg.TIPPEN } }
 }
 
-/** Kamera bleibt offen, kein Tippen je Buch. */
-@Composable internal fun StapelSeite(lauf: Scanlauf, ablauf: kotlinx.coroutines.CoroutineScope, quelle: Quelle, zurueck: () -> Unit, oeffnen: (String) -> Unit) {
-    val geraet = LocalGeraet.current; val f = LocalFarben.current; val stapel = lauf.stapel; val zeilen = lauf.zeilen; val fehler = lauf.fehler
-    Kopf(tr("{0} scannen", quelle.sammlung.mehrzahl), zurueck)
-    Nummernkamera(quelle.sammlung) { code ->
-        stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { i -> quelle.bestand.alle.any { quelle.sammlung.nummer(it) == i } }?.let { (nr, art) ->
-            val neu = art == Stapel.Art.NEU; geraet.rueckmeldung(neu); zeilen.add(0, Scanzeile(zeilen.size, nr, !neu))
-            if (neu) ablauf.launch { val e = quelle.anlegen(nr); if (e.id == null || e.doppelt || quelle.bestand.alle.none { quelle.sammlung.nummer(it) == nr && it.titel.isNotEmpty() }) fehler[nr] = e.meldung }
-        } }
+/** Aufnehmen: scannen, gedruckte Nummer lesen oder eintippen, zum Bestand oder auf die Wunschliste. Kamera bleibt offen, kein Tippen je Buch. */
+@Composable internal fun StapelSeite(lauf: Scanlauf, ablauf: kotlinx.coroutines.CoroutineScope, quelle: Quelle, zurueck: () -> Unit, ohneNummer: () -> Unit, oeffnen: (String) -> Unit) {
+    val geraet = LocalGeraet.current; val f = LocalFarben.current; val art = quelle.sammlung; val stapel = lauf.stapel; val zeilen = lauf.zeilen; val fehler = lauf.fehler
+    fun da(nr: String) = quelle.bestand.alle.any { art.nummer(it) == nr }
+    fun aufnehmen(nr: String, neu: Boolean) { lauf.meldung = ""; val z = Scanzeile((zeilen.maxOfOrNull { it.lauf } ?: -1) + 1, nr, !neu); zeilen.add(0, z)
+        if (neu) ablauf.launch { val e = quelle.anlegen(nr, lauf.wunsch); if (e.id == null && !da(nr)) { zeilen.remove(z); lauf.meldung = e.meldung } else if (e.id == null || e.doppelt || quelle.bestand.alle.none { art.nummer(it) == nr && it.titel.isNotEmpty() }) fehler[nr] = e.meldung } }
+    fun getippt() { val t = lauf.text.trim(); if (t.isEmpty()) return; val nr = art.nummerLesen(t) ?: t; lauf.text = ""; aufnehmen(nr, !da(nr)) }
+    Kopf(tr("{0} aufnehmen", art.mehrzahl), zurueck)
+    Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("Habe ich"), !lauf.wunsch, "neu-da") { lauf.wunsch = false }; Schild(tr("Wunsch"), lauf.wunsch, "neu-wunsch") { lauf.wunsch = true } }
+    Nummernkamera(art, lauf.weg, { Column(Modifier.widthIn(max = 520.dp), Arrangement.spacedBy(10.dp)) { Schrift(art.texte.neuHinweis, farbe = f.leise)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Eingabezeile(lauf.text, art.texte.nummerBeispiel, "isbn", Modifier.weight(1f).onPreviewKeyEvent { if (it.key == Key.Enter && it.type == KeyEventType.KeyDown) { getippt(); true } else false }) { lauf.text = it }
+            Schild(tr("Anlegen"), true, "anlegen") { getippt() } }
+        if (art.werkFelder.isNotEmpty()) Schild(tr("Ohne {0}", art.nummer.name), kennung = "ohne-nummer", klick = ohneNummer) } }) { code ->
+        stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds, ::da)?.let { (nr, was) -> val neu = was == Stapel.Art.NEU; geraet.rueckmeldung(neu); aufnehmen(nr, neu) } }
     val neue = zeilen.count { !it.schonDa }
-    Schrift(if (zeilen.isEmpty()) quelle.sammlung.texte.scanHinweis else tr("{0} neu, {1} schon vorhanden", neue, zeilen.size - neue),
+    Schrift(lauf.meldung.ifEmpty { if (zeilen.isNotEmpty()) tr("{0} neu, {1} schon vorhanden", neue, zeilen.size - neue) else if (geraet.scanner == null || lauf.weg.value == Leseweg.TIPPEN) "" else art.texte.scanHinweis },
         Modifier.padding(vertical = 12.dp).testTag("scanstand"), farbe = f.leise)
     // Neuestes steht oben; ohne das hielte die Liste an der bisherigen Stelle fest
     val stand = rememberLazyListState(); LaunchedEffect(zeilen.size) { if (zeilen.isNotEmpty()) stand.scrollToItem(0) }
@@ -89,7 +104,7 @@ internal class Scanlauf(art: Sammlung) {
             Cover(b?.cover.orEmpty(), b?.titel.orEmpty(), 34.dp)
             Column(Modifier.weight(1f)) {
                 Schrift(b?.titel?.ifEmpty { null } ?: z.nr, fett = true, zeilen = 2)
-                Schrift(if (z.schonDa) { if (b?.wunsch == true) tr("Steht auf deiner Wunschliste") else tr("Schon vorhanden") } else fehler[z.nr] ?: if (b?.titel.isNullOrEmpty()) tr("Wird gesucht …") else tr("Neu"), gross = 13, farbe = if (z.schonDa) f.akzent else f.leise)
+                Schrift(if (z.schonDa) { if (b?.wunsch == true) tr("Steht auf deiner Wunschliste") else tr("Schon vorhanden") } else fehler[z.nr] ?: if (b?.titel.isNullOrEmpty()) tr("Wird gesucht …") else if (b?.wunsch == true) tr("Neu auf der Wunschliste") else tr("Neu"), gross = 13, farbe = if (z.schonDa) f.akzent else f.leise)
             }
         }
         Linie()

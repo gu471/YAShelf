@@ -122,10 +122,10 @@ Alles freiwillig, als Umgebungsvariablen:
 
 ## Benutzen
 
-1. **Bücher aufnehmen:** am Handy im Menü (☰) „Scannen“ und einen Barcode nach dem anderen vor die Kamera halten. Am Rechner „Neues Buch“ und die ISBN eintippen.
+1. **Bücher aufnehmen:** im Menü (☰) „Bücher aufnehmen“. Am Handy einen Barcode nach dem anderen vor die Kamera halten, am Rechner die ISBN eintippen. Mit „Wunsch“ landet alles auf der Wunschliste.
    - Kein Strichcode: unter dem Kamerabild auf „Gedruckte ISBN“ umschalten.
    - ISBN später gefunden: auf der Seite des Buchs „ISBN nachtragen“. Steht dasselbe Buch mit und ohne ISBN da, bietet die App „Zusammenführen“ an.
-   - Gar keine ISBN: „Neues Buch“, dann „Ohne ISBN“. Die Kamera liest Titel und Autor am besten von der Titelseite innen, verzierte Schrift auf dem Cover oft nicht.
+   - Gar keine ISBN: „Bücher aufnehmen“, „Eintippen“, dann „Ohne ISBN“. Die Kamera liest Titel und Autor am besten von der Titelseite innen, verzierte Schrift auf dem Cover oft nicht.
 2. **Lücken schließen:** „Was fehlt“ zeigt, was die Suche nicht gefunden hat. Kennt keine Quelle die ISBN, hilft beim Buch „Andere Ausgabe suchen“. Den Rest trägt man von Hand ein oder fotografiert ihn.
 3. **Abgleichen:** Handy anstecken, am Rechner „Handy abgleichen“.
    - Ohne Kabel: einmal koppeln (am Rechner „WLAN“, „Handy koppeln“; am Handy im Menü „WLAN“, „Rechner koppeln“ und den Code scannen). Danach genügt es, YAShelf am Handy offen zu haben. Beide müssen im selben WLAN sein; Gastnetze trennen Geräte oft voneinander.
