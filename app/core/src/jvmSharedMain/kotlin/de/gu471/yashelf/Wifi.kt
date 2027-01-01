@@ -50,7 +50,7 @@ private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 
 /** Key and certificate of this device. Created on first use, never leaves the device and does not belong in any synced folder. */
 class Identity private constructor(private val store: KeyStore) {
-    val fingerprint = Wifi.fingerprint(store.getCertificate(NAME) as X509Certificate)
+    val fingerprint = Wifi.fingerprint(store.getCertificate(store.aliases().nextElement()) as X509Certificate)   // whatever the entry is called: up to 0.3.0 it had a German name
 
     /** [trusts] decides by the fingerprint. Names and issuers don't count, a foreign certificate does not get through. */
     internal fun sslContext(trusts: (String) -> Boolean): SSLContext = SSLContext.getInstance("TLS").apply {

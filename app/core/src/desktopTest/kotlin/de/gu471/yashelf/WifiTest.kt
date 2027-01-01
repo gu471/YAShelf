@@ -65,4 +65,10 @@ class WifiTest {
         val f = File(o, "a/a.p12"); val a = Identity.load(f).fingerprint; assertEquals(a, Identity.load(f).fingerprint); assertNotEquals(a, Identity.load(File(o, "b.p12")).fingerprint)
         assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(f.toPath()))); assertNull(PairingCode.read("https://example.org")); assertNull(PairingCode.read(PairingCode.new(a).text + "0"))
     }
+    /** Identities from before 0.4.0 name their entry differently. They must keep working, also for a whole pairing and sync. */
+    @Test fun identityWithOldEntryName() {
+        val f = File(o, "pc/a.p12"); val print = Identity.load(f).fingerprint; val pw = "yashelf".toCharArray(); val old = java.security.KeyStore.getInstance("PKCS12").apply { f.inputStream().use { load(it, pw) } }
+        val renamed = java.security.KeyStore.getInstance("PKCS12").apply { load(null, pw); setKeyEntry("geraet", old.getKey("device", pw), pw, old.getCertificateChain("device")) }; f.outputStream().use { renamed.store(it, pw) }
+        assertEquals(print, Identity.load(f).fingerprint); pairAndSync()
+    }
 }

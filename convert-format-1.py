@@ -21,7 +21,7 @@ YES_NO = {"wunsch", "gelesen", "geloescht"}
 GENRES = {"Krimi": "Crime", "Abenteuer": "Adventure", "Klassiker": "Classics", "Sachbuch": "Non-fiction", "Unterhaltung": "General fiction", "Science-Fiction": "Science Fiction"}
 HEADER = '{"format":2,"note":"YAShelf: one input per line (item, field, value, time in ms, device, running number)"}'
 SETTINGS = {"datenordner": "data-folder", "updates-suchen": "updates-check", "updates-installieren": "updates-install", "updates-gesucht": "updates-checked"}
-LOCAL = {"wlan-kopplungen.tsv": "wifi-pairings.tsv", "wlan-ausweis.p12": "wifi-identity.p12", "sprache": "language", "gelesen-netz": "read-network"}
+LOCAL = {"wlan-ausweis.p12": "wifi-identity.p12", "sprache": "language", "gelesen-netz": "read-network"}
 
 
 def stop(text):
@@ -121,6 +121,8 @@ def convert_local(old, new):
         elif p.name == "letzte-aenderung.tsv":
             z = p.read_text(encoding="utf-8").split("\t")
             (new / "last-change.tsv").write_text("\t".join({"viele": "bulk"}.get(x, x) for x in z), encoding="utf-8")
+        elif p.name == "wlan-kopplungen.tsv":
+            print("convert: the phone gets a new identity, please pair it again for Wi-Fi")
         elif p.name not in ("sperre", "update-gefunden"):
             print(f"convert: left out {p.name}")
     print(f"convert: settings → {new}")
