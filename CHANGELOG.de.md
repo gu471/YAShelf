@@ -4,7 +4,9 @@
 
 Was sich für Nutzer ändert, das Neueste zuerst. Kleinigkeiten stehen nur in den Commits. Die Version steht in der App im Menü unter „Über YAShelf“.
 
-## 0.4.0 (unveröffentlicht)
+## 0.4.0 (1. Januar 2027)
+
+**Die erste Version mit fertigen Downloads.** Wer YAShelf neu installiert, kann den Rest dieses Abschnitts überspringen. Er betrifft nur, wer eine ältere Version selbst gebaut hat.
 
 **Beim Aktualisieren beachten:** Diese Version liest die Daten älterer nicht. Zuerst alle Geräte mit der alten Version abgleichen und YAShelf überall schließen, dann den Bestand umwandeln und alle Geräte gemeinsam aktualisieren. Version 0.3.0 findet dieses Update nicht selbst: von Hand herunterladen oder bauen.
 
