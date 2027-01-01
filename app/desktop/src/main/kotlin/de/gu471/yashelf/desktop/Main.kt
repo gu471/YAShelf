@@ -53,7 +53,7 @@ private fun setWindowClass(name: String) {
 /** Packages and covers. May be in a folder that another program syncs between computers. */
 private val SETTINGS by lazy { Settings(File(HOME, ".local/share/yashelf/local/settings.tsv")) }
 /** Order: environment variable, chosen in the app, default. */
-private var DATA = if (PRODUCTION) env("YASHELF_DATA")?.let(::File) ?: SETTINGS[DATA_FOLDER]?.let(::File) ?: File(HOME, ".local/share/yashelf/data") else File(CACHE, "entwicklung")
+private var DATA = if (PRODUCTION) env("YASHELF_DATA")?.let(::File) ?: SETTINGS[DATA_FOLDER]?.let(::File) ?: File(HOME, ".local/share/yashelf/data") else File(CACHE, "development")
 /** Belongs to this computer only: journal, key for Wi-Fi. */
 private val LOCAL_DIR = if (PRODUCTION) File(HOME, ".local/share/yashelf/local") else File(DATA, "local")
 private val DEVICE by lazy { Store.deviceName(env("YASHELF_DEVICE") ?: File("/etc/hostname").readText()) }
