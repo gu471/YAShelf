@@ -1,5 +1,7 @@
 package de.gu471.yashelf.oberflaeche
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -175,6 +177,15 @@ class YAShelfAppTest {
         onNodeWithTag("verliehen").assertTextEquals("Verliehen: 0").performClick(); onNodeWithTag("verliehen").assertDoesNotExist(); onNodeWithTag("anzahl").assertTextEquals("3"); assertTrue(oben("buch-p1") < oben("buch-x"), "wieder nach Titel")
         q.setzen("p3", mapOf(Feld.VERLIEHEN_AN to "Ben")); onNodeWithTag("im-laden").performClick(); runOnIdle { repeat(3) { melden("9783000001017") } }; waitForIdle(); onNodeWithTag("urteil-9783000001017", useUnmergedTree = true).assertTextEquals("Hast du schon, verliehen an Ben")
     }
+    /** Schmal wie ein Handy: Oben bleiben Suchen und Filtern, der Rest liegt hinter „Mehr“. */
+    @Test fun schmalHinterMehr() = runComposeUiTest {
+        val q = probe(); q.setzen("x", mapOf(Feld.VERLIEHEN_AN to "Ben")); setContent { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(372.dp, 700.dp)) { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, _ -> }, wlan = WlanProbe(true))) { YAShelfApp(q) } } }
+        val drin = listOf("scannen", "neu", "im-laden", "wlan", "was-fehlt"); fun oben(t: String) = onNodeWithTag(t).getUnclippedBoundsInRoot().top
+        for (t in drin) onNodeWithTag(t).assertDoesNotExist(); assertTrue(oben("sortieren") == oben("filter-tag") && oben("meine") == oben("verliehen"), "je eine Zeile"); val zu = oben("liste")
+        onNodeWithTag("mehr").performClick(); for (t in drin) onNodeWithTag(t).assertExists(); onNodeWithTag("sortieren").performClick(); onNodeWithTag("scannen").assertDoesNotExist(); onNodeWithTag("sort-TITEL").performClick(); assertTrue(oben("liste") == zu)
+        onNodeWithTag("mehr").performClick(); onNodeWithTag("neu").performClick(); onNodeWithTag("isbn").assertExists(); onNodeWithTag("zurueck").performClick(); onNodeWithTag("neu").assertDoesNotExist()
+    }
+    @Test fun leerIstMehrOffen() = runComposeUiTest { setContent { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(372.dp, 700.dp)) { YAShelfApp(Probe()) } }; onNodeWithTag("neu").assertExists() }
     @Test fun genreSeite() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }
         onNodeWithTag("buch-x").performClick(); onNodeWithTag("genre-Horror").performClick()

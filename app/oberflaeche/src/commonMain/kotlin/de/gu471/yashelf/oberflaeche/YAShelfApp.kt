@@ -132,15 +132,27 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Suchkopf(bestand: Bestand, wunschliste: Boolean, filter: Filter, setzen: (Filter) -> Unit, nach: Sortierung, absteigend: Boolean, anzahl: Int, neu: () -> Unit, fehlt: () -> Unit, scannen: () -> Unit, imLaden: () -> Unit, wlan: () -> Unit, abgleichen: () -> Unit, pruefen: (Eintrag) -> Unit, sortieren: (Sortierung) -> Unit) {
-    var offen by remember { mutableStateOf<String?>(null) }   // aufgeklappte Auswahl: „sortieren“, „genre“ oder „tag“
+    var offen by remember { mutableStateOf<String?>(null) }   // aufgeklappte Auswahl: „sortieren“, „genre“, „tag“ oder „mehr“
     val art = bestand.sammlung; val eintraege = if (wunschliste) bestand.wuensche else if (filter.verliehen) bestand.eintraege.filter { it.verliehenAn.isNotEmpty() } else bestand.eintraege
     val auf = { was: String -> offen = if (offen == was) null else was }
+    val aufnehmen: @Composable () -> Unit = {
+        if (LocalGeraet.current.scanner != null) Schild(tr("Scannen"), true, "scannen", scannen)
+        Schild("+ ${art.einzahl}", LocalGeraet.current.scanner == null, "neu", neu) }
+    val mehr: @Composable () -> Unit = {
+        if (LocalGeraet.current.scanner != null) Schild(tr("Im Laden prüfen"), kennung = "im-laden", klick = imLaden)
+        LocalGeraet.current.abgleich?.let { (name, _) -> Schild(name, kennung = "abgleich", klick = abgleichen) }
+        if (LocalGeraet.current.wlan != null) Schild(tr("WLAN"), kennung = "wlan", klick = wlan)
+        bestand.eintraege.count { art.fehlt(it).isNotEmpty() }.let { n -> if (n > 0 && !wunschliste && !filter.verliehen) Schild(tr("Was fehlt: {0}", n), kennung = "was-fehlt", klick = fehlt) }
+        val fotos = bestand.eintraege.filter { it.textfoto.isNotEmpty() }
+        if (fotos.isNotEmpty() && LocalGeraet.current.texterkennung != null) Schild(if (fotos.size == 1) tr("1 Klappentext prüfen") else tr("{0} Klappentexte prüfen", fotos.size), true, "texte-pruefen") { pruefen(fotos.first()) } }
+    BoxWithConstraints { val breit = maxWidth >= 600.dp   // am Handy steht alles außer Suchen und Filtern hinter „Mehr“, sonst bleibt für die Liste zu wenig Platz
     Column(Modifier.padding(vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Eingabezeile(filter.suche, art.texte.suche, "suche", Modifier.weight(1f)) { setzen(filter.copy(suche = it)) }
-            if (LocalGeraet.current.scanner != null) Schild(tr("Scannen"), true, "scannen", scannen)
-            Schild("+ ${art.einzahl}", LocalGeraet.current.scanner == null, "neu", neu)
+            if (breit) aufnehmen() else Schild(tr("Mehr"), offen == "mehr", "mehr") { auf("mehr") }
         }
+        // ohne Einträge gleich offen: Dann ist Aufnehmen das Einzige, was man hier tun kann
+        if (!breit && (offen == "mehr" || bestand.alle.isEmpty())) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { aufnehmen(); mehr() }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Schild("${nach.anzeige} ${if (absteigend) "↓" else "↑"}", offen == "sortieren", "sortieren") { auf("sortieren") }
             art.zustand?.let { z -> Schild(when (filter.erledigt) { null -> tr("Alle"); true -> z.ja; false -> z.nein }, filter.erledigt != null, "filter-gelesen") {
@@ -149,20 +161,15 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             val tags = eintraege.flatMap { it.tags }.distinct().sortedBy(::sortierForm)
             Schild(filter.tag?.ifEmpty { tr("Ohne Tag") } ?: tr("Tag"), filter.tag != null, "filter-tag") { if (filter.tag != null) setzen(filter.copy(tag = null)) else auf("tag") }
             Schrift(if (anzahl == eintraege.size) "$anzahl" else tr("{0} von {1}", anzahl, eintraege.size), Modifier.padding(top = 6.dp).testTag("anzahl"), 14, farbe = LocalFarben.current.leise)
-            if (LocalGeraet.current.scanner != null) Schild(tr("Im Laden prüfen"), kennung = "im-laden", klick = imLaden)
-            LocalGeraet.current.abgleich?.let { (name, _) -> Schild(name, kennung = "abgleich", klick = abgleichen) }
-            if (LocalGeraet.current.wlan != null) Schild(tr("WLAN"), kennung = "wlan", klick = wlan)
-            bestand.eintraege.count { art.fehlt(it).isNotEmpty() }.let { n -> if (n > 0 && !wunschliste && !filter.verliehen) Schild(tr("Was fehlt: {0}", n), kennung = "was-fehlt", klick = fehlt) }
-            val fotos = bestand.eintraege.filter { it.textfoto.isNotEmpty() }
-            if (fotos.isNotEmpty() && LocalGeraet.current.texterkennung != null) Schild(if (fotos.size == 1) tr("1 Klappentext prüfen") else tr("{0} Klappentexte prüfen", fotos.size), true, "texte-pruefen") { pruefen(fotos.first()) }
-            if (offen != null) Spacer(Modifier.fillMaxWidth())
+            if (breit) { mehr() }
+            if (offen != null && offen != "mehr") Spacer(Modifier.fillMaxWidth())
             when (offen) {
                 "sortieren" -> art.sortierungen.forEach { s -> Schild(s.anzeige, s == nach, "sort-${s.name}") { sortieren(s); offen = null } }
                 "genre" -> bestand.genres.filter { g -> eintraege.any { g in it.genres } }.forEach { g -> Schild(art.genreName(g), kennung = "genre-$g") { setzen(filter.copy(genre = g)); offen = null } }.also { Schild(tr("ohne"), kennung = "genre-ohne") { setzen(filter.copy(genre = "")); offen = null } }
                 "tag" -> tags.forEach { t -> Schild(t, kennung = "tag-$t") { setzen(filter.copy(tag = t)); offen = null } }.also { Schild(tr("ohne"), kennung = "tag-ohne") { setzen(filter.copy(tag = "")); offen = null } }
             }
         }
-    }
+    } }
     Linie()
 }
 
