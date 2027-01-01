@@ -23,6 +23,7 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 - **Ordnen:** Suche, Sortierung, Genres, Tags, gelesen oder ungelesen, Bewertung, Anmerkungen
 - **Reihen:** Band davor und danach, fehlende Bände
 - **Wunschliste:** Bücher vormerken, auch fehlende Bände einer Reihe. Der Scan im Buchladen erkennt sie wieder
+- **Verleih:** eintragen, wer ein Buch seit wann hat, und alle verliehenen auf einen Blick sehen
 - **Übersicht „Was fehlt“:** welche Angaben noch leer sind und ob schon danach gesucht wurde
 - **Andere Ausgabe suchen:** Kennt keine Quelle die ISBN, sucht die App nach Titel und Autor und übernimmt, was in jeder Ausgabe gleich ist (Autor, Reihe, Band, Sprache)
 - **Cover fotografieren:** Die App führt durch vier Fotos, zieht sie gerade und setzt sie zusammen. Das mildert Spiegelungen, klappt aber nicht immer. Harte Schatten und stark glänzende Umschläge bleiben schwierig.
@@ -129,6 +130,7 @@ Alles freiwillig, als Umgebungsvariablen:
 ## Netz, Datenschutz und Rechte
 
 - Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek, an Open Library und an K10plus. Bei „Andere Ausgabe suchen“ und „Ohne ISBN“ gehen der eingetippte **Titel und Autor** an die Deutsche Nationalbibliothek. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
+- Namen beim Verleih bleiben auch nach der Rückgabe in den Datendateien stehen, weil die App dort nur anhängt. Ein Vorname oder Kürzel genügt.
 - Der Abgleich im WLAN läuft direkt zwischen Handy und Rechner, verschlüsselt mit TLS 1.3 und nur zwischen gekoppelten Geräten. Solange die App am Handy offen und gekoppelt ist, ist im WLAN sichtbar, dass dort YAShelf läuft, aber nicht, was darin steht.
 - **Titeldaten** der Nationalbibliothek und von K10plus sind frei (CC0).
 - **Cover und Klappentexte sind es nicht.** Die Rechte liegen bei den Verlagen. Bitte nur für die eigene Sammlung nutzen und nicht veröffentlichen. Die App weist beim ersten Start darauf hin.

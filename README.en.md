@@ -25,6 +25,7 @@ YAShelf is a private project, provided as is and without support. It was largely
 - **Organise:** search, sorting, genres, tags, read or unread, rating, notes
 - **Series:** previous and next volume, missing volumes
 - **Wish list:** note down books you want, including missing volumes of a series. The scan in the bookshop recognises them
+- **Lending:** note who has a book and since when, and see everything you have lent at a glance
 - **"What is missing":** which details are still empty and whether they have been looked up
 - **Find another edition:** if no source knows the ISBN, the app searches by title and author and takes over what is the same in every edition (author, series, volume, language)
 - **Photograph covers:** the app guides you through four photos, straightens and combines them. This reduces reflections but does not always work. Hard shadows and very glossy covers remain difficult.
@@ -130,6 +131,7 @@ All optional, as environment variables:
 ## Network, privacy and rights
 
 - To look up a book, the app sends its **ISBN** to the German National Library, to Open Library and to K10plus. "Find another edition" and "Without ISBN" send the **title and author** you typed to the German National Library. Nothing else leaves your devices, and nothing is sent to the author.
+- Names entered for lending stay in the data files even after the book is back, because the app only ever appends there. A first name or initials are enough.
 - Syncing over Wi-Fi runs directly between phone and PC, encrypted with TLS 1.3 and only between paired devices. While the app is open on a paired phone, others on the Wi-Fi can see that YAShelf is running there, but not what is in it.
 - **Title data** from the German National Library and K10plus is free to use (CC0).
 - **Covers and blurbs are not.** The rights belong to the publishers. Please use them for your own collection only and do not publish them. The app points this out on first start.

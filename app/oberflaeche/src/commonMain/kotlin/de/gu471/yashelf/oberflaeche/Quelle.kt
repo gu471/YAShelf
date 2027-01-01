@@ -12,6 +12,8 @@ interface Quelle {
     /** Ist der Hinweis zu Inhalten aus dem Netz noch nicht weggeklickt? */
     val netzHinweisOffen: Boolean get() = false
     fun netzHinweisGelesen() {}
+    /** Heutiger Tag, JJJJ-MM-TT. */
+    val datumHeute: String
     fun setzen(id: String, werte: Map<Feld, String>): String?
     fun genreAnlegen(name: String): String?
     fun loeschen(id: String): String?

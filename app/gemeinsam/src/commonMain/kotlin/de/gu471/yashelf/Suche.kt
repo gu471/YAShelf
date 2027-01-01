@@ -35,12 +35,12 @@ class Sortierung(val name: String, private val beschriftung: () -> String, val w
             Art.LISTE -> e.liste(f).firstOrNull()?.let(::sortierForm); else -> e[f].ifEmpty { null }?.let(::sortierForm) } }
         fun nachPerson(anzeige: String, f: Feld) = Sortierung("PERSON", { tr(anzeige) }) { e -> e.liste(f).firstOrNull()?.let(::nachnameZuerst) }
         val TITEL = Sortierung("TITEL", { tr("Titel") }, ::titelSchluessel); val REIHE = Sortierung("REIHE", { tr("Reihe und Band") }) { it.reihe.ifEmpty { null }?.let(::sortierSchluessel) }
-        val ERSCHIENEN = nach(Feld.ERSCHIENEN); val GENRE = nach(Feld.GENRES, "Genre"); val BEWERTUNG = nach(Feld.BEWERTUNG); val HINZUGEFUEGT = nach(Feld.HINZUGEFUEGT)
+        val ERSCHIENEN = nach(Feld.ERSCHIENEN); val GENRE = nach(Feld.GENRES, "Genre"); val BEWERTUNG = nach(Feld.BEWERTUNG); val HINZUGEFUEGT = nach(Feld.HINZUGEFUEGT); val VERLIEHEN = nach(Feld.VERLIEHEN_AM)
     }
 }
 
 /** Alle Einschränkungen gelten zusammen; null = egal, bei [genre] und [tag] leer = Einträge ohne. [gruppe] = dieser Wert steht in diesem Feld (Autor, Reihe …). */
-data class Filter(val suche: String = "", val erledigt: Boolean? = null, val genre: String? = null, val tag: String? = null, val gruppe: Pair<Feld, String>? = null)
+data class Filter(val suche: String = "", val erledigt: Boolean? = null, val genre: String? = null, val tag: String? = null, val gruppe: Pair<Feld, String>? = null, val verliehen: Boolean = false)
 
 object Liste {
     /** Jedes Suchwort muss irgendwo im Eintrag vorkommen (auch als Wortteil). Eine ganze Nummer (ISBN …) geht mit und ohne Striche. */
@@ -48,6 +48,7 @@ object Liste {
         if (f.erledigt != null && s.erledigt(e) != f.erledigt) return false
         if (f.genre != null && (if (f.genre.isEmpty()) e.genres.isNotEmpty() else f.genre !in e.genres)) return false
         if (f.tag != null && (if (f.tag.isEmpty()) e.tags.isNotEmpty() else f.tag !in e.tags)) return false
+        if (f.verliehen && e.verliehenAn.isEmpty()) return false
         f.gruppe?.let { (feld, wert) -> if (if (feld.art == Art.LISTE) wert !in e.liste(feld) else wert != e[feld]) return false }
         if (f.suche.isBlank()) return true
         s.nummerLesen(f.suche)?.let { return s.nummer(e) == it }

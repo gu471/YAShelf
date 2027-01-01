@@ -68,6 +68,13 @@ class BuchdatenTest {
     @Test fun werbungIstKeinUntertitel() { fun u(t: String) = Bereinigung.titel("Die Probe", t, "", "").untertitel
         for (w in listOf("Roman - Das große Epos vom Autor von X", "Thriller – Der Bestseller", "Roman", "roman - x ; Thriller")) assertEquals("", u(w), w)
         for (w in listOf("Romanze - ein Versuch", "Am Rand der Wüste", "Ein Roman - in Briefen", "Roman-Biografie")) assertEquals(w, u(w)) }
+    @Test fun verleih() {
+        for ((t, soll) in listOf("1.1.2027" to "2027-01-01", "31. 12. 2026" to "2026-12-31", "2026-2-3" to "2026-02-03", "29.2.2028" to "2028-02-29", "29.2.2027" to null, "31.4.2027" to null, "1.13.2027" to null, "0.1.2027" to null, "2027" to null, "" to null, "gestern" to null)) assertEquals(soll, datumLesen(t), t)
+        val a = Buch("a", isbn = isbn, titel = "Die Probe").mit(Feld.VERLIEHEN_AN, "Anna").mit(Feld.VERLIEHEN_AM, "2026-12-01"); val b = Buch("b", titel = "Die Probe"); val c = b.mit(Feld.VERLIEHEN_AN, "Ben")
+        assertTrue(Liste.passt(a, Filter(verliehen = true), Buecher)); assertFalse(Liste.passt(b, Filter(verliehen = true), Buecher)); assertTrue(Liste.passt(a, Filter(suche = "anna"), Buecher)); assertEquals("", a.mit(Feld.WUNSCH, "ja").verliehenAn)
+        Buecher.zusammengefuehrt(b, a).let { assertEquals("Anna" to "2026-12-01", it.verliehenAn to it.verliehenAm) }; Buecher.zusammengefuehrt(c, a).let { assertEquals("Ben" to "", it.verliehenAn to it.verliehenAm, "nicht Bens Name mit Annas Tag") }
+        assertEquals(listOf("a", "z", "b"), Liste.sortiert(listOf(b, Buch("z").mit(Feld.VERLIEHEN_AM, "2027-01-01"), a), Sortierung.VERLIEHEN).map { it.id })
+    }
     @Test fun reihenZuordnen() {
         fun t(titel: String, reihe: String) = Bereinigung.titel(titel, "", reihe, "2").titel
         assertEquals("Die Probe", t("Die Probe – Adam’s Welt", "Adam's Welt-Serie")); assertEquals("Die Probe", t("Die Probe (Adams Welt)", "Adams Welt")); assertEquals("Die Probe: Teil - eins", t("Die Probe: Teil - eins", "Adams Welt"))

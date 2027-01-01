@@ -54,6 +54,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
     var wunschliste by remember { mutableStateOf(false) }   // welche der beiden Listen die Startseite zeigt
     var alsWunsch by remember { mutableStateOf(false) }
     val ablauf = rememberCoroutineScope()
+    var nachVorher by remember { mutableStateOf(Sortierung.TITEL to false) }   // gilt wieder, wenn „Verliehen“ abgewählt wird
     var scan by remember { mutableStateOf(Scanlauf(art)) }; var ladenlauf by remember { mutableStateOf(Ladenlauf(art)) }
     val laden = { ids: List<String> -> if (!laeuft) { laeuft = true; fehler = null
         ablauf.launch { try { hinweis = quelle.ergaenzen(ids) { a, b -> hinweis = tr("Lädt: {0} von {1}", a, b) }.meldung } finally { laeuft = false } } } }
@@ -71,8 +72,11 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                 Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("Meine {0}", art.mehrzahl), !wunschliste, "meine") { wunschliste = false }
                     Schild(if (quelle.bestand.wuensche.isEmpty()) tr("Wunschliste") else tr("Wunschliste: {0}", quelle.bestand.wuensche.size), wunschliste, "wunschliste") { wunschliste = true } }
                 val treffer = remember(quelle.bestand, wunschliste, filter, nach, absteigend) {
-                    Liste.sortiert(gezeigt.filter { Liste.passt(it, filter, art) }, nach, absteigend) }
-                Suchkopf(quelle.bestand, wunschliste, filter, { filter = it }, nach, absteigend, treffer.size, { angelegt = null; alsWunsch = wunschliste; zu(Seite.Neu) }, { zu(Seite.Fehlt) }, { scan = Scanlauf(art); zu(Seite.Stapel) }, { ladenlauf = Ladenlauf(art); zu(Seite.Laden) }, { zu(Seite.Wlan) }, { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
+                    Liste.sortiert(gezeigt.filter { Liste.passt(it, if (wunschliste) filter.copy(verliehen = false) else filter, art) }, nach, absteigend) }
+                Suchkopf(quelle.bestand, wunschliste, filter, { neu ->
+                    if (neu.verliehen && !filter.verliehen) { nachVorher = nach to absteigend; nach = Sortierung.VERLIEHEN; absteigend = false }   // am längsten verliehen zuerst
+                    else if (!neu.verliehen && filter.verliehen && nach === Sortierung.VERLIEHEN) { nach = nachVorher.first; absteigend = nachVorher.second }
+                    filter = neu }, nach, absteigend, treffer.size, { angelegt = null; alsWunsch = wunschliste; zu(Seite.Neu) }, { zu(Seite.Fehlt) }, { scan = Scanlauf(art); zu(Seite.Stapel) }, { ladenlauf = Ladenlauf(art); zu(Seite.Laden) }, { zu(Seite.Wlan) }, { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
                     ablauf.launch { try { hinweis = geraet.abgleich!!.second(); quelle.neuLaden() } finally { laeuft = false } } } }, { zu(Seite.Einzeln(it.id)) }) { neu -> if (neu == nach) absteigend = !absteigend else { nach = neu; absteigend = false } }
                 if (treffer.isEmpty()) Schrift(if (gezeigt.isEmpty()) { if (wunschliste) tr("Noch keine Wünsche.") else art.texte.leer } else art.texte.keinTreffer, Modifier.padding(vertical = 24.dp), farbe = f.leise)
                 LazyColumn(Modifier.fillMaxSize().testTag("liste"), listenStand) { items(treffer, { it.id }) { Zeile(it, art) { zu(Seite.Einzeln(it.id)) } } }
@@ -95,7 +99,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             is Seite.Einzeln -> {
                 val b = quelle.bestand.eintrag(s.id)
                 Kopf(b?.let(art::name) ?: tr("{0} nicht gefunden", art.einzahl), zurueck) { if (b != null) Schild(tr("Bearbeiten"), kennung = "bearbeiten") { zu(Seite.Bearbeiten(b.id)) } }
-                if (b != null) Einzelseite(b, quelle.bestand, zu, { fehler = quelle.erhalten(b.id)?.let { tr("Nicht gespeichert: {0}", it) } }, { val zeigen = { id: String -> verlauf = verlauf.dropLast(1).filter { it != Seite.Einzeln(b.id) && it != Seite.Einzeln(id) } + Seite.Einzeln(id) }
+                if (b != null) Einzelseite(b, quelle.bestand, quelle.datumHeute, zu, { fehler = quelle.erhalten(b.id)?.let { tr("Nicht gespeichert: {0}", it) } }, { val zeigen = { id: String -> verlauf = verlauf.dropLast(1).filter { it != Seite.Einzeln(b.id) && it != Seite.Einzeln(id) } + Seite.Einzeln(id) }
                     Nummernpflege(b, quelle, ablauf, { id -> zeigen(id); laden(listOf(id)) }, zeigen) }, { laden(listOf(b.id)) }, { bild, text -> zu(Seite.Zuschneiden(b.id, bild.daten, text, bild.ecken)) },
                     { ablauf.launch { fehler = quelle.coverSetzen(b.id, null)?.let { tr("Nicht gespeichert: {0}", it) } } }) { werte -> fehler = quelle.setzen(b.id, werte)?.let { tr("Nicht gespeichert: {0}", it) } }
             }
@@ -144,6 +148,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             if (LocalGeraet.current.scanner != null) Schild(tr("Im Laden prüfen"), kennung = "im-laden", klick = imLaden)
             LocalGeraet.current.abgleich?.let { (name, _) -> Schild(name, kennung = "abgleich", klick = abgleichen) }
             if (LocalGeraet.current.wlan != null) Schild(tr("WLAN"), kennung = "wlan", klick = wlan)
+            bestand.eintraege.count { it.verliehenAn.isNotEmpty() }.let { n -> if (!wunschliste && (n > 0 || filter.verliehen)) Schild(tr("Verliehen: {0}", n), filter.verliehen, "verliehen") { setzen(filter.copy(verliehen = !filter.verliehen)) } }
             bestand.eintraege.count { art.fehlt(it).isNotEmpty() }.let { n -> if (n > 0 && !wunschliste) Schild(tr("Was fehlt: {0}", n), kennung = "was-fehlt", klick = fehlt) }
             val fotos = bestand.eintraege.filter { it.textfoto.isNotEmpty() }
             if (fotos.isNotEmpty() && LocalGeraet.current.texterkennung != null) Schild(if (fotos.size == 1) tr("1 Klappentext prüfen") else tr("{0} Klappentexte prüfen", fotos.size), true, "texte-pruefen") { pruefen(fotos.first()) }
@@ -176,6 +181,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                     }
                 }
                 if (b.reihe.isNotEmpty()) Schrift(b.reiheMitBand, Modifier.testTag("reihe-${b.id}"), 14, farbe = f.leise, zeilen = 2)
+                if (b.verliehenAn.isNotEmpty()) Schrift(tr("verliehen an {0}", b.verliehenAn), Modifier.testTag("verliehen-${b.id}"), 14, farbe = f.akzent, zeilen = 1)
             }
         }
         Linie()
@@ -183,7 +189,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Einzelseite(b: Eintrag, bestand: Bestand, zu: (Seite) -> Unit, erhalten: () -> Unit, pflege: @Composable () -> Unit, laden: () -> Unit, neuesBild: (Bild, Boolean) -> Unit, bildWeg: () -> Unit, setzen: (Map<Feld, String>) -> Unit) {
+@Composable private fun Einzelseite(b: Eintrag, bestand: Bestand, heute: String, zu: (Seite) -> Unit, erhalten: () -> Unit, pflege: @Composable () -> Unit, laden: () -> Unit, neuesBild: (Bild, Boolean) -> Unit, bildWeg: () -> Unit, setzen: (Map<Feld, String>) -> Unit) {
     val f = LocalFarben.current; val art = bestand.sammlung
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).widthIn(max = 820.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -215,6 +221,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
         } }
         if (b.wunsch) Row(Modifier.fillMaxWidth().background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp).testTag("wunsch"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Schrift(tr("Steht auf deiner Wunschliste"), Modifier.weight(1f), fett = true); Schild(tr("Habe ich jetzt"), true, "erhalten", erhalten) }
+        if (!b.wunsch) Verleih(b, bestand, heute, setzen)
         pflege()
         if (art.ergaenzbar(b)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Schild(if (b.gesucht.isEmpty()) tr("Fehlendes laden") else tr("Erneut suchen"), kennung = "laden", klick = laden)
             if (b.gesucht.isNotEmpty()) Schrift(tr("Am {0} gesucht: {1} nicht gefunden.", datum(b.gesucht), art.fehlt(b).joinToString(", ") { it.name }), gross = 14, farbe = f.leise) }

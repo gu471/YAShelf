@@ -51,8 +51,10 @@ class Feld(val schluessel: String, private val bezeichnung: String, val art: Art
         val GESUCHT = Feld("gesucht", "Zuletzt gesucht", Art.DATUM, eingabe = false, suchbar = false)
         /** „ja“ = steht nur auf der Wunschliste, ist noch nicht da. */
         val WUNSCH = Feld("wunsch", "Wunsch", Art.JA_NEIN, eingabe = false)
+        /** Wer das Stück gerade hat und seit wann; leer = es ist da. Beide werden nur zusammen gesetzt. */
+        val VERLIEHEN_AN = Feld("verliehenan", "Verliehen an", eingabe = false); val VERLIEHEN_AM = Feld("verliehenam", "Verliehen am", Art.DATUM, eingabe = false, suchbar = false)
         /** Reihenfolge = Reihenfolge auf der Bearbeiten-Seite. */
-        val VERWALTUNG = listOf(HINZUGEFUEGT, COVER, SCHLAGWORTE, GENRES, TAGS, GESUCHT, WUNSCH)
+        val VERWALTUNG = listOf(HINZUGEFUEGT, COVER, SCHLAGWORTE, GENRES, TAGS, GESUCHT, WUNSCH, VERLIEHEN_AN, VERLIEHEN_AM)
     }
     fun mitName(name: String) = Feld(schluessel, name, art, eingabe, info, suchbar)
 }
@@ -77,9 +79,16 @@ class Eintrag(val id: String, werte: Map<Feld, String>) {
     val genres get() = liste(Feld.GENRES); val tags get() = liste(Feld.TAGS); val schlagworte get() = liste(Feld.SCHLAGWORTE)
     val bewertung: Double? get() = this[Feld.BEWERTUNG].toDoubleOrNull(); val hinzugefuegt get() = this[Feld.HINZUGEFUEGT]
     val cover get() = this[Feld.COVER]; val textfoto get() = this[Feld.TEXTFOTO]; val gesucht get() = this[Feld.GESUCHT]; val wunsch get() = this[Feld.WUNSCH] == "ja"
+    /** Name oder leer. Ein Wunsch ist nicht da und deshalb nie verliehen. */
+    val verliehenAn get() = if (wunsch) "" else this[Feld.VERLIEHEN_AN]; val verliehenAm get() = this[Feld.VERLIEHEN_AM]
 }
 
 fun List<String>.alsText() = joinToString("\n")
 fun String.alsListe() = split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+/** Eingetipptes Datum, „1.1.2027“ oder „2027-01-01“, in die gespeicherte Form; null = kein gültiger Tag. */
+fun datumLesen(text: String): String? { val t = text.trim()
+    val (j, m, d) = (Regex("""(\d{4})-(\d\d?)-(\d\d?)""").matchEntire(t)?.groupValues?.drop(1) ?: Regex("""(\d\d?)\.\s?(\d\d?)\.\s?(\d{4})""").matchEntire(t)?.groupValues?.drop(1)?.reversed() ?: return null).map { it.toInt() }
+    val tage = when (m) { 2 -> if (j % 4 == 0 && (j % 100 != 0 || j % 400 == 0)) 29 else 28; 4, 6, 9, 11 -> 30; in 1..12 -> 31; else -> return null }
+    return if (d in 1..tage) "$j-${m.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}" else null }
 /** „2025-12-12“ → „12.12.2025“; anderes bleibt, ebenso in anderen Sprachen. */
 fun datum(iso: String): String = if (!Sprache.deutsch) iso else iso.split('-').let { if (it.size == 3) "${it[2]}.${it[1]}.${it[0]}" else iso }

@@ -26,7 +26,7 @@ class YAShelfAppTest {
         var bildNeu: ByteArray? = null; override suspend fun coverSetzen(id: String, bild: ByteArray?): String? { bildNeu = bild; return null }
         override suspend fun textfotoSetzen(id: String, bild: ByteArray): String? = dazu(id, mapOf("textfoto" to "t.jpg"))
         override suspend fun nachschlagen(nummer: String) = when (nummer) { "9783551551672" -> Buch("", titel = "Abgrund", autoren = listOf("Philine Pohlmann")); "9783000002021" -> Buch("", titel = "Fremdes"); else -> null }
-        override fun neuLaden() {}
+        override val datumHeute = "2027-01-01"; override fun neuLaden() {}
         override suspend fun bild(datei: String): ByteArray? = if (datei == "t.jpg") ByteArray(9) else null
         override suspend fun anlegen(nummer: String, wunsch: Boolean): Quelle.Ergebnis { dazu("n$nummer", mapOf("titel" to "Neues $nummer", "isbn" to nummer, "wunsch" to if (wunsch) "ja" else "")); return Quelle.Ergebnis("Angelegt", "n$nummer") }
         override suspend fun ergaenzen(ids: List<String>, fortschritt: (Int, Int) -> Unit): Quelle.Ergebnis { gesuchteIds = ids; return Quelle.Ergebnis("${ids.size} geprüft") }
@@ -157,6 +157,23 @@ class YAShelfAppTest {
         val w = WlanProbe(false); setContent { CompositionLocalProvider(LocalGeraet provides Geraet(wlan = w)) { YAShelfApp(probe()) } }
         onNodeWithTag("wlan").performClick(); onNodeWithTag("koppeln").performClick(); waitForIdle(); assertTrue(w.laeuft == 1); onNodeWithTag("wlan-eingabe").performScrollTo().performTextInput("10.0.0.7"); runOnIdle { assertTrue(w.eingabe() == "10.0.0.7") }
         onNodeWithTag("zurueck").performClick(); waitForIdle(); assertTrue(w.laeuft == 0, "Verlassen bricht ab"); onNodeWithTag("wlan").performClick(); onNodeWithTag("koppeln").performClick(); waitForIdle(); runOnIdle { w.antwort.complete(null) }; waitForIdle(); onNodeWithTag("wlan-meldung").assertTextContains("Kein Handy", substring = true)
+    }
+    @Test fun verleihen() = runComposeUiTest {
+        val q = probe(); var melden: (String) -> Unit = {}; q.setzen("p3", mapOf(Feld.VERLIEHEN_AN to "Ben", Feld.VERLIEHEN_AM to "2026-12-24", Buecher.ISBN to "9783000001017")); q.setzen("w", mapOf(Feld.TITEL to "Traum", Feld.WUNSCH to "ja"))
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, m -> melden = m })) { YAShelfApp(q) } }
+        onNodeWithTag("verliehen").assertTextEquals("Verliehen: 1"); onNodeWithTag("verliehen-p3", useUnmergedTree = true).assertTextEquals("verliehen an Ben")
+        onNodeWithTag("buch-x").performClick(); onNodeWithTag("verleihen").performClick(); onNodeWithTag("verleih-tag").assertTextContains("01.01.2027"); onNodeWithTag("verleih-speichern").performClick(); onNodeWithTag("verleih-fehler").assertExists()
+        onNodeWithTag("verleih-an-Ben").performClick(); onNodeWithTag("verleih-name").assertTextContains("Ben"); onNodeWithTag("verleih-name").performTextReplacement(" Anna "); onNodeWithTag("verleih-tag").performTextReplacement("31.11.2026"); onNodeWithTag("verleih-speichern").performClick()
+        onNodeWithTag("verleih-fehler").assertTextEquals("Bitte ein Datum wie 01.01.2027 eintragen."); onNodeWithTag("verleih-tag").performTextReplacement("30.11.2026"); q.kaputt = true; onNodeWithTag("verleih-speichern").performClick(); onNodeWithTag("verleih-name").assertTextContains(" Anna "); q.kaputt = false
+        onNodeWithTag("verleih-speichern").performClick(); onNodeWithTag("verliehen-an").assertTextEquals("Verliehen an Anna seit 30.11.2026"); onNodeWithTag("verleih-name").assertDoesNotExist()
+        onNodeWithTag("verleih-aendern").performClick(); onNodeWithTag("verleih-speichern").performClick(); onNodeWithTag("verleih-name").assertDoesNotExist(); onNodeWithTag("zurueck").performClick()
+        // Übersicht: am längsten verliehen zuerst, danach wieder wie vorher
+        fun oben(t: String) = onNodeWithTag(t).getUnclippedBoundsInRoot().top
+        onNodeWithTag("verliehen").assertTextEquals("Verliehen: 2").performClick(); onNodeWithTag("anzahl").assertTextEquals("2 von 3"); onNodeWithTag("buch-p1").assertDoesNotExist(); assertTrue(oben("buch-x") < oben("buch-p3"))
+        onNodeWithTag("wunschliste").performClick(); onNodeWithTag("verliehen").assertDoesNotExist(); onNodeWithTag("buch-w").performClick(); onNodeWithTag("verleihen").assertDoesNotExist(); onNodeWithTag("zurueck").performClick(); onNodeWithTag("meine").performClick()
+        for (i in listOf("x", "p3")) { onNodeWithTag("buch-$i").performClick(); onNodeWithTag("zurueckbekommen").performClick(); onNodeWithTag("verleihen").assertExists(); onNodeWithTag("zurueck").performClick() }
+        onNodeWithTag("verliehen").assertTextEquals("Verliehen: 0").performClick(); onNodeWithTag("verliehen").assertDoesNotExist(); onNodeWithTag("anzahl").assertTextEquals("3 von 3"); assertTrue(oben("buch-p1") < oben("buch-x"), "wieder nach Titel")
+        q.setzen("p3", mapOf(Feld.VERLIEHEN_AN to "Ben")); onNodeWithTag("im-laden").performClick(); runOnIdle { repeat(3) { melden("9783000001017") } }; waitForIdle(); onNodeWithTag("urteil-9783000001017", useUnmergedTree = true).assertTextEquals("Hast du schon, verliehen an Ben")
     }
     @Test fun genreSeite() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }

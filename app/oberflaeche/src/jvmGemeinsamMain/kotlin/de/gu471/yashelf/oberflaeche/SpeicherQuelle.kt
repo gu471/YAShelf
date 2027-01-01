@@ -25,6 +25,7 @@ class SpeicherQuelle(val speicher: Speicher, private val cover: File, private va
     override fun setzen(id: String, werte: Map<Feld, String>) = sicher { bestand = speicher.setzen(werte.map { Triple(id, it.key.schluessel, it.value) }) }
     override fun genreAnlegen(name: String) = sicher { bestand = speicher.setzen(listOf(Triple(sammlung.genreListe, name.trim(), "ja"))) }
     override fun loeschen(id: String) = sicher { bestand = speicher.setzen(listOf(Triple(id, GELOESCHT, "ja"))) }
+    override val datumHeute get() = heute()
     override fun neuLaden() { bestand = speicher.laden(); meldung = meldungText() }
     override suspend fun coverSetzen(id: String, bild: ByteArray?) = bildSetzen(id, bild, Feld.COVER, id)
     override suspend fun textfotoSetzen(id: String, bild: ByteArray) = bildSetzen(id, bild, Feld.TEXTFOTO, "$id-text")

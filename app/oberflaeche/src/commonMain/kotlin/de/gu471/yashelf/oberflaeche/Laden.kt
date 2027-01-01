@@ -40,10 +40,10 @@ internal class Ladenlauf(art: Sammlung) {
         Row(Modifier.fillMaxWidth().testTag("laden-$nr").clickable(enabled = b != null) { b?.let { oeffnen(it.id) } }.padding(vertical = 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Cover(b?.cover.orEmpty(), b?.titel ?: netz?.eintrag?.titel ?: "?", 48.dp)
             Column(Modifier.weight(1f)) {
-                Schrift(when { eigenes?.wunsch == true -> tr("Steht auf deiner Wunschliste"); ausgabe?.wunsch == true -> tr("Wunschliste, andere Ausgabe"); eigenes != null -> tr("Hast du schon"); ausgabe != null -> tr("Hast du schon, andere Ausgabe"); netz == null -> tr("Diese Ausgabe hast du nicht, sucht nach anderen …")
+                Schrift(when { eigenes?.wunsch == true -> tr("Steht auf deiner Wunschliste"); ausgabe?.wunsch == true -> tr("Wunschliste, andere Ausgabe"); eigenes != null -> if (eigenes.verliehenAn.isEmpty()) tr("Hast du schon") else tr("Hast du schon, verliehen an {0}", eigenes.verliehenAn); ausgabe != null -> tr("Hast du schon, andere Ausgabe"); netz == null -> tr("Diese Ausgabe hast du nicht, sucht nach anderen …")
                     netz.eintrag == null -> tr("Diese {0} hast du nicht", art.nummer.name); else -> tr("Hast du noch nicht") }, Modifier.testTag("urteil-$nr"), 18, true, if (b != null) f.akzent else f.text)
                 Schrift(b?.titel ?: netz?.eintrag?.titel ?: "${art.nummer.name} $nr", zeilen = 2)
-                val zusatz = when { b != null -> listOf(art.personen(b).joinToString(", "), art.zustand?.let { if (art.erledigt(b)) it.ja else it.nein }.orEmpty().lowercase()).filter { it.isNotEmpty() }.joinToString(" · ")
+                val zusatz = when { b != null -> listOf(art.personen(b).joinToString(", "), art.zustand?.let { if (art.erledigt(b)) it.ja else it.nein }.orEmpty().lowercase(), ausgabe?.verliehenAn?.takeIf { it.isNotEmpty() }?.let { tr("verliehen an {0}", it) }.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
                     netz != null && netz.eintrag == null -> tr("Titel nicht gefunden oder kein Netz; andere Ausgaben sind nicht geprüft."); else -> netz?.eintrag?.let(art::personen)?.joinToString(", ").orEmpty() }
                 if (zusatz.isNotEmpty()) Schrift(zusatz, gross = 14, farbe = f.leise, zeilen = 2)
                 if (eigenes?.wunsch == true) Schild(tr("Habe ich jetzt"), true, "laden-erhalten-$nr") { fehler = quelle.erhalten(eigenes.id) }
