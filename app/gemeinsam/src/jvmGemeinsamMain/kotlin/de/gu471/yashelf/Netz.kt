@@ -16,7 +16,7 @@ object EchtesNetz : Netz {
     override fun holen(adresse: String): ByteArray? {
         drosseln(URI(adresse).host)
         val v = URI(adresse).toURL().openConnection() as HttpURLConnection
-        v.connectTimeout = 10_000; v.readTimeout = 20_000; v.setRequestProperty("User-Agent", "YAShelf/0.1")
+        v.connectTimeout = 10_000; v.readTimeout = 20_000; v.setRequestProperty("User-Agent", "YAShelf/$VERSION")
         try {
             val c = v.responseCode
             if (c == 404) return null

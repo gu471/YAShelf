@@ -54,6 +54,10 @@ class Geraet(
     val ablegen: ((String, ByteArray, (Result<String>) -> Unit) -> Unit)? = null,
     /** Datei wählen und lesen: Name und Inhalt. Abbrechen meldet nichts. */
     val oeffnen: (((Result<Pair<String, ByteArray>>) -> Unit) -> Unit)? = null,
+    /** Wo die Daten liegen (nur Rechner im Betrieb). */
+    val datenort: Datenort? = null,
+    /** Nur bei fertigen Programmen. */
+    val updates: Updates? = null,
 )
 val LocalGeraet = staticCompositionLocalOf { Geraet() }
 

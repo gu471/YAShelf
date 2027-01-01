@@ -18,7 +18,7 @@ val sprachdatenHolen = tasks.register<Sync>("sprachdatenHolen") { tessdata?.let 
 tasks.named("preBuild") { dependsOn(sprachdatenHolen) }
 
 // Version steht in ../VERSION. Die Nummer für Android muss mit jeder Fassung steigen: 1.2.3 → 10203
-val fassung = rootProject.file("../VERSION").readText().trim()
+val fassung = System.getenv("YASHELF_PROBEVERSION")?.takeIf { it.isNotBlank() } ?: rootProject.file("../VERSION").readText().trim()
 val fassungTeile = fassung.split('.').map { it.toInt() }.also { require(it.size == 3 && it.all { n -> n in 0..99 }) { "VERSION muss wie 1.2.3 aussehen: $fassung" } }
 
 android {
@@ -31,6 +31,7 @@ android {
         targetSdk = 36
         versionCode = fassungTeile[0] * 10_000 + fassungTeile[1] * 100 + fassungTeile[2]
         versionName = fassung
+        manifestPlaceholders["klartext"] = (System.getenv("YASHELF_UPDATE_ADRESSE").orEmpty().startsWith("http:")).toString()   // unverschlüsselt nur bei Proben im eigenen Netz
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {

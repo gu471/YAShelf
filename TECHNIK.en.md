@@ -36,6 +36,13 @@ For everyone who works on the app. Collections: `SAMMLUNG-BAUEN.en.md`. Run all 
 - Include your own photos in the tests: `YASHELF_AUFNAHMEN=<folder>` with JPGs and `ecken.tsv` (format: see `SucherbilderTest.kt`).
 - Timings on the phone: `adb logcat -d -s yashelf`.
 
+## Releases and updates
+- Adjust `VERSION` and both changelogs (heading `## <version> (<date>)`, the app shows the items below it as news), commit, run `bash bau pakete`.
+- Publish on GitLab under the tag `v<version>`, with **all** files from the package folder. Each needs a fixed path (`filepath`) equal to its file name, otherwise the app cannot find it.
+- The app reads `…/releases/permalink/latest/downloads/aktuell.txt` and `aktuell.txt.sig`, and the files themselves from `…/releases/v<version>/downloads/`. They are checked against `update-zertifikat.pem`. If you distribute YAShelf under your own name, replace this certificate and the address in `app/gemeinsam/build.gradle.kts`.
+- Only ready-made programs get updates: recognised on the PC by the file `PAKET`, on the phone by the signature.
+- Rehearse without publishing: build two packages with `YASHELF_PROBEVERSION=<version> YASHELF_UPDATE_ADRESSE=http://127.0.0.1:<port>/r` and serve the files under the paths above; on the phone also use `adb reverse`. Java does not take the home folder from `HOME`; for empty test data set `JAVA_TOOL_OPTIONS=-Duser.home=<folder>`.
+
 ## Storage and sync
 - Every entry is stored as one line: ID, field, value, time, device, number. For each field, the most recent one wins.
 - Every device writes only its own package files, which never change afterwards. This is why syncing creates no conflict copies.

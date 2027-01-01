@@ -58,6 +58,7 @@ import java.util.concurrent.Executors
 class HandyActivity : ComponentActivity() {
     private lateinit var quelle: SpeicherQuelle
     private lateinit var wlan: WlanAmHandy
+    private var updates: UpdateAmHandy? = null; private var fragen by mutableStateOf(false)
     /** Gesetzt = Kamera für ein Foto ist offen; bekommt die Datei eines einzelnen Fotos oder das fertige Bild aus vier Fotos. */
     private var fotoAn by mutableStateOf<((File?, Bild?) -> Unit)?>(null)
 
@@ -67,12 +68,13 @@ class HandyActivity : ComponentActivity() {
         quelle = SpeicherQuelle(Speicher(File(filesDir, "lokal"), File(aussen, "pakete"), "handy"), File(aussen, "cover").apply { mkdirs() })
         wlan = WlanAmHandy(this, File(filesDir, "lokal"), linkedMapOf("cover" to File(aussen, "cover"), "pakete" to File(aussen, "pakete")), { quelle.speicher.veroeffentlichen() },
             { rechner, her, hin -> runOnUiThread { if (her > 0) quelle.neuLaden(); android.widget.Toast.makeText(this, if (her + hin == 0) tr("{0}: auf demselben Stand.", rechner) else tr("Abgeglichen mit {0}: {1} Dateien erhalten, {2} gesendet.", rechner, her, hin), android.widget.Toast.LENGTH_LONG).show() } }) { m, erkannt -> Kamera(m, erkannt, qr = true) }
-        setContent { Thema { Box(Modifier.fillMaxSize().background(LocalFarben.current.grund).safeDrawingPadding()) { CompositionLocalProvider(LocalGeraet provides handy()) { YAShelfApp(quelle) }; fotoAn?.let { fertig -> Fotoseite({ fotoAn = null }) { d, b -> fotoAn = null; fertig(d, b) } } } } }
+        updates = if (UpdateAmHandy.moeglich(this)) UpdateAmHandy(this, Einstellungen(File(filesDir, "lokal/einstellungen.tsv"))) else null; fragen = updates?.let { it.suchen == null } ?: false
+        setContent { Thema { Box(Modifier.fillMaxSize().background(LocalFarben.current.grund).safeDrawingPadding()) { CompositionLocalProvider(LocalGeraet provides handy()) { if (fragen) Erststart(null, updates) { fragen = false } else YAShelfApp(quelle) }; fotoAn?.let { fertig -> Fotoseite({ fotoAn = null }) { d, b -> fotoAn = null; fertig(d, b) } } } } }
     }
 
     /** Beim Verlassen der App alles als Paket ablegen, damit der Abgleich es findet. */
-    override fun onStart() { super.onStart(); wlan.sichtbar(true) }
-    override fun onStop() { super.onStop(); wlan.sichtbar(false); try { quelle.speicher.veroeffentlichen() } catch (e: Exception) { Log.e("yashelf", "Paket nicht geschrieben", e) } }
+    override fun onStart() { super.onStart(); wlan.sichtbar(true); val zeigen = { i: android.content.Intent -> startActivity(i) }; Installation.zeigen = zeigen; Installation.offen?.let { Installation.offen = null; zeigen(it) } }
+    override fun onStop() { super.onStop(); wlan.sichtbar(false); try { quelle.speicher.veroeffentlichen() } catch (e: Exception) { Log.e("yashelf", "Paket nicht geschrieben", e) }; Installation.zeigen = null; if (!isChangingConfigurations) updates?.beimVerlassen() }
 
     @Composable private fun handy(): Geraet {
         val ablauf = rememberCoroutineScope(); var ziel by remember { mutableStateOf<((Bild) -> Unit)?>(null) }
@@ -88,7 +90,7 @@ class HandyActivity : ComponentActivity() {
             if (uri != null) ablauf.launch { fertig(withContext(Dispatchers.IO) { runCatching { val d = checkNotNull(contentResolver.openInputStream(uri)).use { it.readNBytes(50_000_001) }; if (d.size > 50_000_000) throw java.io.IOException(tr("Die Datei ist zu groß."))
                 (contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "CSV") to d }.onFailure { Log.e("yashelf", "CSV nicht gelesen", it) } }) } }
         val vibration = remember { getSystemService(VibratorManager::class.java).defaultVibrator }
-        return remember { Geraet(wlan = wlan, ablegen = { name, inhalt, fertig -> abzulegen = inhalt to fertig; ablegen.launch(name) }, oeffnen = { fertig -> gelesen = fertig; oeffnen.launch(arrayOf("*/*")) },
+        return remember { Geraet(wlan = wlan, updates = updates, ablegen = { name, inhalt, fertig -> abzulegen = inhalt to fertig; ablegen.launch(name) }, oeffnen = { fertig -> gelesen = fertig; oeffnen.launch(arrayOf("*/*")) },
             scanner = { m, erkannt -> Kamera(m, erkannt, licht = scanlicht) }, textkamera = if (Textleser.moeglich(this)) { m, zeilen -> Kamera(m, {}, zeilen, licht = scanlicht) } else null, licht = scanlicht.takeIf { packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH) },
             rueckmeldung = { neu -> vibration.vibrate(if (neu) VibrationEffect.createOneShot(80, 255) else VibrationEffect.createWaveform(longArrayOf(0, 120, 90, 160), -1)) },
             bildwege = listOf(

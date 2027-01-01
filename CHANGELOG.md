@@ -4,12 +4,14 @@
 
 Was sich für Nutzer ändert, das Neueste zuerst. Kleinigkeiten stehen nur in den Commits. Die Version steht in der App im Menü unter „Über YAShelf“.
 
-## 0.2.0 (1. Januar 2027)
+## 0.3.0 (1. Januar 2027)
 
 **Beim Aktualisieren beachten:** Alle Geräte gemeinsam auf den neuen Stand bringen. Ältere Fassungen zeigen Wünsche wie eigene Bücher. Vorhandene Daten bleiben, wie sie sind.
 
 ### Neu
 - **Fertige Downloads:** APK fürs Handy, `.deb` und `.tar.gz` für Linux.
+- **Erster Start:** Am Rechner lässt sich der Ordner für die Bücher wählen und später wechseln. Ist er nicht da, etwa weil ein Laufwerk fehlt, fragt die App nach.
+- **Updates:** Auf Wunsch sucht die App nach neuen Versionen und installiert sie, auch automatisch. Ohne Erlaubnis passiert nichts.
 - **Über YAShelf:** Version und Lizenzen, im Menü ganz unten.
 - **Wunschliste:** Bücher vormerken, auch fehlende Bände einer Reihe. „Im Laden prüfen“ erkennt sie wieder.
 - **Verleih:** eintragen, wer ein Buch seit wann hat, mit eigener Ansicht für alles Verliehene.

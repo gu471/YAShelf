@@ -87,7 +87,15 @@ This also installs Java and the text recognition.
 sha256sum --ignore-missing -c SHA256SUMS
 ```
 
-**Updating:** install the new version over the old one, your data stays. The app does not look for new versions by itself. The menu shows the installed version under "About YAShelf".
+**On first start** the PC app asks where your books should be stored, and both apps ask whether they may look for updates. You can change both later in the menu.
+
+**Updating:** if you allow it, the app looks for a new version at most once a day. Otherwise it never does. Your data is kept with every update.
+- **Phone:** downloads and installs by itself, automatically when you leave the app if you like. The first time Android asks for permission, on Android 11 every time.
+- **`.tar.gz`:** replaces itself on the next start. The previous version stays in the subfolder `alt`.
+- **`.deb`:** downloads the new package and shows the command to install it.
+- **Built yourself:** no updates.
+
+Every update is signed, and the app checks this before installing. The menu shows the installed version under "About YAShelf".
 
 If you have built the phone app yourself so far, you need to uninstall it once, because the signature is different. **Sync first**, otherwise the data on the phone is lost.
 
@@ -142,7 +150,7 @@ bash bau installieren
 
 All optional, as environment variables:
 
-- `YASHELF_DATEN`: folder for books and covers. Default: `~/.local/share/yashelf/daten`
+- `YASHELF_DATEN`: folder for books and covers, takes precedence over the choice in the app. Default: `~/.local/share/yashelf/daten`
 - `YASHELF_GERAET`: short name of this PC in the files. Default: host name. Do not change it later.
 - `YASHELF_CACHE`: build output and test data. Default: `~/.cache/yashelf`
 - `YASHELF_SIGNATUR_DATEI`, `YASHELF_SIGNATUR_ALIAS`, `YASHELF_SIGNATUR_PW`: your own signing key (PKCS12): file, alias, password
@@ -163,6 +171,7 @@ All optional, as environment variables:
 ## Network, privacy and rights
 
 - To look up a book, the app sends its **ISBN** to the German National Library, to Open Library and to K10plus. "Find another edition" and "Without ISBN" send the **title and author** you typed to the German National Library. Nothing else leaves your devices, and nothing is sent to the author.
+- **Updates:** only if you allow it, the app asks GitLab for a new version. It sends nothing about you or your books, but like any website GitLab sees the internet address.
 - Names entered for lending stay in the data files even after the book is back, because the app only ever appends there. A first name or initials are enough.
 - Syncing over Wi-Fi runs directly between phone and PC, encrypted with TLS 1.3 and only between paired devices. While the app is open on a paired phone, others on the Wi-Fi can see that YAShelf is running there, but not what is in it.
 - **Title data** from the German National Library and K10plus is free to use (CC0).

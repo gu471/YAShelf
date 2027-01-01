@@ -39,6 +39,8 @@ sealed interface Seite {
     data object Ordnen : Seite
     data object Sprachen : Seite
     data object Ueber : Seite
+    data object Ordner : Seite
+    data object Neues : Seite
     data class Lizenz(val datei: String) : Seite
     class Import(val name: String, val tabelle: Tabelle) : Seite
     class Zuschneiden(val id: String, val bild: ByteArray, val text: Boolean = false, val ecken: List<Ecke>? = null) : Seite
@@ -81,6 +83,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
         Liste.sortiert(gezeigt.filter { Liste.passt(it, filter, art) }, nach, absteigend) }
     val aufnehmen = { scan = Scanlauf(art, wunschliste); zu(Seite.Stapel) }
     var menue by remember { mutableStateOf(false) }; val geraet = LocalGeraet.current
+    LaunchedEffect(geraet.updates) { geraet.updates?.pruefen(false) }
     @Composable fun abschnitte(): List<Abschnitt> { val b = quelle.bestand; val fehlt = b.eintraege.count { art.fehlt(it).isNotEmpty() }; val fotos = b.eintraege.filter { it.textfoto.isNotEmpty() }
         return listOf(Abschnitt("", listOfNotNull(Punkt(art.mehrzahl, "meine", !wunschliste && !filter.verliehen) { ansicht(false, false) },
                 Punkt(if (b.wuensche.isEmpty()) tr("Wunschliste") else tr("Wunschliste: {0}", b.wuensche.size), "wunschliste", wunschliste) { ansicht(true, false) },
@@ -99,7 +102,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                     r.onSuccess { hinweis = tr("Gespeichert: {0}, {1} Einträge", it, quelle.bestand.alle.size) }.onFailure { fehler = tr("Nicht gespeichert: {0}", it.message) } } } } else null,
                 geraet.oeffnen?.let { oeffnen -> Punkt(tr("CSV-Import"), "csv-import") { fehler = null; oeffnen { r -> r.mapCatching { (name, d) -> Seite.Import(name, CsvImport.tabelle(CsvImport.text(d))) }.onSuccess(zu).onFailure { fehler = tr("Nicht gelesen: {0}", it.message) } } } })),
             // Das Umschalten baut alles neu auf und bräche Laufendes ab
-            Abschnitt(tr("Einstellungen"), listOfNotNull(if (!laeuft) Punkt(tr("Sprache (Language)"), "sprache") { zu(Seite.Sprachen) } else null, Punkt(tr("Über YAShelf"), "ueber") { zu(Seite.Ueber) }))) }
+            Abschnitt(tr("Einstellungen"), listOfNotNull(if (!laeuft) Punkt(tr("Sprache (Language)"), "sprache") { zu(Seite.Sprachen) } else null, geraet.datenort?.let { Punkt(tr("Datenordner"), "datenordner") { zu(Seite.Ordner) } }, geraet.updates?.let { Punkt(tr("Updates"), "updates") { zu(Seite.Neues) } }, Punkt(tr("Über YAShelf"), "ueber") { zu(Seite.Ueber) }))) }
     CompositionLocalProvider(LocalBilder provides quelle::bild) { Box(Modifier.fillMaxSize()) { Column(Modifier.fillMaxSize().background(f.grund).padding(horizontal = 16.dp)) {
         if (verlauf.last() == Seite.Liste) Leiste(if (wunschliste) tr("Wunschliste") else if (filter.verliehen) tr("Verliehen") else null) { menue = true }
         (fehler ?: quelle.meldung)?.let { Schrift(it, Modifier.fillMaxWidth().padding(top = 12.dp).testTag("meldung"), fett = true, farbe = f.akzent) }
@@ -109,6 +112,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             Seite.Liste -> {
                 if (quelle.netzHinweisOffen) Row(Modifier.fillMaxWidth().padding(top = 12.dp).background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp).testTag("netzhinweis"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Schrift(art.texte.netzHinweis, Modifier.weight(1f), 14); Schild(tr("Verstanden"), kennung = "netzhinweis-weg", klick = quelle::netzHinweisGelesen) }
+                geraet.updates?.let { Updatehinweis(it) { zu(Seite.Neues) } }
                 Suchkopf(quelle.bestand, wunschliste, filter, { filter = it }, nach, absteigend, treffer.size) { neu -> if (neu == nach) absteigend = !absteigend else { nach = neu; absteigend = false } }
                 if (treffer.isEmpty()) Schrift(if (gezeigt.isEmpty()) { if (wunschliste) tr("Noch keine Wünsche.") else art.texte.leer } else art.texte.keinTreffer, Modifier.padding(vertical = 24.dp), farbe = f.leise)
                 // ganz am Anfang gleich anbieten, womit es losgeht
@@ -145,6 +149,8 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             is Seite.Import -> CsvSeite(s.name, s.tabelle, quelle.bestand, quelle.datumHeute, zurueck) { plan -> einspielen(plan, "import", listOf(Seite.Liste)) { tr("Importiert: {0} neu, {1} geändert", plan.neu.size, plan.aenderungen.size) } }
             Seite.Viele -> VieleSeite(viele, quelle.bestand, zurueck) { l -> einspielen(Importplan(emptyList(), l, 0, emptyList(), emptyList()), "viele", listOf(Seite.Liste)) { viele.leeren(); tr("{0} geändert", l.size) } }
             Seite.Sprachen -> SprachSeite(quelle, zurueck)
+            Seite.Ordner -> geraet.datenort?.let { DatenortSeite(it, zurueck) }
+            Seite.Neues -> geraet.updates?.let { UpdateSeite(it, zurueck) }
             Seite.Ueber -> UeberSeite(zurueck) { zu(Seite.Lizenz(it)) }
             is Seite.Lizenz -> LizenzSeite(s.datei, zurueck)
             Seite.Ordnen -> OrdnenSeite(quelle.bestand, zurueck, { feld, w -> zu(if (feld == Feld.TAGS) Seite.Gruppe("Tag", w, Filter(tags = Auswahl(w))) else Seite.Gruppe("Genre", w, Filter(genres = Auswahl(w)))) }) { feld, alt, neu -> val plan = umbenennen(quelle.bestand, feld, alt, neu); val name = if (feld == Feld.GENRES) art.genreName(alt) else alt

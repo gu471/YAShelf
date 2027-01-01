@@ -86,7 +86,15 @@ Java und die Texterkennung kommen dabei mit.
 sha256sum --ignore-missing -c SHA256SUMS
 ```
 
-**Aktualisieren:** die neue Fassung einfach darüber installieren, die Daten bleiben. Von selbst sucht die App nicht nach neuen Fassungen. Welche läuft, steht im Menü unter „Über YAShelf“.
+**Beim ersten Start** fragt die App am Rechner, wo die Bücher liegen sollen, und auf beiden Geräten, ob sie nach Updates suchen darf. Beides lässt sich später im Menü ändern.
+
+**Aktualisieren:** Mit Erlaubnis sucht die App höchstens einmal am Tag nach einer neuen Version. Ohne Erlaubnis sucht sie nie. Die Daten bleiben bei jedem Update erhalten.
+- **Handy:** lädt und installiert selbst, auf Wunsch automatisch beim Verlassen der App. Beim ersten Mal fragt Android um Erlaubnis, unter Android 11 jedes Mal.
+- **`.tar.gz`:** ersetzt sich beim nächsten Start selbst. Die vorige Version bleibt im Unterordner `alt`.
+- **`.deb`:** lädt das neue Paket und zeigt den Befehl zum Installieren.
+- **Selbst gebaut:** keine Updates.
+
+Jedes Update ist unterschrieben, und die App prüft das vor dem Installieren. Welche Version läuft, steht im Menü unter „Über YAShelf“.
 
 Wer die Handy-App bisher selbst gebaut hat, muss sie einmal löschen, weil die Signatur eine andere ist. **Vorher abgleichen**, sonst sind die Daten auf dem Handy weg.
 
@@ -141,7 +149,7 @@ Fertige Pakete wie oben (APK, `.deb`, `.tar.gz`) baut `bash bau pakete`, mit eig
 
 Alles freiwillig, als Umgebungsvariablen:
 
-- `YASHELF_DATEN`: Ordner für Bücher und Cover. Vorgabe: `~/.local/share/yashelf/daten`
+- `YASHELF_DATEN`: Ordner für Bücher und Cover, geht der Wahl in der App vor. Vorgabe: `~/.local/share/yashelf/daten`
 - `YASHELF_GERAET`: kurzer Name dieses Rechners in den Dateien. Vorgabe: Rechnername. Später nicht mehr ändern.
 - `YASHELF_CACHE`: Bauergebnisse und Testdaten. Vorgabe: `~/.cache/yashelf`
 - `YASHELF_SIGNATUR_DATEI`, `YASHELF_SIGNATUR_ALIAS`, `YASHELF_SIGNATUR_PW`: eigener Signaturschlüssel (PKCS12)
@@ -162,6 +170,7 @@ Alles freiwillig, als Umgebungsvariablen:
 ## Netz, Datenschutz und Rechte
 
 - Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek, an Open Library und an K10plus. Bei „Andere Ausgabe suchen“ und „Ohne ISBN“ gehen der eingetippte **Titel und Autor** an die Deutsche Nationalbibliothek. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
+- **Updates:** Nur wenn du es erlaubst, fragt die App bei GitLab nach einer neuen Version. Dabei überträgt sie nichts über dich oder deine Bücher, GitLab sieht aber wie jede Webseite die Internetadresse.
 - Namen beim Verleih bleiben auch nach der Rückgabe in den Datendateien stehen, weil die App dort nur anhängt. Ein Vorname oder Kürzel genügt.
 - Der Abgleich im WLAN läuft direkt zwischen Handy und Rechner, verschlüsselt mit TLS 1.3 und nur zwischen gekoppelten Geräten. Solange die App am Handy offen und gekoppelt ist, ist im WLAN sichtbar, dass dort YAShelf läuft, aber nicht, was darin steht.
 - **Titeldaten** der Nationalbibliothek und von K10plus sind frei (CC0).

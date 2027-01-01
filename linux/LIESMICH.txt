@@ -5,7 +5,7 @@ Für die Texterkennung: tesseract-ocr mit Sprachpaket. Für den Abgleich per Kab
 
   Starten:           ./yashelf
   Menüeintrag:       bash menueeintrag.sh
-  Aktualisieren:     neues Archiv entpacken. Die Daten liegen getrennt in ~/.local/share/yashelf
+  Aktualisieren:     in der App erlauben oder neues Archiv entpacken. Die Daten liegen getrennt in ~/.local/share/yashelf
 
 ---
 
@@ -16,7 +16,7 @@ For text recognition: tesseract-ocr with a language pack. For syncing by cable: 
 
   Start:             ./yashelf
   Menu entry:        bash menueeintrag.sh
-  Update:            unpack the new archive. Your data is kept separately in ~/.local/share/yashelf
+  Update:            allow it in the app or unpack the new archive. Your data is kept separately in ~/.local/share/yashelf
 
 Quelltext / source code: https://gitlab.com/gu471/YAShelf
 Lizenz / licence: GPL-3.0 (LICENSE), Bibliotheken / libraries: lizenzen/

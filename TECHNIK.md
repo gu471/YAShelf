@@ -36,6 +36,13 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 - Eigene Aufnahmen mitprüfen: `YASHELF_AUFNAHMEN=<ordner>` mit JPGs und `ecken.tsv` (Aufbau: `SucherbilderTest.kt`).
 - Zeiten am Handy: `adb logcat -d -s yashelf`.
 
+## Veröffentlichen und Updates
+- `VERSION` und beide Changelogs anpassen (Überschrift `## <Version> (<Datum>)`, die Punkte darunter zeigt die App als Neuigkeiten), committen, `bash bau pakete`.
+- Veröffentlichung auf GitLab unter dem Tag `v<Version>`, mit **allen** Dateien aus dem Paketordner. Jede braucht einen festen Pfad (`filepath`) gleich ihrem Dateinamen, sonst findet die App sie nicht.
+- Die App liest `…/releases/permalink/latest/downloads/aktuell.txt` und `aktuell.txt.sig`, die Dateien selbst unter `…/releases/v<Version>/downloads/`. Geprüft wird gegen `update-zertifikat.pem`. Wer YAShelf unter eigenem Namen verteilt, ersetzt dieses Zertifikat und die Adresse in `app/gemeinsam/build.gradle.kts`.
+- Updates gibt es nur in fertigen Programmen: am Rechner erkennbar an der Datei `PAKET`, am Handy an der Signatur.
+- Ohne Veröffentlichung proben: zwei Pakete mit `YASHELF_PROBEVERSION=<Version> YASHELF_UPDATE_ADRESSE=http://127.0.0.1:<Anschluss>/r` bauen und die Dateien unter den Pfaden oben anbieten; am Handy dazu `adb reverse`. Java nimmt den Heimordner nicht aus `HOME`, für leere Testdaten `JAVA_TOOL_OPTIONS=-Duser.home=<ordner>` setzen.
+
 ## Speicher und Abgleich
 - Gespeichert wird je Eingabe eine Zeile: Kennung, Feld, Wert, Zeit, Gerät, Nummer. Je Feld gewinnt die jüngste.
 - Jedes Gerät schreibt nur eigene Paketdateien, die sich danach nie ändern. Deshalb gibt es beim Abgleich keine Konfliktkopien.

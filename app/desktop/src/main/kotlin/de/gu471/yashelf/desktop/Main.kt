@@ -1,6 +1,7 @@
 package de.gu471.yashelf.desktop
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,7 @@ private var sperre: java.nio.channels.FileLock? = null   // festhalten, sonst gi
 
 /** Zwei offene Fenster würden dieselben laufenden Nummern vergeben und Eingaben verlieren → das zweite beendet sich (Code 3). */
 private fun alleinSperren(lokal: File) {
+    if (sperre != null) return
     lokal.mkdirs()
     sperre = java.io.RandomAccessFile(File(lokal, "sperre"), "rw").channel.tryLock()
     if (sperre == null) { System.err.println("YAShelf läuft schon."); exitProcess(3) }
@@ -49,11 +51,13 @@ private fun fensterklasseSetzen(name: String) {
 }
 
 /** Pakete und Cover. Darf in einem Ordner liegen, den ein anderes Programm zwischen Rechnern abgleicht. */
-private val DATEN = if (BETRIEB) umgebung("YASHELF_DATEN")?.let(::File) ?: File(HOME, ".local/share/yashelf/daten") else File(CACHE, "entwicklung")
+private val EINSTELLUNGEN by lazy { Einstellungen(File(HOME, ".local/share/yashelf/lokal/einstellungen.tsv")) }
+/** Reihenfolge: Umgebungsvariable, in der App gewählt, Vorgabe. */
+private var DATEN = if (BETRIEB) umgebung("YASHELF_DATEN")?.let(::File) ?: EINSTELLUNGEN[DATENORDNER]?.let(::File) ?: File(HOME, ".local/share/yashelf/daten") else File(CACHE, "entwicklung")
 /** Gehört nur diesem Rechner: Tagebuch, Schlüssel für das WLAN. */
 private val LOKAL = if (BETRIEB) File(HOME, ".local/share/yashelf/lokal") else File(DATEN, "lokal")
 private val GERAET by lazy { Speicher.geraetename(umgebung("YASHELF_GERAET") ?: File("/etc/hostname").readText()) }
-private fun quelle() = SpeicherQuelle(speicher(), File(DATEN, "cover"))
+private fun quelle() = if (BETRIEB && EINSTELLUNGEN[DATENORDNER] != null && !ortBekannt()) error("Datenordner fehlt: $DATEN") else SpeicherQuelle(speicher(), File(DATEN, "cover"))
 
 private fun jpeg(p: Punkte): ByteArray {
     val b = java.awt.image.BufferedImage(p.breite, p.hoehe, java.awt.image.BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, p.breite, p.hoehe, p.argb, 0, p.breite) }
@@ -64,8 +68,8 @@ private fun jpeg(p: Punkte): ByteArray {
 }
 
 /** Abgleich nur im Betrieb: Auf dem Handy liegen echte Daten, die nie mit den Testdaten zusammenkommen dürfen. */
-private fun rechner(q: SpeicherQuelle, fenster: java.awt.Frame?): Geraet { val ordner = linkedMapOf("cover" to File(DATEN, "cover"), "pakete" to File(DATEN, "pakete")); val wlan = if (BETRIEB) WlanAmRechner(LOKAL, ordner, GERAET) else null
-    return Geraet(wlan = wlan, ablegen = { name, inhalt, fertig ->
+private fun rechner(q: SpeicherQuelle, fenster: java.awt.Frame?, ort: Datenort? = null, updates: Updates? = null): Geraet { val ordner = linkedMapOf("cover" to File(DATEN, "cover"), "pakete" to File(DATEN, "pakete")); val wlan = if (BETRIEB) WlanAmRechner(LOKAL, ordner, GERAET) else null
+    return Geraet(wlan = wlan, datenort = ort, updates = updates, ablegen = { name, inhalt, fertig ->
         val d = java.awt.FileDialog(fenster, tr("Tabelle speichern"), java.awt.FileDialog.SAVE).apply { file = name; isVisible = true }
         d.files.firstOrNull()?.let { f -> fertig(runCatching {
             // Nach dem Überschreiben fragt der Dialog selbst, aber nur für den eingetippten Namen. Hängen wir die Endung an, nehmen wir einen freien.
@@ -115,13 +119,35 @@ fun main(args: Array<String>) {
         "--bild" -> bilder(File(args[1]))
         else -> {
             fensterklasseSetzen(if (BETRIEB) "yashelf" else "yashelf-entwicklung")
-            val q = quelle(); val anfang = systemDunkel()
+            alleinSperren(LOKAL); val anfang = systemDunkel(); val updates = if (BETRIEB) UpdateAmRechner.falls(EINSTELLUNGEN, LOKAL, CACHE) else null
+            File(LOKAL, "sprache").takeIf { it.isFile }?.readText()?.trim()?.ifEmpty { null }?.let(Sprache::waehlen)   // schon für die Fragen vor dem Öffnen
             application {
-                Window({ runCatching { q.speicher.veroeffentlichen() }.onFailure { it.printStackTrace() }; exitApplication() },
-                    rememberWindowState(size = DpSize(900.dp, 900.dp)), title = if (BETRIEB) "YAShelf" else "YAShelf (Entw.)") { Thema(dunkel(anfang)) { val g = remember { rechner(q, window) }; CompositionLocalProvider(LocalGeraet provides g) { YAShelfApp(q) } } }
+                var ordner by remember { mutableStateOf(DATEN.takeIf { ortBekannt() }) }; var fragen by remember { mutableStateOf(updates != null && updates.suchen == null) }
+                var offen by remember { mutableStateOf<SpeicherQuelle?>(null) }
+                Window({ runCatching { offen?.speicher?.veroeffentlichen() }.onFailure { it.printStackTrace() }; exitApplication() },
+                    rememberWindowState(size = DpSize(900.dp, 900.dp)), title = if (BETRIEB) "YAShelf" else "YAShelf (Entw.)") {
+                    val ort = remember { if (BETRIEB) DatenortAmRechner(window, { offen }) { ordner = it } else null }
+                    Thema(dunkel(anfang)) { if (ordner == null || fragen) { val ohneOrt = remember { ordner == null }; Erststart(if (ohneOrt) ort else null, updates.takeIf { fragen }, fehlt = ohneOrt && EINSTELLUNGEN[DATENORDNER] != null, nochmal = { if (ortBekannt()) ordner = DATEN }) { fragen = false } }
+                        else key(ordner) { val q = remember { quelle().also { offen = it } }; val g = remember { rechner(q, window, ort, updates) }; CompositionLocalProvider(LocalGeraet provides g) { YAShelfApp(q) } } }
+                }
             }
         }
     }
+}
+
+private const val DATENORDNER = "datenordner"
+/** Ist klar, wo die Daten liegen? Nein beim allerersten Start und wenn der eingestellte Ordner fehlt (Laufwerk nicht angeschlossen): dann fragen statt leer anzufangen. */
+private fun ortBekannt() = !BETRIEB || umgebung("YASHELF_DATEN") != null || if (EINSTELLUNGEN[DATENORDNER] != null) File(DATEN, "pakete").isDirectory else Datenordner.hatDaten(DATEN)
+
+private class DatenortAmRechner(private val fenster: java.awt.Frame?, private val offen: () -> SpeicherQuelle?, private val gewechselt: (File) -> Unit) : Datenort {
+    override val ordner get() = DATEN.path
+    override val fest = umgebung("YASHELF_DATEN") != null
+    override fun waehlen(anfang: String, fertig: (String) -> Unit) { val w = javax.swing.JFileChooser(generateSequence(File(anfang)) { it.parentFile }.firstOrNull { it.isDirectory } ?: HOME)
+        w.fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY; w.dialogTitle = tr("Ordner wählen"); if (w.showDialog(fenster, tr("Ordner wählen")) == javax.swing.JFileChooser.APPROVE_OPTION) fertig(w.selectedFile.path) }
+    override fun pruefen(eingabe: String) = runCatching { Datenordner.ziel(eingabe, HOME).let { it.path to Datenordner.hatDaten(it) } }
+    override suspend fun wechseln(eingabe: String): String? = try { val ziel = Datenordner.ziel(eingabe, HOME); val q = offen()
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { if (q == null) Datenordner.anlegen(ziel) else { q.speicher.veroeffentlichen(); Datenordner.kopieren(DATEN, ziel) } }
+        EINSTELLUNGEN.setzen(DATENORDNER to ziel.path); DATEN = ziel; gewechselt(ziel); null } catch (e: java.io.IOException) { e.printStackTrace(); e.message ?: e.toString() }
 }
 
 private fun csv(datei: String, ergaenzungen: String) = Bereinigung.ergaenzen(BookshelfCsv.lesen(File(datei).readText()), File(ergaenzungen).readText())

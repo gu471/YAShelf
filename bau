@@ -32,20 +32,22 @@ if [[ ${1:-} == freigeben ]]; then
   echo "bau: Fassung $FASSUNG freigegeben → $ZIEL"
 elif [[ ${1:-} == pakete ]]; then
   [[ -n ${YASHELF_SIGNATUR_DATEI:-} ]] || { echo "bau: fertige Downloads nur mit eigenem Signaturschlüssel, siehe README" >&2; exit 1; }
-  [[ -z $(git -C "$PROJEKT" status --porcelain) ]] || { echo "bau: erst committen – Pakete entstehen nur aus einem Commit-Stand" >&2; exit 1; }
-  for p in dpkg-deb fakeroot gzip sha256sum; do command -v "$p" >/dev/null || { echo "bau: $p fehlt" >&2; exit 1; }; done
-  VERSION=$(cat "$PROJEKT/VERSION"); ZIEL=$YASHELF_CACHE/pakete/$VERSION; B=$YASHELF_CACHE/pakete/bau; rm -rf "$ZIEL" "$B"; mkdir -p "$ZIEL" "$B"
+  PROBE=${YASHELF_PROBEVERSION:-}   # Probe der Updates: andere Version, eigener Server (YASHELF_UPDATE_ADRESSE), ohne Commit und Tests
+  [[ -n $PROBE || -z ${YASHELF_UPDATE_ADRESSE:-} ]] || { echo "bau: YASHELF_UPDATE_ADRESSE nur zusammen mit YASHELF_PROBEVERSION" >&2; exit 1; }
+  [[ -n $PROBE || -z $(git -C "$PROJEKT" status --porcelain) ]] || { echo "bau: erst committen – Pakete entstehen nur aus einem Commit-Stand" >&2; exit 1; }
+  for p in dpkg-deb fakeroot gzip sha256sum openssl; do command -v "$p" >/dev/null || { echo "bau: $p fehlt" >&2; exit 1; }; done
+  VERSION=${PROBE:-$(cat "$PROJEKT/VERSION")}; ZIEL=$YASHELF_CACHE/pakete/${PROBE:+probe-}$VERSION; [[ -z $PROBE ]] || TESTS=(); B=$YASHELF_CACHE/pakete/bau; rm -rf "$ZIEL" "$B"; mkdir -p "$ZIEL" "$B"
   SOURCE_DATE_EPOCH=$(git -C "$PROJEKT" log -1 --format=%ct); export SOURCE_DATE_EPOCH   # gleiche Zeitstempel bei gleichem Commit
   gradle "${TESTS[@]}" :desktop:freigabe -Pziel="$B/lib" :android:assembleRelease
   cp "$YASHELF_CACHE/build/android/outputs/apk/release/android-release.apk" "$ZIEL/YAShelf-$VERSION.apk"
   "$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)" verify --min-sdk-version 30 "$ZIEL/YAShelf-$VERSION.apk"
   # Archiv: ein Ordner zum Entpacken
-  T=$B/YAShelf-$VERSION; install -d "$T"; cp -r "$B/lib" "$T/lib"; cp -r "$PROJEKT/lizenzen" "$PROJEKT/LICENSE" "$PROJEKT/VERSION" "$T/"
+  T=$B/YAShelf-$VERSION; install -d "$T"; cp -r "$B/lib" "$T/lib"; cp -r "$PROJEKT/lizenzen" "$PROJEKT/LICENSE" "$T/"; echo "$VERSION" > "$T/VERSION"; echo tar > "$T/PAKET"
   install -m 755 "$PROJEKT/linux/yashelf" "$T/"; install -m 644 "$PROJEKT"/linux/{yashelf.desktop,menueeintrag.sh,LIESMICH.txt} "$PROJEKT/symbole/yashelf.svg" "$T/"; chmod -R u=rwX,go=rX "$T"
   tar -C "$B" --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" -c "YAShelf-$VERSION" | gzip -9n > "$ZIEL/YAShelf-$VERSION-linux-x64.tar.gz"
   # Debian/Ubuntu
   D=$B/deb; install -d "$D/DEBIAN" "$D/usr/bin" "$D/usr/lib/yashelf" "$D/usr/share/applications" "$D/usr/share/icons/hicolor/scalable/apps" "$D/usr/share/doc/yashelf"
-  cp -r "$B/lib" "$PROJEKT/VERSION" "$D/usr/lib/yashelf/"; install -m 755 "$PROJEKT/linux/yashelf" "$D/usr/lib/yashelf/"; ln -s ../lib/yashelf/yashelf "$D/usr/bin/yashelf"
+  cp -r "$B/lib" "$D/usr/lib/yashelf/"; echo "$VERSION" > "$D/usr/lib/yashelf/VERSION"; echo deb > "$D/usr/lib/yashelf/PAKET"; install -m 755 "$PROJEKT/linux/yashelf" "$D/usr/lib/yashelf/"; ln -s ../lib/yashelf/yashelf "$D/usr/bin/yashelf"
   install -m 644 "$PROJEKT/linux/yashelf.desktop" "$D/usr/share/applications/"; install -m 644 "$PROJEKT/symbole/yashelf.svg" "$D/usr/share/icons/hicolor/scalable/apps/"
   cp -r "$PROJEKT/lizenzen" "$D/usr/share/doc/yashelf/"
   printf 'YAShelf, https://gitlab.com/gu471/YAShelf\nLicence: GPL-3.0, full text in /usr/share/common-licenses/GPL-3\nLibraries: see lizenzen/LISTE.tsv\n' > "$D/usr/share/doc/yashelf/copyright"
@@ -67,6 +69,12 @@ Description: your own book collection
  Syncs with the Android app by cable or encrypted over Wi-Fi.
 STEUER
   fakeroot dpkg-deb --build "$D" "$ZIEL/yashelf_${VERSION}_amd64.deb" >/dev/null
+  # Beschreibung für die Update-Suche, unterschrieben mit dem Signaturschlüssel (Aufbau: Update.kt)
+  datei() { printf 'datei\t%s\t%s\t%s\t%s\n' "$1" "$2" "$(stat -c %s "$ZIEL/$2")" "$(sha256sum "$ZIEL/$2" | cut -d' ' -f1)"; }
+  neues() { awk -v v="$VERSION" '/^## /{an=($2==v)} an&&/^- /{sub(/^- /,""); gsub(/\*\*|`/,""); gsub(/\t/," "); print}' "$PROJEKT/$2" | head -40 | sed "s/^/neu-$1\t/"; }
+  { printf 'YAShelf-Update 1\nversion\t%s\n' "$VERSION"; datei apk "YAShelf-$VERSION.apk"; datei tar "YAShelf-$VERSION-linux-x64.tar.gz"; datei deb "yashelf_${VERSION}_amd64.deb"; neues de CHANGELOG.md; neues en CHANGELOG.en.md; } > "$ZIEL/aktuell.txt"
+  openssl dgst -sha256 -sign <(openssl pkcs12 -in "$YASHELF_SIGNATUR_DATEI" -passin env:YASHELF_SIGNATUR_PW -nocerts -noenc) "$ZIEL/aktuell.txt" | base64 -w0 > "$ZIEL/aktuell.txt.sig"
+  openssl dgst -sha256 -verify <(openssl x509 -in "$PROJEKT/update-zertifikat.pem" -noout -pubkey) -signature <(base64 -d "$ZIEL/aktuell.txt.sig") "$ZIEL/aktuell.txt" || { echo "bau: Schlüssel passt nicht zu update-zertifikat.pem" >&2; exit 1; }
   rm -rf "$B"; (cd "$ZIEL" && sha256sum -- * > SHA256SUMS && ls -la && echo "bau: Downloads für $VERSION → $ZIEL")
 elif [[ ${1:-} == installieren || ${1:-} == apk || ${1:-} == testapp ]]; then
   ART=release; PAKET=de.gu471.yashelf; if [[ $1 == testapp ]]; then ART=fototest; PAKET=de.gu471.yashelf.fototest; fi

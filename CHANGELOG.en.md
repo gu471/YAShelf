@@ -4,12 +4,14 @@
 
 What changes for users, newest first. Small things are only in the commits. The app shows its version in the menu under "About YAShelf".
 
-## 0.2.0 (1 January 2027)
+## 0.3.0 (1 January 2027)
 
 **When updating:** bring all devices to the new state together. Older versions show wishes like books you own. Existing data stays as it is.
 
 ### New
 - **Ready-made downloads:** APK for the phone, `.deb` and `.tar.gz` for Linux.
+- **First start:** on the PC you can choose the folder for your books and change it later. If it is missing, for example because a drive is not connected, the app asks.
+- **Updates:** if you like, the app looks for new versions and installs them, even automatically. Nothing happens without your permission.
 - **About YAShelf:** version and licences, at the bottom of the menu.
 - **Wish list:** note down books you want, including missing volumes of a series. "Check in store" recognises them.
 - **Lending:** note who has a book and since when, with a view of its own for everything you have lent.
