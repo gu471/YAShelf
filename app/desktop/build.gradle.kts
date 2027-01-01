@@ -10,6 +10,7 @@ kotlin { jvmToolchain(21) }
 dependencies {
     implementation(project(":oberflaeche"))
     implementation("org.jetbrains.compose.desktop:desktop-jvm-linux-x64:1.12.2")
+    implementation("com.google.zxing:core:3.6.0")   // zeichnet den Koppelcode, Apache-Lizenz
     testImplementation(kotlin("test"))
 }
 

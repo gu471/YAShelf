@@ -29,7 +29,7 @@ YAShelf is a private project, provided as is and without support. It was largely
 - **Find another edition:** if no source knows the ISBN, the app searches by title and author and takes over what is the same in every edition (author, series, volume, language)
 - **Photograph covers:** the app guides you through four photos, straightens and combines them. This reduces reflections but does not always work. Hard shadows and very glossy covers remain difficult.
 - **Photograph blurbs:** text recognition runs on the PC. Proofread the result.
-- **Sync:** phone and PC over a USB cable, several PCs with any folder sync tool
+- **Sync:** phone and PC over a USB cable or encrypted over Wi-Fi, several PCs with any folder sync tool
 
 ## Technical requirements
 
@@ -42,7 +42,7 @@ YAShelf is a private project, provided as is and without support. It was largely
 - Linux on x86-64, developed on Ubuntu 26.04
 - Java 21
 - for text recognition: Tesseract with the English language pack (German if the app is in German). When building, the phone app takes both language packs from this PC (other location: `YASHELF_TESSDATA`); without the English one it is built without the text camera
-- for syncing with the phone: `adb` from the Android SDK
+- for syncing over the cable: `adb` from the Android SDK
 
 **Software**
 - Kotlin Multiplatform with Compose, one shared user interface for phone and PC
@@ -124,11 +124,13 @@ All optional, as environment variables:
    - No ISBN at all: "+ Book", then "Without ISBN". The camera reads title and author best from the title page inside, often not from decorative lettering on the cover.
 2. **Fill the gaps:** "Missing" shows what the search did not find. If no source knows the ISBN, try "Find another edition" on the book's page. Enter the rest by hand or photograph it.
 3. **Sync:** connect the phone and click "Sync phone" on the PC.
+   - Without a cable: pair once (on the PC "Wi-Fi", "Pair a phone"; on the phone "Wi-Fi", "Pair a PC", then scan the code). After that it is enough to have YAShelf open on the phone. Both must be on the same Wi-Fi; guest networks often keep devices apart.
 4. **Back up:** copy the data folder regularly. Everything is in there.
 
 ## Network, privacy and rights
 
 - To look up a book, the app sends its **ISBN** to the German National Library, to Open Library and to K10plus. "Find another edition" and "Without ISBN" send the **title and author** you typed to the German National Library. Nothing else leaves your devices, and nothing is sent to the author.
+- Syncing over Wi-Fi runs directly between phone and PC, encrypted with TLS 1.3 and only between paired devices. While the app is open on a paired phone, others on the Wi-Fi can see that YAShelf is running there, but not what is in it.
 - **Title data** from the German National Library and K10plus is free to use (CC0).
 - **Covers and blurbs are not.** The rights belong to the publishers. Please use them for your own collection only and do not publish them. The app points this out on first start.
 

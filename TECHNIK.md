@@ -46,6 +46,8 @@ Für alle, die an der App mitbauen. Sammlungen: `SAMMLUNG-BAUEN.md`. Befehle gel
 {"id":"isbn-9783551551672","feld":"titel","wert":"Beispiel","zeit":1767139200000,"geraet":"pc","nummer":1}
 ```
 
+- **WLAN** (`Wlan.kt`): Das Handy horcht auf Anschluss 48217, solange die App zu sehen und gekoppelt ist, und sagt sich per mDNS als `_yashelf._tcp` an. Der Rechner ruft an, bei ihm muss kein Anschluss offen sein. Er fragt von Anschluss 5353 aus, weil die Antwort dann an alle geht und übliche Firewalls sie durchlassen.
+- Verschlüsselt wird mit TLS 1.3 aus Java und Android. Jedes Gerät hat ein eigenes, selbst unterschriebenes Zertifikat (`lokal/wlan-ausweis.p12`, nie abgleichen); geprüft wird nur der Fingerabdruck. Der QR-Code enthält den des Rechners und ein einmaliges Geheimnis, mit dem das Handy beweist, dass es den Code gesehen hat.
 - Schlüssel von Feldern und Sammlungen nie ändern. Pakete anderer Geräte liest die App beim Start und nach dem Abgleich.
 - Kennung: `isbn-…`, ohne ISBN `buecher-ohne-…` aus Titel und erstem Autor (`kennungOhneNummer`). Dasselbe Buch wird so auf zwei Geräten eines. Die Rechnung nie ändern. „ISBN nachtragen“ und „Zusammenführen“ schreiben auf die Kennung mit ISBN und löschen die andere; was ein anderes Gerät vor dem Abgleich noch in die gelöschte schreibt, geht dabei verloren.
 - Wünsche sind normale Einträge mit `wunsch` = „ja“. `Bestand.eintraege` enthält sie nicht, `Bestand.alle` schon: Zählen und Auflisten mit `eintraege`, Kennung oder Nummer nachschlagen mit `alle`. Fassungen vor dem 1.1.2027 zeigen sie wie Vorhandenes.

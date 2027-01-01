@@ -1,6 +1,7 @@
 package de.gu471.yashelf.desktop
 
 import de.gu471.yashelf.tr
+import de.gu471.yashelf.Wlan
 import de.gu471.yashelf.Sprache
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -10,12 +11,13 @@ import java.util.concurrent.TimeUnit
  * Richtungen. Beide Dateiarten ändern sich nie und haben eindeutige Namen, deshalb wird nichts überschrieben.
  */
 class HandyAbgleich(private val adb: Adb, private val warten: (Long) -> Unit = Thread::sleep) {
-    class Fehler(text: String) : Exception(text)
+    /** [keins]: Am Kabel hängt kein Handy mit der App, dann geht es über das WLAN. */
+    class Fehler(text: String, val keins: Boolean = false) : Exception(text)
     private fun ja(vararg a: String, was: String) = adb.lauf(*a).getOrElse { throw Fehler("$was (${it.message})") }
 
     /** [ordner]: Name auf dem Handy → Ordner hier, in dieser Reihenfolge (Cover vor Paketen, die auf sie verweisen). */
     fun abgleichen(ordner: Map<String, File>): String {
-        fun suchen() = adb.lauf("devices").getOrElse { throw Fehler(tr("adb nicht gefunden")) }.lines().drop(1).filter { '\t' in it }
+        fun suchen() = adb.lauf("devices").getOrElse { throw Fehler(tr("adb nicht gefunden"), true) }.lines().drop(1).filter { '\t' in it }
         var geraete = suchen()
         // adb merkt sich „kein Zugriff“, wenn es nach dem Einstecken schneller war als die Rechtevergabe; nur ein Neustart von adb hilft.
         // Nicht, solange ein anderes Gerät verbunden ist: dort könnte gerade etwas laufen.
@@ -25,13 +27,13 @@ class HandyAbgleich(private val adb: Adb, private val warten: (Long) -> Unit = T
         if (geraete.any { it.endsWith("unauthorized") }) throw Fehler(tr("Am Handy „USB-Debugging zulassen“ bestätigen, dann noch einmal"))
         // Tablet und Handy können gleichzeitig stecken: das Gerät mit der App YAShelf nehmen
         val mit = geraete.filter { it.endsWith("\tdevice") }.map { it.substringBefore('\t') }.filter { adb.lauf("-s", it, "shell", "pm", "path", PAKET).getOrNull()?.contains("package:") == true }
-        val g = when (mit.size) { 1 -> mit[0]; 0 -> throw Fehler(if (geraete.isEmpty()) tr("Kein Handy angeschlossen, oder USB-Debugging ist aus") else tr("Auf dem angeschlossenen Gerät fehlt die App YAShelf")); else -> throw Fehler(tr("Mehrere Geräte mit App YAShelf, bitte nur eins anschließen")) }
+        val g = when (mit.size) { 1 -> mit[0]; 0 -> throw Fehler(if (geraete.isEmpty()) tr("Kein Handy angeschlossen, oder USB-Debugging ist aus") else tr("Auf dem angeschlossenen Gerät fehlt die App YAShelf"), true); else -> throw Fehler(tr("Mehrere Geräte mit App YAShelf, bitte nur eins anschließen")) }
         ja("-s", g, "shell", "input", "keyevent", "KEYCODE_HOME", was = tr("Handy antwortet nicht")); warten(1500)   // App legt dabei ihr Paket ab
         var hin = 0; var her = 0
         for ((name, hier) in ordner) {
             val dort = "$BASIS/$name"; hier.mkdirs()
-            fun liste() = ja("-s", g, "shell", "ls", dort, was = tr("App YAShelf am Handy einmal öffnen, dann noch einmal")).lines().map { it.trim() }.filter(GUELTIG::matches).toSet()
-            val da = liste(); val eigene = hier.list().orEmpty().filter(GUELTIG::matches).toSet()
+            fun liste() = ja("-s", g, "shell", "ls", dort, was = tr("App YAShelf am Handy einmal öffnen, dann noch einmal")).lines().map { it.trim() }.filter(Wlan.DATEINAME::matches).toSet()
+            val da = liste(); val eigene = hier.list().orEmpty().filter(Wlan.DATEINAME::matches).toSet()
             for (n in (da - eigene).sorted()) {
                 val tmp = File(hier, ".$n.tmp"); tmp.writeBytes(adb.holen("-s", g, "exec-out", "cat", "$dort/$n").getOrElse { throw Fehler(tr("{0} nicht geholt ({1})", n, it.message)) })
                 val soll = ja("-s", g, "shell", "stat", "-c", "%s", "$dort/$n", was = tr("{0} nicht prüfbar", n)).trim().toLongOrNull()
@@ -47,7 +49,6 @@ class HandyAbgleich(private val adb: Adb, private val warten: (Long) -> Unit = T
     }
     companion object {
         const val PAKET = "de.gu471.yashelf"; const val BASIS = "/sdcard/Android/data/$PAKET/files"
-        private val GUELTIG = Regex("""[A-Za-z0-9][A-Za-z0-9-]*\.(jsonl|jpg|png)""")   // keine Leerzeichen, keine .tmp
     }
 }
 

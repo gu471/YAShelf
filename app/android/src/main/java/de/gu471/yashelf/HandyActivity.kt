@@ -56,6 +56,7 @@ import java.util.concurrent.Executors
 /** Bücher auf dem Handy. Pakete und Cover liegen in Android/data/…/files, dort holt sie der Rechner per adb ab. */
 class HandyActivity : ComponentActivity() {
     private lateinit var quelle: SpeicherQuelle
+    private lateinit var wlan: WlanAmHandy
     /** Gesetzt = Kamera für ein Foto ist offen; bekommt die Datei eines einzelnen Fotos oder das fertige Bild aus vier Fotos. */
     private var fotoAn by mutableStateOf<((File?, Bild?) -> Unit)?>(null)
 
@@ -63,18 +64,21 @@ class HandyActivity : ComponentActivity() {
         super.onCreate(savedInstanceState); enableEdgeToEdge(); Sprache.waehlen(java.util.Locale.getDefault().language)
         val aussen = checkNotNull(getExternalFilesDir(null)) { "Speicher nicht verfügbar" }
         quelle = SpeicherQuelle(Speicher(File(filesDir, "lokal"), File(aussen, "pakete"), "handy"), File(aussen, "cover").apply { mkdirs() })
+        wlan = WlanAmHandy(this, File(filesDir, "lokal"), linkedMapOf("cover" to File(aussen, "cover"), "pakete" to File(aussen, "pakete")), { quelle.speicher.veroeffentlichen() },
+            { rechner, her, hin -> runOnUiThread { if (her > 0) quelle.neuLaden(); android.widget.Toast.makeText(this, if (her + hin == 0) tr("{0}: auf demselben Stand.", rechner) else tr("Abgeglichen mit {0}: {1} Dateien erhalten, {2} gesendet.", rechner, her, hin), android.widget.Toast.LENGTH_LONG).show() } }) { m, erkannt -> Kamera(m, erkannt, qr = true) }
         setContent { Thema { Box(Modifier.fillMaxSize().background(LocalFarben.current.grund).safeDrawingPadding()) { CompositionLocalProvider(LocalGeraet provides handy()) { YAShelfApp(quelle) }; fotoAn?.let { fertig -> Fotoseite({ fotoAn = null }) { d, b -> fotoAn = null; fertig(d, b) } } } } }
     }
 
     /** Beim Verlassen der App alles als Paket ablegen, damit der Abgleich es findet. */
-    override fun onStop() { super.onStop(); try { quelle.speicher.veroeffentlichen() } catch (e: Exception) { Log.e("yashelf", "Paket nicht geschrieben", e) } }
+    override fun onStart() { super.onStart(); wlan.sichtbar(true) }
+    override fun onStop() { super.onStop(); wlan.sichtbar(false); try { quelle.speicher.veroeffentlichen() } catch (e: Exception) { Log.e("yashelf", "Paket nicht geschrieben", e) } }
 
     @Composable private fun handy(): Geraet {
         val ablauf = rememberCoroutineScope(); var ziel by remember { mutableStateOf<((Bild) -> Unit)?>(null) }
         fun lesen(uri: Uri) { val z = ziel ?: return; ablauf.launch { withContext(Dispatchers.IO) { runCatching { aufrecht(uri) }.onFailure { Log.e("yashelf", "Bild nicht lesbar", it) }.getOrDefault(ByteArray(0)) }.let { d -> z(Bild(d)) } } }
         val waehlen = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(::lesen) }
         val vibration = remember { getSystemService(VibratorManager::class.java).defaultVibrator }
-        return remember { Geraet(
+        return remember { Geraet(wlan = wlan,
             scanner = { m, erkannt -> Kamera(m, erkannt) }, textkamera = if (Textleser.moeglich(this)) { m, zeilen -> Kamera(m, {}, zeilen) } else null,
             rueckmeldung = { neu -> vibration.vibrate(if (neu) VibrationEffect.createOneShot(80, 255) else VibrationEffect.createWaveform(longArrayOf(0, 120, 90, 160), -1)) },
             bildwege = listOf(
@@ -96,7 +100,7 @@ private fun ComponentActivity.aufrecht(uri: Uri): ByteArray = jpeg(bitmap(uri, 2
 internal fun ComponentActivity.sucherklein(d: File): Punkte { val b = bitmap(Uri.fromFile(d), 1300); val k = Bitmap.createScaledBitmap(b, 480, 640, true); return Punkte(IntArray(480 * 640).also { k.getPixels(it, 0, 480, 0, 0, 480, 640) }, 480, 640) }
 internal fun ComponentActivity.punkte(d: File): Punkte = bitmap(Uri.fromFile(d), 3200).let { b -> Punkte(IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }, b.width, b.height).also { b.recycle() } }
 
-@Composable private fun Kamera(modifier: Modifier, erkannt: (String) -> Unit, zeilen: ((List<String>) -> Unit)? = null) {
+@Composable private fun Kamera(modifier: Modifier, erkannt: (String) -> Unit, zeilen: ((List<String>) -> Unit)? = null, qr: Boolean = false) {
     val c = LocalContext.current as ComponentActivity; val melden by rememberUpdatedState(erkannt); val textMelden by rememberUpdatedState(zeilen)
     var erlaubt by remember { mutableStateOf(ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var fehler by remember { mutableStateOf<String?>(null) }
@@ -108,8 +112,8 @@ internal fun ComponentActivity.punkte(d: File): Punkte = bitmap(Uri.fromFile(d),
     DisposableEffect(Unit) {
         c.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val faden = Executors.newSingleThreadExecutor(); val haupt = ContextCompat.getMainExecutor(c); val zukunft = ProcessCameraProvider.getInstance(c); var weg = false; var leserZu: (() -> Unit)? = null
-        // Nur EAN-13; quer gehaltene Bücher liest tryRotate
-        val leser = BarcodeReader(BarcodeReader.Options().apply { formats = setOf(BarcodeReader.Format.EAN_13); tryRotate = true; tryHarder = true; tryInvert = false })
+        // Nur EAN-13 (oder der Koppelcode); quer gehaltene Bücher liest tryRotate
+        val leser = BarcodeReader(BarcodeReader.Options().apply { formats = setOf(if (qr) BarcodeReader.Format.QR_CODE else BarcodeReader.Format.EAN_13); tryRotate = true; tryHarder = true; tryInvert = false })
         zukunft.addListener({ if (!weg) try {
             val bild = Preview.Builder().build().also { it.surfaceProvider = vorschau.surfaceProvider }
             val analyse = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)

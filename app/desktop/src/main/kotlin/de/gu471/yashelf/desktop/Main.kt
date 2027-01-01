@@ -27,9 +27,8 @@ private val BETRIEB = System.getProperty("yashelf.betrieb") == "ja"
 
 /** Betrieb = echte Daten (nur mit -Dyashelf.betrieb=ja), sonst Entwicklung mit eigenen Daten im Cache-Ordner. */
 private fun speicher(): Speicher {
-    val lokal = if (BETRIEB) File(HOME, ".local/share/yashelf/lokal") else File(DATEN, "lokal")
-    alleinSperren(lokal)
-    return Speicher(lokal, File(DATEN, "pakete"), Speicher.geraetename(umgebung("YASHELF_GERAET") ?: File("/etc/hostname").readText()))
+    alleinSperren(LOKAL)
+    return Speicher(LOKAL, File(DATEN, "pakete"), GERAET)
 }
 
 private var sperre: java.nio.channels.FileLock? = null   // festhalten, sonst gibt die Speicherbereinigung sie frei
@@ -51,6 +50,9 @@ private fun fensterklasseSetzen(name: String) {
 
 /** Pakete und Cover. Darf in einem Ordner liegen, den ein anderes Programm zwischen Rechnern abgleicht. */
 private val DATEN = if (BETRIEB) umgebung("YASHELF_DATEN")?.let(::File) ?: File(HOME, ".local/share/yashelf/daten") else File(CACHE, "entwicklung")
+/** Gehört nur diesem Rechner: Tagebuch, Schlüssel für das WLAN. */
+private val LOKAL = if (BETRIEB) File(HOME, ".local/share/yashelf/lokal") else File(DATEN, "lokal")
+private val GERAET by lazy { Speicher.geraetename(umgebung("YASHELF_GERAET") ?: File("/etc/hostname").readText()) }
 private fun quelle() = SpeicherQuelle(speicher(), File(DATEN, "cover"))
 
 private fun jpeg(p: Punkte): ByteArray {
@@ -62,13 +64,14 @@ private fun jpeg(p: Punkte): ByteArray {
 }
 
 /** Abgleich nur im Betrieb: Auf dem Handy liegen echte Daten, die nie mit den Testdaten zusammenkommen dürfen. */
-private fun rechner(q: SpeicherQuelle, fenster: java.awt.Frame?) = Geraet(alsJpeg = ::jpeg, texterkennung = { d -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { texterkennung(d) } },
+private fun rechner(q: SpeicherQuelle, fenster: java.awt.Frame?): Geraet { val ordner = linkedMapOf("cover" to File(DATEN, "cover"), "pakete" to File(DATEN, "pakete")); val wlan = if (BETRIEB) WlanAmRechner(LOKAL, ordner, GERAET) else null
+    return Geraet(wlan = wlan, alsJpeg = ::jpeg, texterkennung = { d -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { texterkennung(d) } },
     bildwege = listOf(tr("Datei wählen") to { fertig ->
         val d = java.awt.FileDialog(fenster, tr("Bild wählen"), java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> Regex(".*\\.(jpe?g|png|webp)", RegexOption.IGNORE_CASE).matches(n) }; isVisible = true }
         d.files.firstOrNull()?.let { fertig(Bild(it.readBytes())) } }),
-    abgleich = if (!BETRIEB) null else tr("Handy abgleichen") to { try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { q.speicher.veroeffentlichen()
-        HandyAbgleich(Adb()).abgleichen(linkedMapOf("cover" to File(DATEN, "cover"), "pakete" to File(DATEN, "pakete"))) } }
-        catch (e: Exception) { e.printStackTrace(); tr("Abgleich nicht fertig: {0}", e.message) } })
+    abgleich = if (wlan == null) null else tr("Handy abgleichen") to { try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { q.speicher.veroeffentlichen()
+        try { HandyAbgleich(Adb()).abgleichen(ordner) } catch (e: HandyAbgleich.Fehler) { if (e.keins && wlan.kopplungen.isNotEmpty()) wlan.abgleichen() else throw e } } }
+        catch (e: Exception) { e.printStackTrace(); tr("Abgleich nicht fertig: {0}", e.message) } }) }
 
 fun main(args: Array<String>) {
     Sprache.waehlen(umgebung("YASHELF_SPRACHE") ?: java.util.Locale.getDefault().language)

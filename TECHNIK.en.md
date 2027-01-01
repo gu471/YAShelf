@@ -46,6 +46,8 @@ For everyone who works on the app. Collections: `SAMMLUNG-BAUEN.en.md`. Run all 
 {"id":"isbn-9783551551672","feld":"titel","wert":"Example","zeit":1767139200000,"geraet":"pc","nummer":1}
 ```
 
+- **Wi-Fi** (`Wlan.kt`): the phone listens on port 48217 while the app is visible and paired, and announces itself over mDNS as `_yashelf._tcp`. The PC makes the call, so it needs no open port. It asks from port 5353, because the answer then goes to everyone and common firewalls let it through.
+- Encryption is TLS 1.3 from Java and Android. Every device has its own self-signed certificate (`lokal/wlan-ausweis.p12`, never sync it); only the fingerprint is checked. The QR code holds the fingerprint of the PC and a one-time secret, with which the phone proves that it has seen the code.
 - Never change the keys of fields and collections. The app reads packages from other devices at startup and after syncing.
 - Id: `isbn-…`, without an ISBN `buecher-ohne-…` made from the title and first author (`kennungOhneNummer`). That way the same book added on two devices becomes one. Never change the calculation. "Add ISBN" and "Merge" write to the id with the ISBN and delete the other one; anything another device still writes to the deleted one before the next sync is lost.
 - Wishes are normal entries with `wunsch` = "ja". `Bestand.eintraege` leaves them out, `Bestand.alle` includes them: count and list with `eintraege`, look up an id or number with `alle`. Versions before 1 January 2027 show them like owned books.

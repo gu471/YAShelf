@@ -27,7 +27,7 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 - **Andere Ausgabe suchen:** Kennt keine Quelle die ISBN, sucht die App nach Titel und Autor und übernimmt, was in jeder Ausgabe gleich ist (Autor, Reihe, Band, Sprache)
 - **Cover fotografieren:** Die App führt durch vier Fotos, zieht sie gerade und setzt sie zusammen. Das mildert Spiegelungen, klappt aber nicht immer. Harte Schatten und stark glänzende Umschläge bleiben schwierig.
 - **Klappentext fotografieren:** Die Texterkennung läuft auf dem Rechner. Das Ergebnis sollte man gegenlesen.
-- **Abgleichen:** Handy und Rechner über das USB-Kabel, mehrere Rechner über ein beliebiges Programm zum Ordnerabgleich
+- **Abgleichen:** Handy und Rechner über das USB-Kabel oder verschlüsselt im WLAN, mehrere Rechner über ein beliebiges Programm zum Ordnerabgleich
 
 ## Technische Daten
 
@@ -40,7 +40,7 @@ YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgeh
 - Linux auf x86-64, entwickelt unter Ubuntu 26.04
 - Java 21
 - für die Texterkennung: Tesseract mit deutschem Sprachpaket (bei englischer Oberfläche mit englischem). Die Handy-App übernimmt beim Bauen beide Sprachpakete von diesem Rechner (anderer Ort: `YASHELF_TESSDATA`); fehlt das englische, entsteht sie ohne Textkamera
-- für den Abgleich mit dem Handy: `adb` aus dem Android-SDK
+- für den Abgleich über das Kabel: `adb` aus dem Android-SDK
 
 **Programm**
 - Kotlin Multiplatform mit Compose, eine gemeinsame Oberfläche für Handy und Rechner
@@ -123,11 +123,13 @@ Alles freiwillig, als Umgebungsvariablen:
    - Gar keine ISBN: „+ Buch“, dann „Ohne ISBN“. Die Kamera liest Titel und Autor am besten von der Titelseite innen, verzierte Schrift auf dem Cover oft nicht.
 2. **Lücken schließen:** „Was fehlt“ zeigt, was die Suche nicht gefunden hat. Kennt keine Quelle die ISBN, hilft beim Buch „Andere Ausgabe suchen“. Den Rest trägt man von Hand ein oder fotografiert ihn.
 3. **Abgleichen:** Handy anstecken, am Rechner „Handy abgleichen“.
+   - Ohne Kabel: einmal koppeln (am Rechner „WLAN“, „Handy koppeln“; am Handy „WLAN“, „Rechner koppeln“ und den Code scannen). Danach genügt es, YAShelf am Handy offen zu haben. Beide müssen im selben WLAN sein; Gastnetze trennen Geräte oft voneinander.
 4. **Sichern:** Den Datenordner regelmäßig kopieren. Darin steckt alles.
 
 ## Netz, Datenschutz und Rechte
 
 - Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek, an Open Library und an K10plus. Bei „Andere Ausgabe suchen“ und „Ohne ISBN“ gehen der eingetippte **Titel und Autor** an die Deutsche Nationalbibliothek. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
+- Der Abgleich im WLAN läuft direkt zwischen Handy und Rechner, verschlüsselt mit TLS 1.3 und nur zwischen gekoppelten Geräten. Solange die App am Handy offen und gekoppelt ist, ist im WLAN sichtbar, dass dort YAShelf läuft, aber nicht, was darin steht.
 - **Titeldaten** der Nationalbibliothek und von K10plus sind frei (CC0).
 - **Cover und Klappentexte sind es nicht.** Die Rechte liegen bei den Verlagen. Bitte nur für die eigene Sammlung nutzen und nicht veröffentlichen. Die App weist beim ersten Start darauf hin.
 

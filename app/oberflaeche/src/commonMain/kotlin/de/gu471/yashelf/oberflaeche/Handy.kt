@@ -42,10 +42,11 @@ class Geraet(
     val alsJpeg: ((Punkte) -> ByteArray)? = null,
     /** Zurück-Taste des Handys. */
     val zurueckTaste: @Composable (() -> Unit) -> Unit = {},
-    /** Abgleich per Kabel: Beschriftung des Knopfs und Ablauf (Ergebnistext). */
     /** Text aus einem Bild lesen (nur Rechner); wirft IllegalStateException mit Meldung. */
     val texterkennung: (suspend (ByteArray) -> String)? = null,
+    /** Abgleich vom Rechner aus: Beschriftung des Knopfs und Ablauf (Ergebnistext). */
     val abgleich: Pair<String, suspend () -> String>? = null,
+    val wlan: WlanAbgleich? = null,
 )
 val LocalGeraet = staticCompositionLocalOf { Geraet() }
 

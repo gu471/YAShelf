@@ -138,6 +138,26 @@ class YAShelfAppTest {
         // und zurück über „Bearbeiten“
         onNodeWithTag("buch-w").performClick(); onNodeWithTag("wunsch").assertDoesNotExist(); onNodeWithTag("bearbeiten").performClick(); onNodeWithTag("ist-wunsch").performClick(); onNodeWithTag("speichern").performClick(); onNodeWithTag("erhalten").performClick(); onNodeWithTag("wunsch").assertDoesNotExist()
     }
+    private class WlanProbe(val amHandy: Boolean) : WlanAbgleich {
+        override var kopplungen by androidx.compose.runtime.mutableStateOf(emptyList<Kopplung>()); var melden: (String) -> Unit = {}; var antwort = kotlinx.coroutines.CompletableDeferred<String?>(); var eingabe: () -> String = { "" }; var laeuft = 0
+        override val adresse = "192.168.1.5"; override val code get() = if (laeuft > 0) List(21) { y -> BooleanArray(21) { (it + y) % 2 == 0 } } else null
+        override val kamera: (@androidx.compose.runtime.Composable (androidx.compose.ui.Modifier, (String) -> Unit) -> Unit)? = if (amHandy) { _, m -> melden = m } else null
+        override fun istCode(text: String) = text == "CODE"
+        override suspend fun koppeln(eingabe: () -> String): String? { this.eingabe = eingabe; laeuft++; try { return antwort.await()?.also { kopplungen = listOf(Kopplung("f", it)) } } finally { laeuft--; antwort = kotlinx.coroutines.CompletableDeferred() } }
+        override fun aufheben(abdruck: String) { kopplungen = emptyList() }
+    }
+    @Test fun wlanKoppelnAmHandy() = runComposeUiTest {
+        val w = WlanProbe(true); setContent { CompositionLocalProvider(LocalGeraet provides Geraet(wlan = w)) { YAShelfApp(probe()) } }
+        onNodeWithTag("wlan").performClick(); onNodeWithTag("koppeln").performClick(); runOnIdle { w.melden("9783000001017") }; onNodeWithTag("wlan-meldung").assertTextEquals("Das ist kein Code von YAShelf."); assertTrue(w.laeuft == 0)
+        runOnIdle { w.melden("CODE") }; onNodeWithTag("wlan-wartet").assertExists(); onNodeWithTag("wlan-adresse").assertTextContains("192.168.1.5", substring = true); runOnIdle { assertTrue(w.laeuft == 1 && w.eingabe() == "CODE"); w.antwort.complete("pc") }
+        waitForIdle(); onNodeWithTag("wlan-meldung").assertTextEquals("Verbunden mit pc."); onNodeWithText("Gekoppelt mit pc").assertExists(); onNodeWithTag("wlan-wartet").assertDoesNotExist()
+        onNodeWithTag("aufheben").performClick(); onNodeWithTag("aufheben-nein").performClick(); onNodeWithTag("kopplung").assertExists(); onNodeWithTag("aufheben").performClick(); onNodeWithTag("aufheben-ja").performClick(); onNodeWithTag("kopplung").assertDoesNotExist()
+    }
+    @Test fun wlanKoppelnAmRechner() = runComposeUiTest {
+        val w = WlanProbe(false); setContent { CompositionLocalProvider(LocalGeraet provides Geraet(wlan = w)) { YAShelfApp(probe()) } }
+        onNodeWithTag("wlan").performClick(); onNodeWithTag("koppeln").performClick(); waitForIdle(); assertTrue(w.laeuft == 1); onNodeWithTag("wlan-eingabe").performScrollTo().performTextInput("10.0.0.7"); runOnIdle { assertTrue(w.eingabe() == "10.0.0.7") }
+        onNodeWithTag("zurueck").performClick(); waitForIdle(); assertTrue(w.laeuft == 0, "Verlassen bricht ab"); onNodeWithTag("wlan").performClick(); onNodeWithTag("koppeln").performClick(); waitForIdle(); runOnIdle { w.antwort.complete(null) }; waitForIdle(); onNodeWithTag("wlan-meldung").assertTextContains("Kein Handy", substring = true)
+    }
     @Test fun genreSeite() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }
         onNodeWithTag("buch-x").performClick(); onNodeWithTag("genre-Horror").performClick()
