@@ -43,11 +43,11 @@ class YAShelfAppTest {
 
     @Test fun suchenFilternSortieren() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }
-        onNodeWithTag("anzahl").assertTextEquals("3 von 3")
+        onNodeWithTag("anzahl").assertTextEquals("3")
         onNodeWithTag("suche").performTextInput("pohlmann"); onNodeWithTag("anzahl").assertTextEquals("2 von 3"); onNodeWithTag("buch-x").assertDoesNotExist()
         onNodeWithTag("suche").performTextClearance()
         onNodeWithTag("filter-genre").performClick(); onNodeWithTag("genre-Horror").performClick(); onNodeWithTag("anzahl").assertTextEquals("2 von 3")
-        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("anzahl").assertTextEquals("3 von 3")
+        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("anzahl").assertTextEquals("3")
         fun oben(t: String) = onNodeWithTag(t).getUnclippedBoundsInRoot().top
         assertTrue(oben("buch-p1") < oben("buch-x"), "beim Start nach Titel"); assertTrue(onNodeWithTag("reihe-p1", useUnmergedTree = true).getUnclippedBoundsInRoot().top > oben("buch-p1"))
         onNodeWithTag("sortieren").performClick(); onNodeWithTag("sort-TITEL").performClick()
@@ -121,10 +121,10 @@ class YAShelfAppTest {
     @Test fun wunschliste() = runComposeUiTest {
         val q = probe(); var melden: (String) -> Unit = {}; q.setzen("w", mapOf(Feld.TITEL to "Traum", Buecher.ISBN to "9783000001017", Feld.WUNSCH to "ja", Feld.REIHE to "Parabel", Feld.BAND to "4"))
         setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, m -> melden = m })) { YAShelfApp(q) } }
-        onNodeWithTag("anzahl").assertTextEquals("3 von 3"); onNodeWithTag("buch-w").assertDoesNotExist(); onNodeWithTag("was-fehlt").assertTextEquals("Was fehlt: 3")
-        onNodeWithTag("wunschliste").assertTextEquals("Wunschliste: 1").performClick(); onNodeWithTag("anzahl").assertTextEquals("1 von 1"); onNodeWithTag("was-fehlt").assertDoesNotExist(); onNodeWithTag("buch-x").assertDoesNotExist()
+        onNodeWithTag("anzahl").assertTextEquals("3"); onNodeWithTag("buch-w").assertDoesNotExist(); onNodeWithTag("was-fehlt").assertTextEquals("Was fehlt: 3")
+        onNodeWithTag("wunschliste").assertTextEquals("Wunschliste: 1").performClick(); onNodeWithTag("anzahl").assertTextEquals("1"); onNodeWithTag("was-fehlt").assertDoesNotExist(); onNodeWithTag("buch-x").assertDoesNotExist()
         // neu aus der Wunschliste heraus ist ein Wunsch
-        onNodeWithTag("neu").performClick(); onNodeWithTag("isbn").performTextInput("77"); onNodeWithTag("anlegen").performClick(); waitForIdle(); onNodeWithTag("zurueck").performClick(); onNodeWithTag("anzahl").assertTextEquals("2 von 2")
+        onNodeWithTag("neu").performClick(); onNodeWithTag("isbn").performTextInput("77"); onNodeWithTag("anlegen").performClick(); waitForIdle(); onNodeWithTag("zurueck").performClick(); onNodeWithTag("anzahl").assertTextEquals("2")
         // Reihe: Wünsche zählen nicht als Band, fehlende lassen sich vormerken
         onNodeWithTag("meine").performClick(); onNodeWithTag("buch-p1").performClick(); onNodeWithTag("reihe").performClick(); onNodeWithTag("gruppeninfo").assertTextEquals("2 Bücher, 0 gelesen · fehlt: Band 2"); onNodeWithTag("reihenwunsch-w").assertExists()
         q.antwort = Datenquelle.Ausgaben(listOf(Buch("treffer-0", isbn = "9783000002021", titel = "Fern", reihe = "Andere", band = "2"), Buch("treffer-1", titel = "Flut", autoren = listOf("P. Pohlmann"), reihe = "Parabel-Serie", band = "2")))
@@ -169,10 +169,10 @@ class YAShelfAppTest {
         onNodeWithTag("verleih-aendern").performClick(); onNodeWithTag("verleih-speichern").performClick(); onNodeWithTag("verleih-name").assertDoesNotExist(); onNodeWithTag("zurueck").performClick()
         // Übersicht: am längsten verliehen zuerst, danach wieder wie vorher
         fun oben(t: String) = onNodeWithTag(t).getUnclippedBoundsInRoot().top
-        onNodeWithTag("verliehen").assertTextEquals("Verliehen: 2").performClick(); onNodeWithTag("anzahl").assertTextEquals("2 von 3"); onNodeWithTag("buch-p1").assertDoesNotExist(); assertTrue(oben("buch-x") < oben("buch-p3"))
-        onNodeWithTag("wunschliste").performClick(); onNodeWithTag("verliehen").assertDoesNotExist(); onNodeWithTag("buch-w").performClick(); onNodeWithTag("verleihen").assertDoesNotExist(); onNodeWithTag("zurueck").performClick(); onNodeWithTag("meine").performClick()
+        onNodeWithTag("verliehen").assertTextEquals("Verliehen: 2").performClick(); onNodeWithTag("anzahl").assertTextEquals("2"); onNodeWithTag("was-fehlt").assertDoesNotExist(); onNodeWithTag("buch-p1").assertDoesNotExist(); assertTrue(oben("buch-x") < oben("buch-p3"))
+        onNodeWithTag("wunschliste").performClick(); onNodeWithTag("anzahl").assertTextEquals("1"); onNodeWithTag("buch-w").performClick(); onNodeWithTag("verleihen").assertDoesNotExist(); onNodeWithTag("zurueck").performClick(); onNodeWithTag("meine").performClick(); onNodeWithTag("anzahl").assertTextEquals("3"); onNodeWithTag("verliehen").performClick()
         for (i in listOf("x", "p3")) { onNodeWithTag("buch-$i").performClick(); onNodeWithTag("zurueckbekommen").performClick(); onNodeWithTag("verleihen").assertExists(); onNodeWithTag("zurueck").performClick() }
-        onNodeWithTag("verliehen").assertTextEquals("Verliehen: 0").performClick(); onNodeWithTag("verliehen").assertDoesNotExist(); onNodeWithTag("anzahl").assertTextEquals("3 von 3"); assertTrue(oben("buch-p1") < oben("buch-x"), "wieder nach Titel")
+        onNodeWithTag("verliehen").assertTextEquals("Verliehen: 0").performClick(); onNodeWithTag("verliehen").assertDoesNotExist(); onNodeWithTag("anzahl").assertTextEquals("3"); assertTrue(oben("buch-p1") < oben("buch-x"), "wieder nach Titel")
         q.setzen("p3", mapOf(Feld.VERLIEHEN_AN to "Ben")); onNodeWithTag("im-laden").performClick(); runOnIdle { repeat(3) { melden("9783000001017") } }; waitForIdle(); onNodeWithTag("urteil-9783000001017", useUnmergedTree = true).assertTextEquals("Hast du schon, verliehen an Ben")
     }
     @Test fun genreSeite() = runComposeUiTest {
@@ -203,9 +203,9 @@ class YAShelfAppTest {
     @Test fun loeschenUndNeu() = runComposeUiTest {
         val q = probe(); setContent { YAShelfApp(q) }
         onNodeWithTag("buch-x").performClick(); onNodeWithTag("bearbeiten").performClick(); onNodeWithTag("loeschen").performScrollTo().performClick(); onNodeWithTag("frage-ja").performClick()
-        onNodeWithTag("anzahl").assertTextEquals("2 von 2"); onNodeWithTag("neu").performClick(); onNodeWithTag("isbn").performTextInput("123"); onNodeWithTag("anlegen").performClick()
+        onNodeWithTag("anzahl").assertTextEquals("2"); onNodeWithTag("neu").performClick(); onNodeWithTag("isbn").performTextInput("123"); onNodeWithTag("anlegen").performClick()
         waitForIdle(); onNodeWithTag("neu-oeffnen").performClick(); onNodeWithText("Neues 123").assertExists()
-        repeat(2) { onNodeWithTag("zurueck").performClick() }; onNodeWithTag("anzahl").assertTextEquals("3 von 3")
+        repeat(2) { onNodeWithTag("zurueck").performClick() }; onNodeWithTag("anzahl").assertTextEquals("3")
     }
     @Test fun stapelScan() = runComposeUiTest {
         val q = probe(); var melden: (String) -> Unit = {}; val toene = mutableListOf<Boolean>()
@@ -228,7 +228,7 @@ class YAShelfAppTest {
     @Test fun ohneGenreUndOhneTag() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }
         onNodeWithTag("filter-genre").performClick(); onNodeWithTag("genre-ohne").performClick(); onNodeWithTag("anzahl").assertTextEquals("1 von 3"); onNodeWithTag("buch-p3").assertExists()
-        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("filter-tag").performClick(); onNodeWithTag("tag-ohne").performClick(); onNodeWithTag("anzahl").assertTextEquals("3 von 3")
+        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("filter-tag").performClick(); onNodeWithTag("tag-ohne").performClick(); onNodeWithTag("anzahl").assertTextEquals("3")
     }
     @Test fun klappentextVomFoto() = runComposeUiTest {
         val q = probe(); q.setzen("x", mapOf(Feld.TEXTFOTO to "t.jpg", Feld.BESCHREIBUNG to "Alt"))

@@ -145,7 +145,6 @@ val ENGLISCH: Map<String, String> = mapOf(
     "Wunsch" to "Wish",
     "Habe ich" to "I have it",
     "Habe ich jetzt" to "I have it now",
-    "Meine {0}" to "My {0:klein}",
     "Wunschliste" to "Wish list",
     "Wunschliste: {0}" to "Wish list: {0}",
     "Noch keine Wünsche." to "No wishes yet.",

@@ -69,14 +69,18 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                 if (quelle.netzHinweisOffen) Row(Modifier.fillMaxWidth().padding(top = 12.dp).background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp).testTag("netzhinweis"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Schrift(art.texte.netzHinweis, Modifier.weight(1f), 14); Schild(tr("Verstanden"), kennung = "netzhinweis-weg", klick = quelle::netzHinweisGelesen) }
                 val gezeigt = if (wunschliste) quelle.bestand.wuensche else quelle.bestand.eintraege
-                Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("Meine {0}", art.mehrzahl), !wunschliste, "meine") { wunschliste = false }
-                    Schild(if (quelle.bestand.wuensche.isEmpty()) tr("Wunschliste") else tr("Wunschliste: {0}", quelle.bestand.wuensche.size), wunschliste, "wunschliste") { wunschliste = true } }
+                val verliehen = quelle.bestand.eintraege.count { it.verliehenAn.isNotEmpty() }
+                // Drei Ansichten, immer eine davon; „Verliehen“ kommt erst dazu, wenn es etwas zu zeigen gibt
+                fun ansicht(wunsch: Boolean, verliehene: Boolean) { wunschliste = wunsch
+                    if (verliehene && !filter.verliehen) { nachVorher = nach to absteigend; nach = Sortierung.VERLIEHEN; absteigend = false }   // am längsten verliehen zuerst
+                    else if (!verliehene && filter.verliehen && nach === Sortierung.VERLIEHEN) { nach = nachVorher.first; absteigend = nachVorher.second }
+                    filter = filter.copy(verliehen = verliehene) }
+                FlowRow(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { Schild(art.mehrzahl, !wunschliste && !filter.verliehen, "meine") { ansicht(false, false) }
+                    Schild(if (quelle.bestand.wuensche.isEmpty()) tr("Wunschliste") else tr("Wunschliste: {0}", quelle.bestand.wuensche.size), wunschliste, "wunschliste") { ansicht(true, false) }
+                    if (verliehen > 0 || filter.verliehen) Schild(tr("Verliehen: {0}", verliehen), filter.verliehen, "verliehen") { ansicht(false, !filter.verliehen) } }
                 val treffer = remember(quelle.bestand, wunschliste, filter, nach, absteigend) {
-                    Liste.sortiert(gezeigt.filter { Liste.passt(it, if (wunschliste) filter.copy(verliehen = false) else filter, art) }, nach, absteigend) }
-                Suchkopf(quelle.bestand, wunschliste, filter, { neu ->
-                    if (neu.verliehen && !filter.verliehen) { nachVorher = nach to absteigend; nach = Sortierung.VERLIEHEN; absteigend = false }   // am längsten verliehen zuerst
-                    else if (!neu.verliehen && filter.verliehen && nach === Sortierung.VERLIEHEN) { nach = nachVorher.first; absteigend = nachVorher.second }
-                    filter = neu }, nach, absteigend, treffer.size, { angelegt = null; alsWunsch = wunschliste; zu(Seite.Neu) }, { zu(Seite.Fehlt) }, { scan = Scanlauf(art); zu(Seite.Stapel) }, { ladenlauf = Ladenlauf(art); zu(Seite.Laden) }, { zu(Seite.Wlan) }, { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
+                    Liste.sortiert(gezeigt.filter { Liste.passt(it, filter, art) }, nach, absteigend) }
+                Suchkopf(quelle.bestand, wunschliste, filter, { filter = it }, nach, absteigend, treffer.size, { angelegt = null; alsWunsch = wunschliste; zu(Seite.Neu) }, { zu(Seite.Fehlt) }, { scan = Scanlauf(art); zu(Seite.Stapel) }, { ladenlauf = Ladenlauf(art); zu(Seite.Laden) }, { zu(Seite.Wlan) }, { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
                     ablauf.launch { try { hinweis = geraet.abgleich!!.second(); quelle.neuLaden() } finally { laeuft = false } } } }, { zu(Seite.Einzeln(it.id)) }) { neu -> if (neu == nach) absteigend = !absteigend else { nach = neu; absteigend = false } }
                 if (treffer.isEmpty()) Schrift(if (gezeigt.isEmpty()) { if (wunschliste) tr("Noch keine Wünsche.") else art.texte.leer } else art.texte.keinTreffer, Modifier.padding(vertical = 24.dp), farbe = f.leise)
                 LazyColumn(Modifier.fillMaxSize().testTag("liste"), listenStand) { items(treffer, { it.id }) { Zeile(it, art) { zu(Seite.Einzeln(it.id)) } } }
@@ -129,7 +133,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Suchkopf(bestand: Bestand, wunschliste: Boolean, filter: Filter, setzen: (Filter) -> Unit, nach: Sortierung, absteigend: Boolean, anzahl: Int, neu: () -> Unit, fehlt: () -> Unit, scannen: () -> Unit, imLaden: () -> Unit, wlan: () -> Unit, abgleichen: () -> Unit, pruefen: (Eintrag) -> Unit, sortieren: (Sortierung) -> Unit) {
     var offen by remember { mutableStateOf<String?>(null) }   // aufgeklappte Auswahl: „sortieren“, „genre“ oder „tag“
-    val art = bestand.sammlung; val eintraege = if (wunschliste) bestand.wuensche else bestand.eintraege
+    val art = bestand.sammlung; val eintraege = if (wunschliste) bestand.wuensche else if (filter.verliehen) bestand.eintraege.filter { it.verliehenAn.isNotEmpty() } else bestand.eintraege
     val auf = { was: String -> offen = if (offen == was) null else was }
     Column(Modifier.padding(vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -144,12 +148,11 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
             if (Feld.GENRES in art.felder) Schild(filter.genre?.let { if (it.isEmpty()) tr("Ohne Genre") else art.genreName(it) } ?: tr("Genre"), filter.genre != null, "filter-genre") { if (filter.genre != null) setzen(filter.copy(genre = null)) else auf("genre") }
             val tags = eintraege.flatMap { it.tags }.distinct().sortedBy(::sortierForm)
             Schild(filter.tag?.ifEmpty { tr("Ohne Tag") } ?: tr("Tag"), filter.tag != null, "filter-tag") { if (filter.tag != null) setzen(filter.copy(tag = null)) else auf("tag") }
-            Schrift(tr("{0} von {1}", anzahl, eintraege.size), Modifier.padding(top = 6.dp).testTag("anzahl"), 14, farbe = LocalFarben.current.leise)
+            Schrift(if (anzahl == eintraege.size) "$anzahl" else tr("{0} von {1}", anzahl, eintraege.size), Modifier.padding(top = 6.dp).testTag("anzahl"), 14, farbe = LocalFarben.current.leise)
             if (LocalGeraet.current.scanner != null) Schild(tr("Im Laden prüfen"), kennung = "im-laden", klick = imLaden)
             LocalGeraet.current.abgleich?.let { (name, _) -> Schild(name, kennung = "abgleich", klick = abgleichen) }
             if (LocalGeraet.current.wlan != null) Schild(tr("WLAN"), kennung = "wlan", klick = wlan)
-            bestand.eintraege.count { it.verliehenAn.isNotEmpty() }.let { n -> if (!wunschliste && (n > 0 || filter.verliehen)) Schild(tr("Verliehen: {0}", n), filter.verliehen, "verliehen") { setzen(filter.copy(verliehen = !filter.verliehen)) } }
-            bestand.eintraege.count { art.fehlt(it).isNotEmpty() }.let { n -> if (n > 0 && !wunschliste) Schild(tr("Was fehlt: {0}", n), kennung = "was-fehlt", klick = fehlt) }
+            bestand.eintraege.count { art.fehlt(it).isNotEmpty() }.let { n -> if (n > 0 && !wunschliste && !filter.verliehen) Schild(tr("Was fehlt: {0}", n), kennung = "was-fehlt", klick = fehlt) }
             val fotos = bestand.eintraege.filter { it.textfoto.isNotEmpty() }
             if (fotos.isNotEmpty() && LocalGeraet.current.texterkennung != null) Schild(if (fotos.size == 1) tr("1 Klappentext prüfen") else tr("{0} Klappentexte prüfen", fotos.size), true, "texte-pruefen") { pruefen(fotos.first()) }
             if (offen != null) Spacer(Modifier.fillMaxWidth())
