@@ -239,6 +239,14 @@ class YAShelfAppTest {
         onNodeWithTag("hinweis").assertTextEquals("2 geändert"); assertEquals(listOf("A", "B", "Ohne"), q.bestand.alle.filter { "Regal 3" in it.tags && it.gelesen }.map { it.titel }.sorted())
         onNodeWithTag("zurueck-anbieten").performClick(); onNodeWithTag("letzte").assertTextEquals("0 neu, 2 geändert"); onNodeWithTag("rueckgaengig").performClick(); assertTrue(q.letzte != null, "erst nach Rückfrage"); onNodeWithTag("rueckgaengig-ja").performClick(); onNodeWithTag("hinweis").assertTextEquals("Zurückgenommen."); onNodeWithTag("letzte").assertDoesNotExist()
     }
+    /** Das zuletzt Gescannte steht oben und ist zu sehen, auch wenn die Liste länger als der Bildschirm ist. */
+    @Test fun mehrereScannenSpringtNachOben() = runComposeUiTest { var erkannt: (String) -> Unit = {}
+        val nummern = (0..11).map { i -> val z = "97830000" + (1000 + i); z + (10 - z.mapIndexed { n, c -> (c - '0') * if (n % 2 == 0) 1 else 3 }.sum() % 10) % 10 }; val q = Probe(*nummern.mapIndexed { i, n -> Buch("s$i", isbn = n, titel = "T$i") }.toTypedArray())
+        setContent { CompositionLocalProvider(LocalGeraet provides Geraet(scanner = { _, e -> erkannt = e })) { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(372.dp, 700.dp)) { YAShelfApp(q) } } }
+        im("viele"); onNodeWithTag("viele-gelesen-dazu").performClick(); onNodeWithTag("viele-weiter").performClick()
+        nummern.forEachIndexed { i, n -> runOnIdle { repeat(2) { erkannt(n) } }; onNodeWithTag("viele-s$i").assertIsDisplayed() }
+        Thread.sleep(2600); runOnIdle { repeat(2) { erkannt(nummern[0]) } }; onNodeWithTag("viele-meldung").assertTextEquals("Schon ausgewählt: T0"); onNodeWithTag("viele-s0").assertIsDisplayed(); onNodeWithTag("viele-anzahl").assertTextEquals("12 ausgewählt")
+    }
     @Test fun mehrereAnkreuzenAmRechner() = runComposeUiTest { val q = probe(); setContent { YAShelfApp(q) }
         onNodeWithTag("suche").performTextInput("pohlmann"); im("viele"); onNodeWithTag("viele-gelesen-dazu").performClick(); onNodeWithTag("viele-weiter").performClick(); onNodeWithTag("viele-x").assertDoesNotExist()
         onNodeWithTag("viele-alle").assertTextEquals("Alle 2").performClick(); onNodeWithTag("viele-p1").performClick(); onNodeWithTag("viele-anwenden").performClick(); onNodeWithTag("hinweis").assertTextEquals("1 geändert"); assertEquals(listOf("p3"), q.bestand.alle.filter { it.gelesen }.map { it.id })

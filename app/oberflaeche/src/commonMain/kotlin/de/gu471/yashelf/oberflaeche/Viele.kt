@@ -4,6 +4,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,7 +60,7 @@ internal class Sammellauf(art: Sammlung) {
         Schild(lauf.handgriffe.joinToString(", ") { name(it) } + " ✎", kennung = "viele-was") { lauf.fertig = false }
         if (kamera) { Schild(tr("Scannen"), scannt, "viele-scannen") { lauf.scannt = true }; Schild(tr("Liste"), !scannt, "viele-ankreuzen") { lauf.scannt = false } } }
     if (scannt) Nummernkamera(art) { code -> lauf.stapel.gesehen(code, lauf.start.elapsedNow().inWholeMilliseconds) { false }?.let { (nr, _) ->
-        val e = bestand.alle.firstOrNull { art.nummer(it) == nr }; val neu = e != null && !e.wunsch && e.id !in lauf.gewaehlt; if (neu) lauf.gewaehlt.add(0, e!!.id); geraet.rueckmeldung(neu)
+        val e = bestand.alle.firstOrNull { art.nummer(it) == nr }; val neu = e != null && !e.wunsch && e.id !in lauf.gewaehlt; if (e != null && !e.wunsch) { lauf.gewaehlt.remove(e.id); lauf.gewaehlt.add(0, e.id) }; geraet.rueckmeldung(neu)
         lauf.meldung = if (e == null) tr("Nicht in der App: {0}", nr) else if (e.wunsch) tr("Steht auf deiner Wunschliste: {0}", art.name(e)) else if (neu) tr("Dazu: {0}", art.name(e)) else tr("Schon ausgewählt: {0}", art.name(e)) } }
     if (scannt) Schrift(lauf.meldung.ifEmpty { tr("Ein Stück nach dem anderen vor die Kamera halten. Antippen nimmt es wieder heraus.") }, Modifier.padding(top = 10.dp).testTag("viele-meldung"), farbe = if (lauf.meldung.isEmpty()) f.leise else f.akzent, zeilen = 2)
     Row(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -70,7 +71,9 @@ internal class Sammellauf(art: Sammlung) {
     Linie()
     // Beim Ankreuzen auch zeigen, was gescannt wurde und nicht in der gefilterten Liste steht
     val zeilen = if (scannt) gewaehlt else gewaehlt.filter { it.id !in lauf.zurWahl } + lauf.zurWahl.mapNotNull(bestand::eintrag)
-    LazyColumn(Modifier.fillMaxSize().testTag("viele-liste")) { items(zeilen, { it.id }) { e -> val an = e.id in lauf.gewaehlt
+    // Das zuletzt Gescannte steht oben; ohne das hielte die Liste an der bisherigen Stelle fest
+    val stand = rememberLazyListState(); LaunchedEffect(scannt, lauf.gewaehlt.firstOrNull()) { if (scannt && zeilen.isNotEmpty()) stand.scrollToItem(0) }
+    LazyColumn(Modifier.fillMaxSize().testTag("viele-liste"), stand) { items(zeilen, { it.id }) { e -> val an = e.id in lauf.gewaehlt
         Row(Modifier.fillMaxWidth().testTag("viele-${e.id}").clickable { if (an) lauf.gewaehlt.remove(e.id) else lauf.gewaehlt.add(0, e.id) }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Schrift(if (an) "✓" else "", Modifier.width(18.dp), 18, true, f.akzent); Cover(e.cover, e.titel, 34.dp)
             Column(Modifier.weight(1f)) { Schrift(art.name(e), fett = an, zeilen = 2); art.personen(e).joinToString(", ").let { if (it.isNotEmpty()) Schrift(it, gross = 13, farbe = f.leise, zeilen = 1) } } }
