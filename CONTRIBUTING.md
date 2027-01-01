@@ -19,7 +19,7 @@
 ## Rules
 
 - **New texts** in the user interface are written in English inside `tr("…")` and need a German translation in `languages/German.kt`. Where a translation is missing, the English text applies.
-- **Tests:** `bash build` must pass without errors. Every collection and every data source needs its own test.
+- **Tests:** `bash build` must pass without errors. Every collection and every data source needs its own test. GitLab runs the tests for every merge request that changes something in `app/`; it does not build the phone app, so please also run `bash build apk` if you changed something there.
 - **Keep out of the repo:** real covers, blurbs, personal lists, keys. Use invented books only in tests.
 - **Never change the keys of fields or collections.** Existing entries would become invisible.
 - **Language:** code, comments, commits and issues are in English (issues in German are welcome too). The documentation exists in English and German; if you change it, please update both.

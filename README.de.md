@@ -8,6 +8,10 @@
 
 **Getestet nur mit Android und Linux.** Windows und iOS kann ich selbst nicht testen. Hier ist [Hilfe willkommen](#windows-und-ios-hilfe-gesucht).
 
+![YAShelf auf dem Handy: die Liste, ein Buch und die dunkle Ansicht](images/phone-de.png)
+
+*Die Bücher im Bild sind erfunden.*
+
 ## Was das Projekt soll
 
 - **Wissen, was im Regal steht.** Barcode scannen, die App holt Titel, Autor und Reihe. Danach lässt sich alles suchen, sortieren und mit Tags ordnen.

@@ -10,6 +10,10 @@
 
 **Please note:** the author is German. The app and the documentation are available in English and German. The code, its comments and the messages of the scripts are in English.
 
+![YAShelf on the phone: the list, a book and the dark view](images/phone-en.png)
+
+*The books in the picture are invented.*
+
 ## What it is for
 
 - **Know what is on your shelf.** Scan a barcode and the app looks up title, author and series. Then search, sort and tag.
