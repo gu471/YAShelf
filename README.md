@@ -137,6 +137,7 @@ Alles freiwillig, als Umgebungsvariablen:
 
 ## Mehr lesen
 
+- [Änderungen](CHANGELOG.md)
 - [Mitmachen](CONTRIBUTING.md)
 - [Eigene Sammlung bauen](SAMMLUNG-BAUEN.md)
 - [Fotos testen und verbessern](FOTOTEST.md): eine zweite App zum Ausprobieren und Messen

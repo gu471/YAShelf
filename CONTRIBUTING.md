@@ -23,6 +23,7 @@
 - **Nicht ins Repo:** echte Titelbilder, Klappentexte, persönliche Listen, Schlüssel. In Tests nur erfundene Bücher.
 - **Schlüssel von Feldern und Sammlungen nie ändern.** Sonst werden vorhandene Eingaben unsichtbar.
 - **Sprache:** Bezeichner und Kommentare sind deutsch. Beiträge auf Englisch sind trotzdem willkommen. Ändert sich die Doku, bitte beide Sprachen anpassen.
+- **Änderungen**, die Nutzer bemerken, kommen mit einer Zeile in `CHANGELOG.md` und `CHANGELOG.en.md`.
 
 ## Windows und iOS
 

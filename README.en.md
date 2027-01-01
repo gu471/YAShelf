@@ -138,6 +138,7 @@ All optional, as environment variables:
 
 ## Read more
 
+- [Changelog](CHANGELOG.en.md)
 - [Contributing](CONTRIBUTING.en.md)
 - [Build your own collection](SAMMLUNG-BAUEN.en.md)
 - [Test and improve the photos](FOTOTEST.en.md): a second app for trying out and measuring

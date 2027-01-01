@@ -1,0 +1,31 @@
+# Changelog
+
+*[Deutsche Fassung](CHANGELOG.md)*
+
+What changes for users, newest first. Small things are only in the commits. There are no fixed versions yet, so entries are sorted by date.
+
+## 1 January 2027
+
+**When updating:** bring all devices to the new state together. Older versions show wishes like books you own. Existing data stays as it is.
+
+### New
+- **Wish list:** note down books you want, including missing volumes of a series. "Check in store" recognises them.
+- **Lending:** note who has a book and since when, with a view of its own for everything you have lent.
+- **Sync over Wi-Fi:** pair once with a QR code, then sync without a cable. Encrypted with TLS 1.3, only between paired devices.
+- **Books without a barcode:** the camera reads the printed ISBN. Books with no ISBN at all are added by title and author, on the phone also with the camera.
+- **Add ISBN** and **Merge**, for when the same book is there with and without an ISBN.
+- **Find another edition:** if no source knows the ISBN, searching by title and author helps.
+
+### Changed
+- On the phone, everything except searching and filtering is behind "More", including "Scan".
+- Series names from the web are matched to series you already have, even if they are spelled slightly differently.
+- Advertising in the subtitle ("Roman - Das große Epos …") is no longer taken over.
+
+## 31 December 2026
+
+First release for Android and Linux:
+- Add books by barcode. Details, blurb and cover come from the German National Library, Open Library and K10plus.
+- Search, filter, sort, series with missing volumes, "Check in store", "What is missing"
+- Photograph covers and blurbs
+- Sync between phone and PC over the USB cable
+- Interface in German and English

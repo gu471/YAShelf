@@ -1,0 +1,31 @@
+# Änderungen
+
+*[English version](CHANGELOG.en.md)*
+
+Was sich für Nutzer ändert, das Neueste zuerst. Kleinigkeiten stehen nur in den Commits. Feste Versionen gibt es noch nicht, deshalb nach Datum.
+
+## 1. Januar 2027
+
+**Beim Aktualisieren beachten:** Alle Geräte gemeinsam auf den neuen Stand bringen. Ältere Fassungen zeigen Wünsche wie eigene Bücher. Vorhandene Daten bleiben, wie sie sind.
+
+### Neu
+- **Wunschliste:** Bücher vormerken, auch fehlende Bände einer Reihe. „Im Laden prüfen“ erkennt sie wieder.
+- **Verleih:** eintragen, wer ein Buch seit wann hat, mit eigener Ansicht für alles Verliehene.
+- **Abgleich per WLAN:** einmal per QR-Code koppeln, danach ohne Kabel. Verschlüsselt mit TLS 1.3, nur zwischen gekoppelten Geräten.
+- **Bücher ohne Strichcode:** Die Kamera liest die gedruckte ISBN. Ganz ohne ISBN geht es über Titel und Autor, am Handy auch mit der Kamera.
+- **ISBN nachtragen** und **Zusammenführen**, wenn dasselbe Buch mit und ohne ISBN eingetragen ist.
+- **Andere Ausgabe suchen:** Kennt keine Quelle die ISBN, hilft die Suche nach Titel und Autor.
+
+### Geändert
+- Am Handy liegt alles außer Suchen und Filtern hinter „Mehr“, auch „Scannen“.
+- Reihennamen aus dem Netz werden vorhandenen Reihen zugeordnet, auch bei leicht anderer Schreibweise.
+- Werbung im Untertitel („Roman - Das große Epos …“) wird nicht mehr übernommen.
+
+## 31. Dezember 2026
+
+Erste Veröffentlichung für Android und Linux:
+- Bücher per Strichcode aufnehmen. Angaben, Klappentext und Cover kommen von der Deutschen Nationalbibliothek, Open Library und K10plus.
+- Suchen, filtern, sortieren, Reihen mit fehlenden Bänden, „Im Laden prüfen“, „Was fehlt“
+- Cover und Klappentexte fotografieren
+- Abgleich zwischen Handy und Rechner über das USB-Kabel
+- Oberfläche auf Deutsch und Englisch

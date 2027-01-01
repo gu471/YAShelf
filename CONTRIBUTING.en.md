@@ -23,6 +23,7 @@
 - **Keep out of the repo:** real covers, blurbs, personal lists, keys. Use invented books only in tests.
 - **Never change the keys of fields or collections.** Existing entries would become invisible.
 - **Language:** identifiers and comments are in German. Contributions in English are welcome all the same. If you change the documentation, please update both languages.
+- **Changes** that users notice get a line in `CHANGELOG.md` and `CHANGELOG.en.md`.
 
 ## Windows and iOS
 
