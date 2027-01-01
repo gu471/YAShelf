@@ -64,38 +64,38 @@ class PhoneActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState); enableEdgeToEdge(); Language.fromDevice(java.util.Locale.getDefault().language)
-        val externalDir = checkNotNull(getExternalFilesDir(null)) { "Speicher nicht verfügbar" }
-        source = StoreSource(Store(File(filesDir, "lokal"), File(externalDir, "pakete"), "handy"), File(externalDir, "cover").apply { mkdirs() })
-        wifi = WifiOnPhone(this, File(filesDir, "lokal"), linkedMapOf("cover" to File(externalDir, "cover"), "pakete" to File(externalDir, "pakete")), { source.store.publish() },
-            { computer, inbound, outbound -> runOnUiThread { if (inbound > 0) source.reload(); android.widget.Toast.makeText(this, if (inbound + outbound == 0) tr("{0}: auf demselben Stand.", computer) else tr("Abgeglichen mit {0}: {1} Dateien erhalten, {2} gesendet.", computer, inbound, outbound), android.widget.Toast.LENGTH_LONG).show() } }) { m, recognized -> CameraView(m, recognized, qr = true) }
-        updates = if (UpdateOnPhone.possible(this)) UpdateOnPhone(this, Settings(File(filesDir, "lokal/einstellungen.tsv"))) else null; asking = updates?.let { it.searchFor == null } ?: false
+        val externalDir = checkNotNull(getExternalFilesDir(null)) { "Storage not available" }
+        source = StoreSource(Store(File(filesDir, "local"), File(externalDir, "packages"), "phone"), File(externalDir, "cover").apply { mkdirs() })
+        wifi = WifiOnPhone(this, File(filesDir, "local"), linkedMapOf("cover" to File(externalDir, "cover"), "packages" to File(externalDir, "packages")), { source.store.publish() },
+            { computer, inbound, outbound -> runOnUiThread { if (inbound > 0) source.reload(); android.widget.Toast.makeText(this, if (inbound + outbound == 0) tr("{0}: up to date.", computer) else tr("Synced with {0}: {1} files received, {2} sent.", computer, inbound, outbound), android.widget.Toast.LENGTH_LONG).show() } }) { m, recognized -> CameraView(m, recognized, qr = true) }
+        updates = if (UpdateOnPhone.possible(this)) UpdateOnPhone(this, Settings(File(filesDir, "local/settings.tsv"))) else null; asking = updates?.let { it.searchFor == null } ?: false
         setContent { AppTheme { Box(Modifier.fillMaxSize().background(LocalPalette.current.background).safeDrawingPadding()) { CompositionLocalProvider(LocalDevice provides phone()) { if (asking) FirstRun(null, updates) { asking = false } else YAShelfApp(source) }; photoRequest?.let { finished -> PhotoPage({ photoRequest = null }) { d, b -> photoRequest = null; finished(d, b) } } } } }
     }
 
     /** When leaving the app, store everything as a package so that the sync finds it. */
     override fun onStart() { super.onStart(); wifi.visible(true); val reveal = { i: android.content.Intent -> startActivity(i) }; Installation.reveal = reveal; Installation.opened?.let { Installation.opened = null; reveal(it) } }
-    override fun onStop() { super.onStop(); wifi.visible(false); try { source.store.publish() } catch (e: Exception) { Log.e("yashelf", "Paket nicht geschrieben", e) }; Installation.reveal = null; if (!isChangingConfigurations) updates?.onLeave() }
+    override fun onStop() { super.onStop(); wifi.visible(false); try { source.store.publish() } catch (e: Exception) { Log.e("yashelf", "Package not written", e) }; Installation.reveal = null; if (!isChangingConfigurations) updates?.onLeave() }
 
     @Composable private fun phone(): Device {
         val uiScope = rememberCoroutineScope(); var target by remember { mutableStateOf<((Picture) -> Unit)?>(null) }
-        fun read(uri: Uri) { val z = target ?: return; uiScope.launch { withContext(Dispatchers.IO) { runCatching { upright(uri) }.onFailure { Log.e("yashelf", "Bild nicht lesbar", it) }.getOrDefault(ByteArray(0)) }.let { d -> z(Picture(d)) } } }
+        fun read(uri: Uri) { val z = target ?: return; uiScope.launch { withContext(Dispatchers.IO) { runCatching { upright(uri) }.onFailure { Log.e("yashelf", "Image not readable", it) }.getOrDefault(ByteArray(0)) }.let { d -> z(Picture(d)) } } }
         val choose = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(::read) }
         var pendingDeposit by remember { mutableStateOf<Pair<ByteArray, (Result<String>) -> Unit>?>(null) }
         val deposit = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> val (contents, finished) = pendingDeposit ?: return@rememberLauncherForActivityResult; pendingDeposit = null
             if (uri != null) uiScope.launch { finished(withContext(Dispatchers.IO) { runCatching { checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(contents) }
-                contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "CSV" }.onFailure { Log.e("yashelf", "CSV nicht geschrieben", it) } }) } }
+                contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "CSV" }.onFailure { Log.e("yashelf", "CSV not written", it) } }) } }
         var isRead by remember { mutableStateOf<((Result<Pair<String, ByteArray>>) -> Unit)?>(null) }
         // Every app reports CSV with a different file type, so offer everything; the import says what is not a table
         val openAction = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> val finished = isRead ?: return@rememberLauncherForActivityResult; isRead = null
-            if (uri != null) uiScope.launch { finished(withContext(Dispatchers.IO) { runCatching { val d = checkNotNull(contentResolver.openInputStream(uri)).use { it.readNBytes(50_000_001) }; if (d.size > 50_000_000) throw java.io.IOException(tr("Die Datei ist zu groß."))
-                (contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "CSV") to d }.onFailure { Log.e("yashelf", "CSV nicht gelesen", it) } }) } }
+            if (uri != null) uiScope.launch { finished(withContext(Dispatchers.IO) { runCatching { val d = checkNotNull(contentResolver.openInputStream(uri)).use { it.readNBytes(50_000_001) }; if (d.size > 50_000_000) throw java.io.IOException(tr("The file is too large."))
+                (contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "CSV") to d }.onFailure { Log.e("yashelf", "CSV not read", it) } }) } }
         val vibration = remember { getSystemService(VibratorManager::class.java).defaultVibrator }
         return remember { Device(wifi = wifi, updates = updates, deposit = { name, contents, finished -> pendingDeposit = contents to finished; deposit.launch(name) }, openAction = { finished -> isRead = finished; openAction.launch(arrayOf("*/*")) },
             scanner = { m, recognized -> CameraView(m, recognized, torch = scanTorch) }, textCamera = if (TextReader.possible(this)) { m, rows -> CameraView(m, {}, rows, torch = scanTorch) } else null, torch = scanTorch.takeIf { packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH) },
             feedback = { new -> vibration.vibrate(if (new) VibrationEffect.createOneShot(80, 255) else VibrationEffect.createWaveform(longArrayOf(0, 120, 90, 160), -1)) },
             pictureSources = listOf(
-                tr("Foto aufnehmen") to { z -> target = z; photoRequest = { d, b -> if (b != null) z(b) else if (d != null) read(Uri.fromFile(d)) } },
-                tr("Aus Galerie") to { z -> target = z; choose.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }),
+                tr("Take photo") to { z -> target = z; photoRequest = { d, b -> if (b != null) z(b) else if (d != null) read(Uri.fromFile(d)) } },
+                tr("From gallery") to { z -> target = z; choose.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }),
             toJpegBytes = { p -> jpeg(Bitmap.createBitmap(p.argb, p.width, p.height, Bitmap.Config.ARGB_8888), 85) },
             backHandler = { BackHandler(onBack = it) }) }
     }
@@ -123,7 +123,7 @@ private val scanTorch = mutableStateOf(false)
     val asking = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
     LaunchedEffect(Unit) { if (!allowed) asking.launch(Manifest.permission.CAMERA) }
     if (!allowed || errorText != null) { Column(modifier, Arrangement.Center, Alignment.CenterHorizontally) {
-        Label(errorText ?: tr("Zum Scannen braucht die App die Kamera.")); if (!allowed) Chip(tr("Kamera erlauben")) { asking.launch(Manifest.permission.CAMERA) } }; return }
+        Label(errorText ?: tr("The app needs the camera to scan.")); if (!allowed) Chip(tr("Allow camera")) { asking.launch(Manifest.permission.CAMERA) } }; return }
     // COMPATIBLE: The default draws into its own layer, which Compose does not clip; the image then covered the buttons above it
     val previewView = remember { PreviewView(c).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
     DisposableEffect(Unit) {
@@ -137,10 +137,10 @@ private val scanTorch = mutableStateOf(false)
                 .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(ResolutionStrategy(if (rows == null) Size(1280, 720) else Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()).build()
             if (rows != null) { var text: TextReader? = null; var broken = false
                 analysis.setAnalyzer(worker) { b -> b.use { i -> if (!broken) try { val t = text ?: TextReader(c).also { text = it; closeReader = it::shutdownReader }; val z = t.read(i); primary.execute { if (!removed) reportText?.invoke(z) } }
-                    catch (e: Throwable) { if (e !is Exception && e !is LinkageError) throw e; Log.e("yashelf", "Textkamera", e); if (text == null) { broken = true; primary.execute { if (!removed) errorText = tr("Texterkennung startet nicht.") } } } } }
+                    catch (e: Throwable) { if (e !is Exception && e !is LinkageError) throw e; Log.e("yashelf", "Text camera", e); if (text == null) { broken = true; primary.execute { if (!removed) errorText = tr("Text recognition does not start.") } } } } }
             } else analysis.setAnalyzer(worker) { b -> b.use { i -> try { barcodeReader.read(i).forEach { r -> r.text?.let { t -> primary.execute { if (!removed) report(t) } } } } catch (e: Exception) { Log.e("yashelf", "Barcode", e) } } }
             future.get().unbindAll(); camera = future.get().bindToLifecycle(c, CameraSelector.DEFAULT_BACK_CAMERA, picture, analysis)
-        } catch (e: Exception) { Log.e("yashelf", "Kamera", e); errorText = tr("Kamera startet nicht: {0}", e.message) } }, primary)
+        } catch (e: Exception) { Log.e("yashelf", "Camera", e); errorText = tr("The camera does not start: {0}", e.message) } }, primary)
         onDispose { removed = true; if (future.isDone) runCatching { future.get().unbindAll() }; worker.execute { closeReader?.invoke() }; worker.shutdown(); c.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
     AndroidView({ previewView }, modifier.clipToBounds())
@@ -163,14 +163,14 @@ private val scanTorch = mutableStateOf(false)
     val previewView = remember { PreviewView(c).apply { scaleType = PreviewView.ScaleType.FIT_CENTER; implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
     fun format() = ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
     val capture = remember { ImageCapture.Builder().setFlashMode(ImageCapture.FLASH_MODE_OFF).setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).setResolutionSelector(format().build()).build() }
-    fun record(name: String, afterwards: (File) -> Unit) { capturing = true; val d = File(c.cacheDir, "fotos/$name.jpg").apply { parentFile!!.mkdirs() }
+    fun record(name: String, afterwards: (File) -> Unit) { capturing = true; val d = File(c.cacheDir, "photos/$name.jpg").apply { parentFile!!.mkdirs() }
         capture.takePicture(ImageCapture.OutputFileOptions.Builder(d).build(), primary, object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(r: ImageCapture.OutputFileResults) { capturing = false; afterwards(d) }
-            override fun onError(e: ImageCaptureException) { Log.e("yashelf", "Foto", e); capturing = false; errorText = tr("Foto fehlgeschlagen: {0}", e.message) } }) }
+            override fun onError(e: ImageCaptureException) { Log.e("yashelf", "Photo", e); capturing = false; errorText = tr("Photo failed: {0}", e.message) } }) }
     fun composePhotos() { if (computing) return; computing = true; if (photosOnlyDir != null) { finished(null, null); return }; val listing = photos.toList(); val t = System.nanoTime()
         uiScope.launch { val b = withContext(Dispatchers.Default) { try { Composer.fromPhotos(listing.size, 2000) { i -> c.points(listing[i].first) to listing[i].second }?.let { r -> val p = r.picture; Picture(jpeg(Bitmap.createBitmap(p.argb, p.width, p.height, Bitmap.Config.ARGB_8888), 92), r.corners) } }
-            catch (e: Exception) { Log.e("yashelf", "Zusammensetzen", e); null } catch (e: OutOfMemoryError) { Log.e("yashelf", "Zusammensetzen", e); null } }
-            Log.i("yashelf", "Zusammengesetzt aus ${listing.size} Fotos: ${(System.nanoTime() - t) / 1_000_000} ms, ${b != null}")
+            catch (e: Exception) { Log.e("yashelf", "Stitching", e); null } catch (e: OutOfMemoryError) { Log.e("yashelf", "Stitching", e); null } }
+            Log.i("yashelf", "Stitched from ${listing.size} photos: ${(System.nanoTime() - t) / 1_000_000} ms, ${b != null}")
             if (b != null) finished(null, b) else finished(listing[0].first, null) } }   // otherwise crop the first photo by hand
     BackHandler(onBack = cancel); LaunchedEffect(Unit) { if (!allowed) asking.launch(Manifest.permission.CAMERA) }
     LaunchedEffect(camera) { if (torch) camera?.cameraControl?.enableTorch(true) }
@@ -180,21 +180,21 @@ private val scanTorch = mutableStateOf(false)
         val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888).setOutputImageRotationEnabled(true)
             .setResolutionSelector(format().setResolutionStrategy(ResolutionStrategy(Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()).build()
         analysis.setAnalyzer(worker) { b -> try { val t = System.nanoTime(); val p = b.use { viewfinderImage(it) }; val raw = CornerSearch.locate(p, exact = false); val s = PhotoGuide.sharpness(p); val nr = recording?.picture(p) { q -> jpeg(Bitmap.createBitmap(q.argb, q.width, q.height, Bitmap.Config.ARGB_8888), 85) }
-            if (count++ % 15 == 0) Log.i("yashelf", "Sucher ${p.width}x${p.height}: ${(System.nanoTime() - t) / 1_000_000} ms, Buch ${if (raw == null) "nicht " else ""}gefunden, Schärfe ${s.toInt()}")
+            if (count++ % 15 == 0) Log.i("yashelf", "Viewfinder ${p.width}x${p.height}: ${(System.nanoTime() - t) / 1_000_000} ms, book ${if (raw == null) "not " else ""}found, sharpness ${s.toInt()}")
             primary.execute { if (!removed && !capturing && !computing) { val e = tracking.picture(raw); corners = e; val st = guide.picture(e, s, p.width.toFloat() / p.height); state = st; recording?.row(nr, e, s, st)
-                if (st.trigger && e != null && raw != null) record("foto${photos.size}") { d -> capturing = true; uiScope.launch {
+                if (st.trigger && e != null && raw != null) record("photo${photos.size}") { d -> capturing = true; uiScope.launch {
                     // Shaken while taking the shot? Then the photo doesn't count and the dot stays open
                     val bad = withContext(Dispatchers.Default) { runCatching { PhotoGuide.blurred(c.viewfinderSized(d), s) }.getOrDefault(false) }; capturing = false
-                    if (bad) { hint = tr("Verwackelt, gleich noch einmal: ruhig halten."); Log.i("yashelf", "Foto verwackelt, Schärfe im Sucher ${s.toInt()}") }
+                    if (bad) { hint = tr("Blurred, trying again: hold still."); Log.i("yashelf", "Photo blurred, sharpness in viewfinder ${s.toInt()}") }
                     else { hint = null; photos += d to e; recording?.photo(d, photos.size, e); guide.done += st.target!!; vibration.vibrate(VibrationEffect.createOneShot(60, 255)); if (photos.size == 4) composePhotos() } } } } }
-        } catch (x: Exception) { Log.e("yashelf", "Sucher", x) } }
+        } catch (x: Exception) { Log.e("yashelf", "Viewfinder", x) } }
         future.addListener({ if (!removed) try { val picture = Preview.Builder().setResolutionSelector(format().build()).build().also { it.surfaceProvider = previewView.surfaceProvider }
             future.get().unbindAll(); camera = future.get().bindToLifecycle(c, CameraSelector.DEFAULT_BACK_CAMERA, picture, capture, analysis)
-        } catch (e: Exception) { Log.e("yashelf", "Kamera", e); errorText = tr("Kamera startet nicht: {0}", e.message) } }, primary)
+        } catch (e: Exception) { Log.e("yashelf", "Camera", e); errorText = tr("The camera does not start: {0}", e.message) } }, primary)
         onDispose { removed = true; if (future.isDone) runCatching { future.get().unbindAll() }; worker.shutdown(); c.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
     Column(Modifier.fillMaxSize().background(f.background).pointerInput(Unit) { detectTapGestures {} }.padding(16.dp), Arrangement.spacedBy(12.dp)) {
-        Label(when { !allowed -> tr("Zum Fotografieren braucht die App die Kamera."); computing -> tr("Setzt {0} Fotos zusammen …", photos.size); capturing -> tr("Nimmt auf, ruhig halten …"); else -> errorText ?: hint ?: state?.hint ?: tr("Kamera startet …") },
+        Label(when { !allowed -> tr("The app needs the camera to take photos."); computing -> tr("Combining {0} photos …", photos.size); capturing -> tr("Taking photo, hold still …"); else -> errorText ?: hint ?: state?.hint ?: tr("Camera is starting …") },
             Modifier.heightIn(min = 48.dp), isBold = true, rows = 2)
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { if (allowed && !computing) Box(Modifier.aspectRatio(3f / 4f)) {
             AndroidView({ previewView }, Modifier.fillMaxSize())
@@ -206,10 +206,10 @@ private val scanTorch = mutableStateOf(false)
                 drawCircle(Color.Black, 23.dp.toPx(), center, style = Stroke(6.dp.toPx())); drawCircle(Color.White, 23.dp.toPx(), center, style = Stroke(3.dp.toPx()))
             } } }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Chip(tr("Abbrechen"), onTap = cancel)
-            if (!allowed) Chip(tr("Kamera erlauben"), true) { asking.launch(Manifest.permission.CAMERA) } else if (!computing) {
-                Chip(if (torch) tr("Licht aus") else tr("Licht an"), torch) { torch = !torch; camera?.cameraControl?.enableTorch(torch) }
-                if (photos.size >= 2) Chip(tr("Reicht so"), true) { if (!capturing) composePhotos() } else if (photosOnlyDir == null) Chip(tr("Einzelfoto")) { if (!capturing && camera != null) record("einzeln") { d -> finished(d, null) } } }
+            Chip(tr("Cancel"), onTap = cancel)
+            if (!allowed) Chip(tr("Allow camera"), true) { asking.launch(Manifest.permission.CAMERA) } else if (!computing) {
+                Chip(if (torch) tr("Light off") else tr("Light on"), torch) { torch = !torch; camera?.cameraControl?.enableTorch(torch) }
+                if (photos.size >= 2) Chip(tr("That is enough"), true) { if (!capturing) composePhotos() } else if (photosOnlyDir == null) Chip(tr("Single photo")) { if (!capturing && camera != null) record("single") { d -> finished(d, null) } } }
         }
     }
 }
@@ -221,12 +221,12 @@ private fun viewfinderImage(b: ImageProxy): PixelImage { val e = b.planes[0]; va
 
 /** Debugging: if the file `debug-enabled` is in the app folder, viewfinder images, corners and photos go into `debug/`. Create and fetch via adb. */
 private class Recording(private val folder: File) {
-    private var count = 0; private val start = System.nanoTime(); private val listing = File(folder, "ablauf.tsv")
+    private var count = 0; private val start = System.nanoTime(); private val listing = File(folder, "trace.tsv")
     /** Number of the image; only every tenth one is saved, otherwise recording slows down the viewfinder. null = limit reached. */
     fun picture(p: PixelImage, jpeg: (PixelImage) -> ByteArray): Int? { if (count >= 4000) return null; val n = count++; if (n % 10 == 0) File(folder, "%03d.jpg".format(n)).writeBytes(jpeg(p)); return n }
     fun row(nr: Int?, e: List<Corner>?, sharpness: Double, st: PhotoGuide.Progress) { if (nr != null) listing.appendText("$nr\t${(System.nanoTime() - start) / 1_000_000}\t${e?.joinToString(" ") { "${it.x},${it.y}" } ?: "-"}\t${sharpness.toInt()}\t${st.target}\t${st.trigger}\t${st.hint}\n") }
     /** Photo plus frame; `uiScope.tsv` would also contain the shots that were repeated because they were blurred by shaking. */
-    fun photo(d: File, n: Int, e: List<Corner>) { d.copyTo(File(folder, "foto$n.jpg"), overwrite = true); File(folder, "fotos.tsv").appendText("$n\t${e.joinToString(" ") { "${it.x},${it.y}" }}\n") }
-    companion object { fun ifRequested(c: ComponentActivity): Recording? { val f = c.getExternalFilesDir(null) ?: return null; if (!File(f, "debug-an").exists()) return null
+    fun photo(d: File, n: Int, e: List<Corner>) { d.copyTo(File(folder, "photo$n.jpg"), overwrite = true); File(folder, "photos.tsv").appendText("$n\t${e.joinToString(" ") { "${it.x},${it.y}" }}\n") }
+    companion object { fun ifRequested(c: ComponentActivity): Recording? { val f = c.getExternalFilesDir(null) ?: return null; if (!File(f, "debug-on").exists()) return null
         return Recording(File(f, "debug/${System.currentTimeMillis() / 1000}").apply { mkdirs() }) } }
 }

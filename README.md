@@ -1,190 +1,191 @@
 # YAShelf
 
-*[English version](README.en.md)*
+*[Deutsche Fassung](README.md)*
 
-**Y**et **A**nother **Shelf**, auf Deutsch etwa „noch ein Regal“: eine App für die eigene Büchersammlung, für **Android und Linux**.
+**Y**et **A**nother **Shelf**: an app for your own book collection, for **Android and Linux**.
 
-**Zu finden auf [GitLab](https://gitlab.com/gu471/YAShelf) und [GitHub](https://github.com/gu471/YAShelf)**, beide immer auf demselben Stand. Fehler und Vorschläge am liebsten auf [GitLab](https://gitlab.com/gu471/YAShelf/-/issues), GitHub lese ich aber auch.
+**Find it on [GitLab](https://gitlab.com/gu471/YAShelf) and [GitHub](https://github.com/gu471/YAShelf)**, both always at the same state. Please report bugs and ideas on [GitLab](https://gitlab.com/gu471/YAShelf/-/issues) if you can, but I read GitHub too.
 
-**Getestet nur mit Android und Linux.** Windows und iOS kann ich selbst nicht testen. Hier ist [Hilfe willkommen](#windows-und-ios-hilfe-gesucht).
+**Tested on Android and Linux only.** I cannot test Windows or iOS myself. [Help is welcome](#windows-and-ios-help-wanted).
 
-## Was das Projekt soll
+**Please note:** this is a German project. The app and the documentation are available in German and English. The code, its comments and the messages of the scripts are in German.
 
-- **Wissen, was im Regal steht.** Barcode scannen, die App holt Titel, Autor und Reihe. Danach lässt sich alles suchen, sortieren und mit Tags ordnen.
-- **Die Daten gehören dir.** Sie liegen als einfache Dateien auf deinen Geräten. Kein Konto, kein Server, keine Werbung.
-- **Eine Grundlage für andere.** Bücher sind nur die erste Sammlung. Der Kern weiß nichts von Büchern, also lassen sich Musik, Filme oder Spiele ergänzen. Er scannt den üblichen Strichcode auf Waren (EAN-13). Jede Sammlung entscheidet, welche Nummern zu ihr gehören: bei Büchern die ISBN, also EAN mit 978 oder 979 am Anfang.
+## What it is for
 
-YAShelf ist ein privates Projekt, so wie es ist und ohne Support. Es ist weitgehend mit [Claude Code](https://claude.com/claude-code) geschrieben.
+- **Know what is on your shelf.** Scan a barcode and the app looks up title, author and series. Then search, sort and tag.
+- **Your data is yours.** It is stored in plain files on your devices. No account, no server, no ads.
+- **A starting point for others.** Books are only the first collection. The core knows nothing about books, so music, films or games can be added. It scans the usual barcode on goods (EAN-13). Each collection decides which numbers belong to it: for books that is the ISBN, meaning an EAN starting with 978 or 979.
 
-## Was es kann
+YAShelf is a private project, provided as is and without support. It was largely written with [Claude Code](https://claude.com/claude-code).
 
-- **Scannen:** einzeln, einen ganzen Stapel oder im Buchladen („Habe ich das schon?“)
-- **Ohne Strichcode:** Die Kamera liest auch die gedruckte ISBN. Bücher ganz ohne ISBN legt man über Titel und Autor an, mit Treffern der Deutschen Nationalbibliothek oder von Hand
-- **Ordnen:** Suche, Sortierung, Genres, Tags, gelesen oder ungelesen, Bewertung, Anmerkungen
-- **Reihen:** Band davor und danach, fehlende Bände
-- **Wunschliste:** Bücher vormerken, auch fehlende Bände einer Reihe. Der Scan im Buchladen erkennt sie wieder
-- **Verleih:** eintragen, wer ein Buch seit wann hat, und alle verliehenen auf einen Blick sehen
-- **Übersicht „Was fehlt“:** welche Angaben noch leer sind und ob schon danach gesucht wurde
-- **Andere Ausgabe suchen:** Kennt keine Quelle die ISBN, sucht die App nach Titel und Autor und übernimmt, was in jeder Ausgabe gleich ist (Autor, Reihe, Band, Sprache)
-- **Cover fotografieren:** Die App führt durch vier Fotos, zieht sie gerade und setzt sie zusammen. Das mildert Spiegelungen, klappt aber nicht immer. Harte Schatten und stark glänzende Umschläge bleiben schwierig.
-- **Klappentext fotografieren:** Die Texterkennung läuft auf dem Rechner. Das Ergebnis sollte man gegenlesen.
-- **Mehrere ändern:** vielen Büchern auf einmal einen Tag oder ein Genre geben oder sie auf gelesen setzen, ausgewählt per Scan oder Häkchen. So bekommt ein ganzes Regal in einem Zug den Tag „Regal 3“
-- **Papierkorb:** Gelöschtes zurückholen, den letzten Import oder „Mehrere ändern“ zurücknehmen
-- **CSV-Export:** alle Bücher als Tabelle für LibreOffice, Excel und andere, auch mit Wünschen und Verleih
-- **CSV-Import:** eigene Tabellen und die von Goodreads, StoryGraph, Openreads und LibraryThing, mit Vorschau. Spaltennamen werden in 14 Sprachen erkannt, alles andere ordnet man selbst zu
-- **Abgleichen:** Handy und Rechner über das USB-Kabel oder verschlüsselt im WLAN, mehrere Rechner über ein beliebiges Programm zum Ordnerabgleich
+## What it can do
 
-## Technische Daten
+- **Scan:** single books, a whole pile, or in the bookshop ("do I already own this?")
+- **No barcode:** the camera also reads a printed ISBN. Books without any ISBN are added by title and author, using results from the German National Library or by hand
+- **Organise:** search, sorting, genres, tags, read or unread, rating, notes
+- **Series:** previous and next volume, missing volumes
+- **Wish list:** note down books you want, including missing volumes of a series. The scan in the bookshop recognises them
+- **Lending:** note who has a book and since when, and see everything you have lent at a glance
+- **"What is missing":** which details are still empty and whether they have been looked up
+- **Find another edition:** if no source knows the ISBN, the app searches by title and author and takes over what is the same in every edition (author, series, volume, language)
+- **Photograph covers:** the app guides you through four photos, straightens and combines them. This reduces reflections but does not always work. Hard shadows and very glossy covers remain difficult.
+- **Photograph blurbs:** text recognition runs on the PC. Proofread the result.
+- **Change several:** give many books a tag or genre at once or mark them as read, picked by scanning or ticking. A whole shelf gets the tag "Shelf 3" in one go
+- **Trash:** restore deleted books, undo the last import or "Change several"
+- **CSV export:** all books as a table for LibreOffice, Excel and others, including wishes and lending
+- **CSV import:** your own tables and those from Goodreads, StoryGraph, Openreads and LibraryThing, with a preview. Column names are recognised in 14 languages, anything else you assign yourself
+- **Sync:** phone and PC over a USB cable or encrypted over Wi-Fi, several PCs with any folder sync tool
 
-**Handy**
-- Android 11 oder neuer
-- 64-Bit-ARM-Prozessor (arm64-v8a)
-- Kamera zum Scannen
+## Technical requirements
 
-**Rechner**
-- Linux auf x86-64, entwickelt unter Ubuntu 26.04
+**Phone**
+- Android 11 or later
+- 64-bit ARM processor (arm64-v8a)
+- a camera for scanning
+
+**PC**
+- Linux on x86-64, developed on Ubuntu 26.04
 - Java 21
-- für die Texterkennung: Tesseract mit deutschem Sprachpaket (bei englischer Oberfläche mit englischem). Die Handy-App übernimmt beim Bauen beide Sprachpakete von diesem Rechner (anderer Ort: `YASHELF_TESSDATA`); fehlt das englische, entsteht sie ohne Textkamera
-- für den Abgleich über das Kabel: `adb` aus dem Android-SDK
+- for text recognition: Tesseract with the English language pack (German if the app is in German). When building, the phone app takes both language packs from this PC (other location: `YASHELF_TESSDATA`); without the English one it is built without the text camera
+- for syncing over the cable: `adb` from the Android SDK
 
-**Programm**
-- Kotlin Multiplatform mit Compose, eine gemeinsame Oberfläche für Handy und Rechner
-- Alles rechnet auf dem Prozessor. Eine Grafikkarte ist nirgends nötig.
-- Die Oberfläche ist deutsch oder englisch, je nach Sprache des Geräts oder im Menü unter „Sprache“ gewählt. Für alle anderen Sprachen erscheint sie auf Englisch. Übersetzungen sind willkommen, siehe [Mitmachen](CONTRIBUTING.md).
-- Quelltext, Kommentare und die Meldungen der Skripte sind deutsch
+**Software**
+- Kotlin Multiplatform with Compose, one shared user interface for phone and PC
+- The app is in German if the device is set to German, otherwise in English. You can also choose the language in the menu under "Language". Translations are welcome, see [Contributing](CONTRIBUTING.en.md).
+- Everything runs on the CPU. No GPU is needed anywhere.
 
-## Windows und iOS: Hilfe gesucht
+## Windows and iOS: help wanted
 
-| System | Stand |
+| System | Status |
 |---|---|
-| Android | getestet, auf einem Handy |
-| Linux | getestet, unter Ubuntu |
-| Windows | **offen**, nie ausprobiert |
-| iOS | **offen**, nie ausprobiert |
+| Android | tested, on one phone |
+| Linux | tested, on Ubuntu |
+| Windows | **open**, never tried |
+| iOS | **open**, never tried |
 
-Für Windows und iOS fehlen mir die Geräte. Ich kann dafür weder etwas bauen noch prüfen, ob ein Beitrag läuft. Wer eines der Systeme nutzt, darf die Lücke gern schließen. Was dafür nötig wäre, steht unter [Mitmachen](CONTRIBUTING.md#windows-und-ios).
+I do not have the devices for Windows and iOS. I can neither build for them nor check whether a contribution works. If you use one of these systems, you are welcome to close the gap. [Contributing](CONTRIBUTING.en.md#windows-and-ios) explains what it would take.
 
-## Herunterladen
+## Download
 
-Fertige Programme liegen bei den [Veröffentlichungen auf GitLab](https://gitlab.com/gu471/YAShelf/-/releases), dieselben Dateien auch [auf GitHub](https://github.com/gu471/YAShelf/releases).
+Ready-made programs are in the [releases on GitLab](https://gitlab.com/gu471/YAShelf/-/releases), with the same files [on GitHub](https://github.com/gu471/YAShelf/releases).
 
-**Handy:** `YAShelf-….apk` herunterladen und öffnen. Android fragt beim ersten Mal, ob Apps aus dieser Quelle erlaubt sind.
+**Phone:** download `YAShelf-….apk` and open it. The first time, Android asks whether to allow apps from this source.
 
-**Ubuntu und Debian:** `yashelf_…_amd64.deb` herunterladen, dann im Ordner mit der Datei:
+**Ubuntu and Debian:** download `yashelf_…_amd64.deb`, then in the folder with the file:
 
 ```
 sudo apt install ./yashelf_*_amd64.deb
 ```
 
-Java und die Texterkennung kommen dabei mit.
+This also installs Java and the text recognition.
 
-**Andere Linux-Systeme:** `YAShelf-…-linux-x64.tar.gz` entpacken, `LIESMICH.txt` lesen. Java 21 oder neuer muss vorhanden sein.
+**Other Linux systems:** unpack `YAShelf-…-linux-x64.tar.gz` and read `LIESMICH.txt` (German and English). Java 21 or newer is required.
 
-**Prüfen, ob alles heil angekommen ist:** `SHA256SUMS` dazu herunterladen, dann:
+**Check that the files arrived intact:** download `SHA256SUMS` as well, then:
 
 ```
 sha256sum --ignore-missing -c SHA256SUMS
 ```
 
-**Beim ersten Start** fragt die App am Rechner, wo die Bücher liegen sollen, und auf beiden Geräten, ob sie nach Updates suchen darf. Beides lässt sich später im Menü ändern.
+**On first start** the PC app asks where your books should be stored, and both apps ask whether they may look for updates. You can change both later in the menu.
 
-**Aktualisieren:** Mit Erlaubnis sucht die App höchstens einmal am Tag nach einer neuen Version. Ohne Erlaubnis sucht sie nie. Die Daten bleiben bei jedem Update erhalten.
-- **Handy:** lädt und installiert selbst, auf Wunsch automatisch beim Verlassen der App. Beim ersten Mal fragt Android um Erlaubnis, unter Android 11 jedes Mal.
-- **`.tar.gz`:** ersetzt sich beim nächsten Start selbst. Die vorige Version bleibt im Unterordner `alt`.
-- **`.deb`:** lädt das neue Paket und zeigt den Befehl zum Installieren.
-- **Selbst gebaut:** keine Updates.
+**Updating:** if you allow it, the app looks for a new version at most once a day. Otherwise it never does. Your data is kept with every update.
+- **Phone:** downloads and installs by itself, automatically when you leave the app if you like. The first time Android asks for permission, on Android 11 every time.
+- **`.tar.gz`:** replaces itself on the next start. The previous version stays in the subfolder `alt`.
+- **`.deb`:** downloads the new package and shows the command to install it.
+- **Built yourself:** no updates.
 
-Jedes Update ist unterschrieben, und die App prüft das vor dem Installieren. Welche Version läuft, steht im Menü unter „Über YAShelf“.
+Every update is signed, and the app checks this before installing. The menu shows the installed version under "About YAShelf".
 
-Wer die Handy-App bisher selbst gebaut hat, muss sie einmal löschen, weil die Signatur eine andere ist. **Vorher abgleichen**, sonst sind die Daten auf dem Handy weg.
+If you have built the phone app yourself so far, you need to uninstall it once, because the signature is different. **Sync first**, otherwise the data on the phone is lost.
 
-## Selbst bauen
+## Build it yourself
 
-### 1. Voraussetzungen
+### 1. Prerequisites
 
-- JDK 21, unter Ubuntu:
+- JDK 21, on Ubuntu:
 
 ```
 sudo apt install openjdk-21-jdk
 ```
 
-- Android-SDK in `~/Android/sdk` mit Plattform 37.2 und den Platform-Tools
-- wer Klappentexte fotografieren will:
+- the Android SDK in `~/Android/sdk` with platform 37.2 and the platform tools
+- if you want to photograph blurbs:
 
 ```
-sudo apt install tesseract-ocr tesseract-ocr-deu
+sudo apt install tesseract-ocr tesseract-ocr-eng
 ```
 
-### 2. Ausprobieren
+### 2. Try it out
 
-Alle Tests laufen lassen, dann das Programm mit einem leeren Testbestand starten:
+Run all tests, then start the program with an empty test collection:
 
 ```
 bash bau
 bash bau :desktop:run
 ```
 
-### 3. Auf dem Rechner einrichten
+### 3. Set it up on the PC
 
-Den aktuellen Stand testen und als eigene Fassung festhalten, danach Menüeinträge anlegen:
+Test the current state and keep it as your own version, then create the menu entries:
 
 ```
 bash bau freigeben
 bash einrichten.sh
 ```
 
-### 4. Aufs Handy bringen
+### 4. Install it on the phone
 
-Am Handy USB-Debugging einschalten, Kabel anstecken, dann:
+Turn on USB debugging on the phone, connect the cable, then:
 
 ```
 bash bau installieren
 ```
 
-Fertige Pakete wie oben (APK, `.deb`, `.tar.gz`) baut `bash bau pakete`, mit eigenem Signaturschlüssel. Die Version steht in der Datei `VERSION`.
+`bash bau pakete` builds the packages above (APK, `.deb`, `.tar.gz`) and needs your own signing key. The version is in the file `VERSION`.
 
-**Wichtig:** Ohne eigenen Signaturschlüssel nimmt der Bau den Debug-Schlüssel dieses Rechners. Eine Fassung von einem anderen Rechner lässt sich dann nicht darüber installieren. Man müsste die App erst löschen, und damit auch die Daten auf dem Handy.
+**Important:** without your own signing key, the build uses the debug key of this PC. A version built on another PC then cannot be installed over it. You would have to uninstall the app first, which also deletes the data on the phone.
 
-### 5. Einstellungen
+### 5. Settings
 
-Alles freiwillig, als Umgebungsvariablen:
+All optional, as environment variables:
 
-- `YASHELF_DATEN`: Ordner für Bücher und Cover, geht der Wahl in der App vor. Vorgabe: `~/.local/share/yashelf/daten`
-- `YASHELF_GERAET`: kurzer Name dieses Rechners in den Dateien. Vorgabe: Rechnername. Später nicht mehr ändern.
-- `YASHELF_CACHE`: Bauergebnisse und Testdaten. Vorgabe: `~/.cache/yashelf`
-- `YASHELF_SIGNATUR_DATEI`, `YASHELF_SIGNATUR_ALIAS`, `YASHELF_SIGNATUR_PW`: eigener Signaturschlüssel (PKCS12)
-- `YASHELF_HANDY`: Suchmuster für `adb devices -l`, wenn mehrere Geräte angeschlossen sind
-- `JAVA_HOME`, `ANDROID_HOME`, `ADB_VENDOR_KEYS`: wie üblich
+- `YASHELF_DATEN`: folder for books and covers, takes precedence over the choice in the app. Default: `~/.local/share/yashelf/daten`
+- `YASHELF_GERAET`: short name of this PC in the files. Default: host name. Do not change it later.
+- `YASHELF_CACHE`: build output and test data. Default: `~/.cache/yashelf`
+- `YASHELF_SIGNATUR_DATEI`, `YASHELF_SIGNATUR_ALIAS`, `YASHELF_SIGNATUR_PW`: your own signing key (PKCS12): file, alias, password
+- `YASHELF_HANDY`: search pattern for `adb devices -l` if several devices are connected
+- `JAVA_HOME`, `ANDROID_HOME`, `ADB_VENDOR_KEYS`: as usual
 
-## Benutzen
+## How to use it
 
-1. **Bücher aufnehmen:** im Menü (☰) „Bücher aufnehmen“. Am Handy einen Barcode nach dem anderen vor die Kamera halten, am Rechner die ISBN eintippen. Mit „Wunsch“ landet alles auf der Wunschliste.
-   - Kein Strichcode: unter dem Kamerabild auf „Gedruckte ISBN“ umschalten.
-   - ISBN später gefunden: auf der Seite des Buchs „ISBN nachtragen“. Steht dasselbe Buch mit und ohne ISBN da, bietet die App „Zusammenführen“ an.
-   - Gar keine ISBN: „Bücher aufnehmen“, „Eintippen“, dann „Ohne ISBN“. Die Kamera liest Titel und Autor am besten von der Titelseite innen, verzierte Schrift auf dem Cover oft nicht.
-2. **Lücken schließen:** „Was fehlt“ zeigt, was die Suche nicht gefunden hat. Kennt keine Quelle die ISBN, hilft beim Buch „Andere Ausgabe suchen“. Den Rest trägt man von Hand ein oder fotografiert ihn.
-3. **Abgleichen:** Handy anstecken, am Rechner „Handy abgleichen“.
-   - Ohne Kabel: einmal koppeln (am Rechner „WLAN einrichten“, „Handy koppeln“; am Handy im Menü „WLAN einrichten“, „Rechner koppeln“ und den Code scannen). Danach genügt es, YAShelf am Handy offen zu haben. Beide müssen im selben WLAN sein; Gastnetze trennen Geräte oft voneinander.
-4. **Sichern:** Den Datenordner regelmäßig kopieren. Darin steckt alles.
+1. **Add books:** choose "Add books" in the menu (☰). On the phone, hold one barcode after another in front of the camera; on the PC, type the ISBN. With "Wish", everything goes to the wish list.
+   - No barcode: switch to "Printed ISBN" below the camera image.
+   - Found the ISBN later: "Add ISBN" on the book's page. If the same book is there with and without an ISBN, the app offers "Merge".
+   - No ISBN at all: "Add books", "Type", then "Without ISBN". The camera reads title and author best from the title page inside, often not from decorative lettering on the cover.
+2. **Fill the gaps:** "Missing" shows what the search did not find. If no source knows the ISBN, try "Find another edition" on the book's page. Enter the rest by hand or photograph it.
+3. **Sync:** connect the phone and click "Sync phone" on the PC.
+   - Without a cable: pair once (on the PC "Set up Wi-Fi", "Pair a phone"; on the phone "Set up Wi-Fi" in the menu, "Pair a PC", then scan the code). After that it is enough to have YAShelf open on the phone. Both must be on the same Wi-Fi; guest networks often keep devices apart.
+4. **Back up:** copy the data folder regularly. Everything is in there.
 
-## Netz, Datenschutz und Rechte
+## Network, privacy and rights
 
-- Beim Nachschlagen schickt die App die **ISBN** an die Deutsche Nationalbibliothek, an Open Library und an K10plus. Bei „Andere Ausgabe suchen“ und „Ohne ISBN“ gehen der eingetippte **Titel und Autor** an die Deutsche Nationalbibliothek. Mehr verlässt deine Geräte nicht, und an den Autor geht nichts.
-- **Updates:** Nur wenn du es erlaubst, fragt die App bei GitLab nach einer neuen Version. Dabei überträgt sie nichts über dich oder deine Bücher, GitLab sieht aber wie jede Webseite die Internetadresse.
-- Namen beim Verleih bleiben auch nach der Rückgabe in den Datendateien stehen, weil die App dort nur anhängt. Ein Vorname oder Kürzel genügt.
-- Der Abgleich im WLAN läuft direkt zwischen Handy und Rechner, verschlüsselt mit TLS 1.3 und nur zwischen gekoppelten Geräten. Solange die App am Handy offen und gekoppelt ist, ist im WLAN sichtbar, dass dort YAShelf läuft, aber nicht, was darin steht.
-- **Titeldaten** der Nationalbibliothek und von K10plus sind frei (CC0).
-- **Cover und Klappentexte sind es nicht.** Die Rechte liegen bei den Verlagen. Bitte nur für die eigene Sammlung nutzen und nicht veröffentlichen. Die App weist beim ersten Start darauf hin.
+- To look up a book, the app sends its **ISBN** to the German National Library, to Open Library and to K10plus. "Find another edition" and "Without ISBN" send the **title and author** you typed to the German National Library. Nothing else leaves your devices, and nothing is sent to the author.
+- **Updates:** only if you allow it, the app asks GitLab for a new version. It sends nothing about you or your books, but like any website GitLab sees the internet address.
+- Names entered for lending stay in the data files even after the book is back, because the app only ever appends there. A first name or initials are enough.
+- Syncing over Wi-Fi runs directly between phone and PC, encrypted with TLS 1.3 and only between paired devices. While the app is open on a paired phone, others on the Wi-Fi can see that YAShelf is running there, but not what is in it.
+- **Title data** from the German National Library and K10plus is free to use (CC0).
+- **Covers and blurbs are not.** The rights belong to the publishers. Please use them for your own collection only and do not publish them. The app points this out on first start.
 
-## Mehr lesen
+## Read more
 
-- [Änderungen](CHANGELOG.md)
-- [Mitmachen](CONTRIBUTING.md)
-- [Eigene Sammlung bauen](SAMMLUNG-BAUEN.md)
-- [Fotos testen und verbessern](FOTOTEST.md): eine zweite App zum Ausprobieren und Messen
-- [Technik und Erfahrungen](TECHNIK.md)
-- [Datenquellen, auch für andere Sprachen](DATENQUELLEN.md)
+- [Changelog](CHANGELOG.en.md)
+- [Contributing](CONTRIBUTING.en.md)
+- [Build your own collection](SAMMLUNG-BAUEN.en.md)
+- [Test and improve the photos](FOTOTEST.en.md): a second app for trying out and measuring
+- [Technical notes and lessons learned](TECHNIK.en.md)
+- [Data sources, including other languages](DATENQUELLEN.en.md)
 
-## Lizenz
+## License
 
-[GPL-3.0](LICENSE), Copyright (C) 2026 gu471. Der Gradle-Wrapper (`app/gradlew`, `app/gradle/wrapper/`) steht unter der Apache-Lizenz 2.0.
+[GPL-3.0](LICENSE), Copyright (C) 2026 gu471. The Gradle wrapper (`app/gradlew`, `app/gradle/wrapper/`) is under the Apache License 2.0.

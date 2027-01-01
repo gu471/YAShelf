@@ -16,7 +16,7 @@ object Dewarp {
         // Mapping unit square → quadrilateral (projective)
         val (x0, y0) = p[0]; val (x1, y1) = p[1]; val (x2, y2) = p[2]; val (x3, y3) = p[3]
         val dx1 = x1 - x2; val dx2 = x3 - x2; val dy1 = y1 - y2; val dy2 = y3 - y2; val sx = x0 - x1 + x2 - x3; val sy = y0 - y1 + y2 - y3
-        val n = dx1 * dy2 - dx2 * dy1; require(abs(n) > 1e-6) { tr("Ecken liegen auf einer Linie") }
+        val n = dx1 * dy2 - dx2 * dy1; require(abs(n) > 1e-6) { tr("the corners are on one line") }
         val g = (sx * dy2 - dx2 * sy) / n; val k = (dx1 * sy - sx * dy1) / n
         val a = x1 - x0 + g * x1; val c = x3 - x0 + k * x3; val d = y1 - y0 + g * y1; val e = y3 - y0 + k * y3
         val samplesPerPixel = max(1, ceil(1 / f).toInt()).coerceAtMost(4)   // average when scaling down, otherwise text flickers
@@ -52,11 +52,11 @@ class BatchScanner(private val pauseMs: Long = 2500, private val read: (String) 
     enum class Kind { NEW, ALREADY_THERE }
     private val lastSeen = HashMap<String, Long>(); private var candidate: String? = null
     /** null = do nothing. [isKnown]: is the number already in the list? */
-    fun seen(code: String, nowTime: Long, isKnown: (String) -> Boolean): Pair<String, Kind>? {
+    fun seen(code: String, current: Long, isKnown: (String) -> Boolean): Pair<String, Kind>? {
         val nr = read(code) ?: return null
         if (candidate != nr && nr !in lastSeen) { candidate = nr; return null }   // the same twice in a row, to guard against misreads
-        val before = lastSeen.put(nr, nowTime)
-        if (before != null && nowTime - before < pauseMs) return null                  // still in front of the camera
+        val before = lastSeen.put(nr, current)
+        if (before != null && current - before < pauseMs) return null                  // still in front of the camera
         return nr to if (before != null || isKnown(nr)) Kind.ALREADY_THERE else Kind.NEW
     }
 }

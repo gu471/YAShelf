@@ -39,10 +39,10 @@ object Wifi {
     internal fun sendFile(output: DataOutputStream, f: File) { val n = f.length(); output.writeLong(n); f.inputStream().use { input -> check(input.copyTo(output) == n) { f.name } } }
     /** First store completely under a different name, then rename: an abort leaves no half file behind. Existing files are never overwritten. */
     internal fun receiveFile(input: DataInputStream, folder: File, name: String) {
-        val n = input.readLong(); if (n !in 0..LIMIT) throw IOException(tr("{0} unvollständig übertragen", name))
+        val n = input.readLong(); if (n !in 0..LIMIT) throw IOException(tr("{0} was transferred incompletely", name))
         folder.mkdirs(); val tmp = File.createTempFile(".$name.", ".tmp", folder)
-        try { tmp.outputStream().use { output -> val bufferData = ByteArray(65536); var rest = n; while (rest > 0) { val k = input.read(bufferData, 0, minOf(rest, bufferData.size.toLong()).toInt()); if (k < 0) throw EOFException(tr("{0} unvollständig übertragen", name)); output.write(bufferData, 0, k); rest -= k } }
-            val target = File(folder, name); if (!target.exists() && !tmp.renameTo(target)) throw IOException(tr("{0}: Umbenennen fehlgeschlagen", name)) } finally { tmp.delete() }
+        try { tmp.outputStream().use { output -> val bufferData = ByteArray(65536); var rest = n; while (rest > 0) { val k = input.read(bufferData, 0, minOf(rest, bufferData.size.toLong()).toInt()); if (k < 0) throw EOFException(tr("{0} was transferred incompletely", name)); output.write(bufferData, 0, k); rest -= k } }
+            val target = File(folder, name); if (!target.exists() && !tmp.renameTo(target)) throw IOException(tr("{0}: renaming failed", name)) } finally { tmp.delete() }
     }
     internal fun contents(folder: File) = folder.list().orEmpty().filter(FILE_NAME::matches).sorted()
 }
@@ -55,19 +55,19 @@ class Identity private constructor(private val store: KeyStore) {
     /** [trusts] decides by the fingerprint. Names and issuers don't count, a foreign certificate does not get through. */
     internal fun sslContext(trusts: (String) -> Boolean): SSLContext = SSLContext.getInstance("TLS").apply {
         init(KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(store, PASSPHRASE) }.keyManagers, arrayOf(object : X509TrustManager {
-            private fun checkNow(k: Array<out X509Certificate>?) { val z = k?.firstOrNull() ?: throw CertificateException("kein Zertifikat"); if (!trusts(Wifi.fingerprint(z))) throw CertificateException("nicht gekoppelt") }
+            private fun checkNow(k: Array<out X509Certificate>?) { val z = k?.firstOrNull() ?: throw CertificateException("no certificate"); if (!trusts(Wifi.fingerprint(z))) throw CertificateException("not paired") }
             override fun checkClientTrusted(k: Array<out X509Certificate>?, kind: String?) = checkNow(k)
             override fun checkServerTrusted(k: Array<out X509Certificate>?, kind: String?) = checkNow(k)
             override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
         }), SecureRandom()) }
 
     companion object {
-        private const val NAME = "geraet"; private val PASSPHRASE = "yashelf".toCharArray()   // required by the file format; the protection is the file permissions
+        private const val NAME = "device"; private val PASSPHRASE = "yashelf".toCharArray()   // required by the file format; the protection is the file permissions
         fun load(file: File): Identity {
             val k = KeyStore.getInstance("PKCS12"); if (file.isFile) { file.inputStream().use { k.load(it, PASSPHRASE) }; return Identity(k) }
             val keyPairValue = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
             k.load(null, PASSPHRASE); k.setKeyEntry(NAME, keyPairValue.private, PASSPHRASE, arrayOf(certificate(keyPairValue))); file.parentFile!!.mkdirs()
-            val tmp = Files.createTempFile(file.parentFile!!.toPath(), ".ausweis", ".tmp")   // readable by the owner only
+            val tmp = Files.createTempFile(file.parentFile!!.toPath(), ".identity", ".tmp")   // readable by the owner only
             Files.newOutputStream(tmp).use { k.store(it, PASSPHRASE) }; Files.move(tmp, file.toPath(), StandardCopyOption.ATOMIC_MOVE); return Identity(k)
         }
         /** Java and Android have no common way to get a self-signed certificate, hence the X.509 (DER) structure is built here. */
@@ -100,9 +100,9 @@ class Pairings(private val file: File, private val changed: (List<Pairing>) -> U
  */
 class PairingCode private constructor(val fingerprint: String, private val secret: String) {
     val text get() = "$HEADER:$fingerprint:$secret"
-    internal fun proof(phone: String): ByteArray = Mac.getInstance("HmacSHA256").run { init(SecretKeySpec(secret.encodeToByteArray(), "HmacSHA256")); doFinal("koppeln:$phone:$fingerprint".encodeToByteArray()) }
+    internal fun proof(phone: String): ByteArray = Mac.getInstance("HmacSHA256").run { init(SecretKeySpec(secret.encodeToByteArray(), "HmacSHA256")); doFinal("pair:$phone:$fingerprint".encodeToByteArray()) }
     companion object {
-        private const val HEADER = "YASHELF1"
+        private const val HEADER = "YASHELF2"
         fun new(computer: String) = PairingCode(computer, ByteArray(16).also { SecureRandom().nextBytes(it) }.hex())
         fun read(text: String): PairingCode? = Regex("$HEADER:([0-9a-f]{64}):([0-9a-f]{32})").matchEntire(text)?.let { PairingCode(it.groupValues[1], it.groupValues[2]) }
     }
@@ -119,7 +119,7 @@ class WifiServer(private val identity: Identity, private val pairings: Pairings,
     private val listeningSocket = identity.sslContext { it in pairings || it == code?.fingerprint }.serverSocketFactory.createServerSocket().let { it as SSLServerSocket }.apply { Wifi.configure(this); reuseAddress = true; bind(InetSocketAddress(port)) }
     val port get() = listeningSocket.localPort
     init { Thread({ while (!listeningSocket.isClosed) try { val s = listeningSocket.accept() as SSLSocket
-        if (!permits.tryAcquire()) s.close() else { opened += s; Thread({ try { s.use(::serve) } catch (e: Exception) { if (!listeningSocket.isClosed) errorText(e) } finally { opened -= s; permits.release() } }, "wlan-anruf").apply { isDaemon = true; start() } }
+        if (!permits.tryAcquire()) s.close() else { opened += s; Thread({ try { s.use(::serve) } catch (e: Exception) { if (!listeningSocket.isClosed) errorText(e) } finally { opened -= s; permits.release() } }, "wifi-call").apply { isDaemon = true; start() } }
     } catch (e: IOException) { if (!listeningSocket.isClosed) { errorText(e); Thread.sleep(200) } } }, "wlan").apply { isDaemon = true; start() } }
     override fun close() { listeningSocket.close(); opened.forEach { runCatching { it.close() } } }
 
@@ -128,20 +128,20 @@ class WifiServer(private val identity: Identity, private val pairings: Pairings,
         val input = DataInputStream(s.inputStream.buffered()); val output = DataOutputStream(s.outputStream.buffered())
         if (input.readUTF() != Wifi.GREETING) return
         val what = input.readUTF(); val computer = Wifi.sanitize(input.readUTF()); fun say(t: String) { output.writeUTF(t); output.flush() }
-        if (what == "koppeln") { val c = code?.takeIf { it.fingerprint == who } ?: return say("nein")
-            output.writeUTF("ja"); output.write(c.proof(identity.fingerprint)); say(name); if (input.readUTF() != "ja") return
-            pairings.assign(Pairing(who, computer)); code = null; say("fertig"); paired(computer); return }
+        if (what == "pair") { val c = code?.takeIf { it.fingerprint == who } ?: return say("no")
+            output.writeUTF("yes"); output.write(c.proof(identity.fingerprint)); say(name); if (input.readUTF() != "yes") return
+            pairings.assign(Pairing(who, computer)); code = null; say("done"); paired(computer); return }
         // check again here: during pairing, those who are not paired yet are let in too
-        if (what != "abgleichen" || who !in pairings) return say("nein")
-        before(); say("ja"); var inbound = 0; var outbound = 0
-        fun folder() = folder[input.readUTF()] ?: throw ProtocolException("Ordner")
-        fun file() = input.readUTF().also { if (!Wifi.FILE_NAME.matches(it)) throw ProtocolException("Dateiname") }
+        if (what != "sync" || who !in pairings) return say("no")
+        before(); say("yes"); var inbound = 0; var outbound = 0
+        fun folder() = folder[input.readUTF()] ?: throw ProtocolException("Folder")
+        fun file() = input.readUTF().also { if (!Wifi.FILE_NAME.matches(it)) throw ProtocolException("File name") }
         try { while (true) when (input.readUTF()) {
-            "liste" -> { val l = Wifi.contents(folder()); output.writeInt(l.size); l.forEach(output::writeUTF); output.flush() }
-            "hole" -> { Wifi.sendFile(output, File(folder(), file())); output.flush(); outbound++ }
-            "nimm" -> { val o = folder(); Wifi.receiveFile(input, o, file()); inbound++; say("ok") }
-            "ende" -> { say("ok"); return }
-            else -> throw ProtocolException("Befehl") } } finally { after(computer, inbound, outbound) }
+            "list" -> { val l = Wifi.contents(folder()); output.writeInt(l.size); l.forEach(output::writeUTF); output.flush() }
+            "get" -> { Wifi.sendFile(output, File(folder(), file())); output.flush(); outbound++ }
+            "put" -> { val o = folder(); Wifi.receiveFile(input, o, file()); inbound++; say("ok") }
+            "end" -> { say("ok"); return }
+            else -> throw ProtocolException("Command") } } finally { after(computer, inbound, outbound) }
     }
 }
 
@@ -155,20 +155,20 @@ class WifiClient(private val identity: Identity, private val pairings: Pairings,
         val raw = Socket(); var s: SSLSocket? = null
         try { raw.connect(InetSocketAddress(address, port), 1500); s = (identity.sslContext(trusts).socketFactory.createSocket(raw, address, port, true) as SSLSocket).apply { Wifi.configure(this); startHandshake() }
             val l = Connection(s, DataInputStream(s.inputStream.buffered()), DataOutputStream(s.outputStream.buffered())); l.say(Wifi.GREETING, what, name)
-            if (l.input.readUTF() == "ja") return l } catch (e: IOException) { /* next address */ }
+            if (l.input.readUTF() == "yes") return l } catch (e: IOException) { /* next address */ }
         runCatching { s?.close() }; raw.close(); return null
     }
     /** Name of the phone if it has scanned the [code]. */
-    fun pair(address: String, code: PairingCode): String? = dial(address, "koppeln") { true }?.use { l -> try { val who = Wifi.peerFingerprint(l.s)
+    fun pair(address: String, code: PairingCode): String? = dial(address, "pair") { true }?.use { l -> try { val who = Wifi.peerFingerprint(l.s)
         val proof = ByteArray(32).also(l.input::readFully); val phone = Wifi.sanitize(l.input.readUTF()); if (!MessageDigest.isEqual(proof, code.proof(who))) return null
-        l.say("ja"); if (l.input.readUTF() != "fertig") return null; pairings.assign(Pairing(who, phone, address)); phone } catch (e: IOException) { null } }
+        l.say("yes"); if (l.input.readUTF() != "done") return null; pairings.assign(Pairing(who, phone, address)); phone } catch (e: IOException) { null } }
 
     /** Missing files in both directions, [folder] one after the other (covers before the packages that refer to them). null = no paired phone at this address. */
-    fun synchronize(address: String, folder: Map<String, File>): Pair<Pairing, Progress>? = dial(address, "abgleichen") { it in pairings }?.use { l ->
+    fun synchronize(address: String, folder: Map<String, File>): Pair<Pairing, Progress>? = dial(address, "sync") { it in pairings }?.use { l ->
         val k = pairings.all.firstOrNull { it.fingerprint == Wifi.peerFingerprint(l.s) } ?: return null; var outbound = 0; var inbound = 0
-        for ((n, here) in folder) { l.say("liste", n); val count = l.input.readInt(); if (count !in 0..1_000_000) throw IOException(tr("Unerwartete Antwort vom Handy"))
+        for ((n, here) in folder) { l.say("list", n); val count = l.input.readInt(); if (count !in 0..1_000_000) throw IOException(tr("unexpected answer from the phone"))
             val there = List(count) { l.input.readUTF() }.filter(Wifi.FILE_NAME::matches).toSet(); val own = Wifi.contents(here).toSet()
-            for (d in (there - own).sorted()) { l.say("hole", n, d); Wifi.receiveFile(l.input, here, d); inbound++ }
-            for (d in (own - there).sorted()) { l.output.writeUTF("nimm"); l.output.writeUTF(n); l.output.writeUTF(d); Wifi.sendFile(l.output, File(here, d)); l.output.flush(); if (l.input.readUTF() != "ok") throw IOException(tr("{0} nicht übertragen", d)); outbound++ } }
-        l.say("ende"); l.input.readUTF(); pairings.assign(k.copy(address = address)); k to Progress(outbound, inbound) }
+            for (d in (there - own).sorted()) { l.say("get", n, d); Wifi.receiveFile(l.input, here, d); inbound++ }
+            for (d in (own - there).sorted()) { l.output.writeUTF("put"); l.output.writeUTF(n); l.output.writeUTF(d); Wifi.sendFile(l.output, File(here, d)); l.output.flush(); if (l.input.readUTF() != "ok") throw IOException(tr("{0} not transferred", d)); outbound++ } }
+        l.say("end"); l.input.readUTF(); pairings.assign(k.copy(address = address)); k to Progress(outbound, inbound) }
 }

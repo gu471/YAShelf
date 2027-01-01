@@ -1,43 +1,43 @@
-# Mitmachen
+# Contributing
 
-*[English version](CONTRIBUTING.en.md)*
+*[Deutsche Fassung](CONTRIBUTING.md)*
 
-## Wohin damit?
+## Where to?
 
-- **Fehler, Ideen und Beiträge** am besten auf [GitLab](https://gitlab.com/gu471/YAShelf). Dort läuft alles zusammen.
-- **[GitHub](https://github.com/gu471/YAShelf)** hat denselben Stand. Wer lieber dort arbeitet, kann sich auch dort melden, ich lese beides.
+- **Bugs, ideas and contributions** are best placed on [GitLab](https://gitlab.com/gu471/YAShelf). Everything comes together there.
+- **[GitHub](https://github.com/gu471/YAShelf)** has the same state. If you prefer working there, get in touch there, I read both.
 
-## Womit anfangen?
+## Where to start?
 
-- **Guter Einstieg:** eine neue Sammlung (Musik, Filme, Spiele …), siehe [Eigene Sammlung bauen](SAMMLUNG-BAUEN.md), oder eine Datenquelle für eine andere Sprache, siehe [Datenquellen](DATENQUELLEN.md).
-- **Fotos verbessern:** Mit der Test-App aufnehmen und messen, siehe [Fotos testen und verbessern](FOTOTEST.md). Am Rechner gern mit Grafikkarte. Am Handy muss es einfach bleiben und ohne Grafikkarte laufen.
-- **Übersetzen:** Übersetzungen sind willkommen. Eine Sprache ist eine Datei:
-  1. `app/gemeinsam/src/commonMain/kotlin/de/gu471/yashelf/sprachen/Englisch.kt` kopieren und die rechte Seite übersetzen. Hinter „Deutsch“ steht der Name der neuen Sprache, so erscheint sie in der Auswahl. `{0}` ist ein Platzhalter, `{0:klein}` schreibt ihn klein. Spaltennamen für den CSV-Import stehen daneben in `Spalten.kt`, auch für Sprachen ohne Übersetzung; Korrekturen von Muttersprachlern sind willkommen.
-  2. In `Sprache.kt` eine Zeile mit dem Sprachkürzel ergänzen, zum Beispiel `"fr" to FRANZOESISCH`.
-  3. Mit `YASHELF_SPRACHE=fr` am Rechner ansehen. Ein Test meldet vergessene Texte.
+- **Good first steps:** a new collection (music, films, games …), see [Build your own collection](SAMMLUNG-BAUEN.en.md), or a data source for another language, see [Data sources](DATENQUELLEN.en.md).
+- **Improve the photos:** record and measure with the test app, see [Test and improve the photos](FOTOTEST.en.md). You may use a GPU on the PC. On the phone it must stay simple and run without one.
+- **Translating:** translations are welcome. A language is one file:
+  1. Copy `app/gemeinsam/src/commonMain/kotlin/de/gu471/yashelf/sprachen/Englisch.kt` and translate the right-hand side. Translate "Deutsch" with the name of the new language, this is how it appears in the selection. `{0}` is a placeholder, `{0:klein}` puts it in lower case. Column names for the CSV import are next to it in `Spalten.kt`, also for languages without a translation; corrections by native speakers are welcome.
+  2. Add a line with the language code to `Sprache.kt`, for example `"fr" to FRANZOESISCH`.
+  3. Set `YASHELF_SPRACHE=fr` to view it on the PC. A test reports missing texts.
 
-## Regeln
+## Rules
 
-- **Neue Texte** in der Oberfläche stehen deutsch in `tr("…")` und brauchen eine englische Übersetzung.
-- **Tests:** `bash bau` muss fehlerfrei durchlaufen. Jede Sammlung und jede Datenquelle braucht einen eigenen Test.
-- **Nicht ins Repo:** echte Titelbilder, Klappentexte, persönliche Listen, Schlüssel. In Tests nur erfundene Bücher.
-- **Schlüssel von Feldern und Sammlungen nie ändern.** Sonst werden vorhandene Eingaben unsichtbar.
-- **Sprache:** Bezeichner und Kommentare sind deutsch. Beiträge auf Englisch sind trotzdem willkommen. Ändert sich die Doku, bitte beide Sprachen anpassen.
-- **Änderungen**, die Nutzer bemerken, kommen mit einer Zeile in `CHANGELOG.md` und `CHANGELOG.en.md`.
+- **New texts** in the user interface are written in German inside `tr("…")` and need an English translation.
+- **Tests:** `bash bau` must pass without errors. Every collection and every data source needs its own test.
+- **Keep out of the repo:** real covers, blurbs, personal lists, keys. Use invented books only in tests.
+- **Never change the keys of fields or collections.** Existing entries would become invisible.
+- **Language:** identifiers and comments are in German. Contributions in English are welcome all the same. If you change the documentation, please update both languages.
+- **Changes** that users notice get a line in `CHANGELOG.md` and `CHANGELOG.en.md`.
 
-## Windows und iOS
+## Windows and iOS
 
-Beides ist offen. Ich habe dafür keine Geräte und kann Beiträge **nicht selbst testen**. Schreib deshalb bitte dazu, womit du getestet hast. Am besten kümmert sich jemand dauerhaft um das System.
+Both are open. I do not have the devices and **cannot test** contributions myself. Please say what you tested on. Ideally, someone looks after the system permanently.
 
-Was nach dem Quelltext zu tun wäre, ausprobiert ist davon nichts:
+This is what the code suggests needs doing; none of it has been tried:
 
-- **Windows:** Die Rechner-Fassung läuft auf Java, der Kern sollte sich also mitnehmen lassen. Die Skripte (`bau`, `starten`, `einrichten.sh`) sind für die Linux-Shell geschrieben. Speicherorte, Gerätename und der Pfad zu `adb` sind auf Linux ausgelegt.
-- **iOS:** Dafür braucht es einen Mac. Oberfläche und Kern liegen im gemeinsamen Teil. Neu zu schreiben sind Speicher, Netz, Kamera, Barcode-Scan und der Abgleich.
+- **Windows:** the PC version runs on Java, so the core should carry over. The scripts (`bau`, `starten`, `einrichten.sh`) are written for the Linux shell. Storage locations, device name and the path to `adb` are geared to Linux.
+- **iOS:** this needs a Mac. The user interface and the core are in the shared part. Storage, network, camera, barcode scanning and syncing have to be written anew.
 
-Android und Linux müssen dabei weiter laufen.
+Android and Linux must keep working.
 
-## Lizenz der Beiträge
+## License of contributions
 
-YAShelf erscheint unter GPL-3.0. Beiträge kommen unter der **MIT-Lizenz** herein. So kann das Projekt später auch unter einer freieren Lizenz erscheinen.
+YAShelf is published under GPL-3.0. Contributions are accepted under the **MIT License**. This allows the project to be published under a more permissive license later.
 
-Schreib dazu in deinen Vorschlag: „Mein Beitrag steht unter der MIT-Lizenz.“ Reiche nur ein, was du selbst weitergeben darfst.
+Please state in your pull request: "My contribution is licensed under the MIT License." Only submit what you are entitled to pass on.

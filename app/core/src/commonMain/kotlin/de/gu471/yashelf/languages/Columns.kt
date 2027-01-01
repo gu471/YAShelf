@@ -9,90 +9,90 @@ package de.gu471.yashelf.languages
 internal val COLUMNS: Map<String, String> = mapOf(
     // English with the names from Goodreads, StoryGraph, Openreads and LibraryThing
     "en" to """
-        titel=book title|name; untertitel=sub title; autoren=author|author name|author s|primary author|additional authors|secondary author|secondary authors|writer
-        reihe=series name|series title|book series; band=vol|volume number|series number|number in series|series index|book number
-        beschreibung=description|summary|synopsis; anmerkung=notes|note|review|my review|private notes|comment|comments|private comment
-        verlag=publishing house|publisher name; erschienen=year published|publication year|published year|publication date|date published|published date|published at|release date|year
-        seiten=page count|number of pages|num pages|no of pages; uebersetzer=translator|translators|translated by
-        bewertung=my rating|star rating|stars|user rating; isbn=isbn13|isbn 13|isbn10|isbn 10|isbns|isbn uid|isbn number|ean|barcode
-        gelesen=finished|is read|already read; lesestatus=status|read status|reading status|exclusive shelf|collections|shelf
-        sprache=languages|book language; format=binding|book format|media|media type; hinzugefuegt=date added|added on|added at|entry date|date entered|created
-        genres=genre|category|categories; tags=tag|bookshelves|labels|keywords; wunsch=wishlist|wish list|wanted
-        verliehenan=loaned to|lent out to|borrower|borrowed by; verliehenam=loaned on|lent date|loan date; besitz=owned|owned copies|own; entfernt=deleted""",
+        title=book title|name; subtitle=sub title; authors=author|author name|author s|primary author|additional authors|secondary author|secondary authors|writer
+        series=series name|series title|book series; volume=vol|volume number|series number|number in series|series index|book number
+        description=description|summary|synopsis; note=notes|note|review|my review|private notes|comment|comments|private comment
+        publisher=publishing house|publisher name; published=year published|publication year|published year|publication date|date published|published date|published at|release date|year
+        pages=page count|number of pages|num pages|no of pages; translators=translator|translators|translated by
+        rating=my rating|star rating|stars|user rating; isbn=isbn13|isbn 13|isbn10|isbn 10|isbns|isbn uid|isbn number|ean|barcode
+        read=finished|is read|already read; readstatus=status|read status|reading status|exclusive shelf|collections|shelf
+        language=languages|book language; format=binding|book format|media|media type; added=date added|added on|added at|entry date|date entered|created
+        genres=genre|category|categories; tags=tag|bookshelves|labels|keywords; wish=wishlist|wish list|searched
+        lentto=loaned to|lent out to|borrower|borrowed by; lentsince=loaned on|lent date|loan date; owned=owned|owned copies|own; removed=deleted""",
     "de" to """
-        titel=buchtitel|name; autoren=autor|autorin|autor in|autoren innen|autorinnen|verfasser|verfasserin|schriftsteller|urheber; reihe=serie|buchreihe|reihentitel|serientitel; band=bandnummer|nr|nummer|teil|folge|bd
-        beschreibung=beschreibung|inhalt|inhaltsangabe|zusammenfassung; anmerkung=anmerkung|anmerkungen|notiz|notizen|bemerkung|bemerkungen|kommentar|rezension|meine rezension
-        verlag=verleger|verlagsname; erschienen=erscheinungsjahr|erscheinungsdatum|jahr|veröffentlicht|erschienen am|veröffentlichungsdatum; seiten=seitenzahl|seitenanzahl|anzahl seiten|umfang
-        uebersetzer=übersetzer|übersetzerin|übersetzt von; bewertung=meine bewertung|sterne|wertung; isbn=isbn nummer|isbn nr|strichcode; lesestatus=status|regal; sprache=buchsprache; format=einband|einbandart|bindung|ausgabe
-        hinzugefuegt=hinzugefügt am|aufgenommen|erfasst|erfasst am|eingetragen am; genres=genre|kategorie|kategorien|gattung; tags=tag|schlagwort|schlagwörter|stichwort|stichwörter|etiketten
-        wunsch=wunschliste|wunschbuch; verliehenan=ausgeliehen an|verborgt an|entliehen von; verliehenam=verliehen seit|ausgeliehen am|verliehen|ausgeliehen seit; besitz=besitz|im besitz|vorhanden; entfernt=gelöscht""",
+        title=buchtitel|name; authors=autor|autorin|autor in|autoren innen|autorinnen|verfasser|verfasserin|schriftsteller|urheber; series=serie|buchreihe|reihentitel|serientitel; volume=bandnummer|nr|nummer|teil|folge|bd
+        description=beschreibung|inhalt|inhaltsangabe|zusammenfassung; note=anmerkung|anmerkungen|notiz|notizen|bemerkung|bemerkungen|kommentar|rezension|meine rezension
+        publisher=verleger|verlagsname; published=erscheinungsjahr|erscheinungsdatum|jahr|veröffentlicht|erschienen am|veröffentlichungsdatum; pages=seitenzahl|seitenanzahl|anzahl seiten|umfang
+        translators=übersetzer|übersetzerin|übersetzt von; rating=meine bewertung|sterne|wertung; isbn=isbn nummer|isbn nr|strichcode; readstatus=status|regal; language=buchsprache; format=einband|einbandart|bindung|ausgabe
+        added=hinzugefügt am|aufgenommen|erfasst|erfasst am|eingetragen am; genres=genre|kategorie|kategorien|gattung; tags=tag|schlagwort|schlagwörter|stichwort|stichwörter|etiketten
+        wish=wunschliste|wunschbuch; lentto=ausgeliehen an|verborgt an|entliehen von; lentsince=verliehen seit|ausgeliehen am|verliehen|ausgeliehen seit; owned=besitz|im besitz|vorhanden; removed=gelöscht""",
     "fr" to """
-        titel=titre|titre du livre; untertitel=sous titre; autoren=auteur|auteurs|auteur s|autrice|auteure|écrivain; reihe=série|cycle|saga; band=tome|volume|numéro|n|tome n
-        beschreibung=description|résumé|synopsis|quatrième de couverture; anmerkung=notes|commentaire|commentaires|remarque|remarques|critique|mon avis|avis; verlag=éditeur|maison d édition|éditions
-        erschienen=année|date de parution|date de publication|année de publication|année de parution|parution|publié; seiten=pages|nombre de pages|nb pages|nb de pages; uebersetzer=traducteur|traductrice|traducteurs|traduction|traduit par
-        bewertung=note|ma note|évaluation|étoiles; gelesen=lu|déjà lu; lesestatus=statut|état de lecture|statut de lecture|étagère; sprache=langue; format=format|reliure; hinzugefuegt=ajouté|ajouté le|date d ajout
-        genres=genre|genres|catégorie|catégories; tags=étiquettes|étiquette|mots clés|mot clé; wunsch=souhait|liste de souhaits|liste d envies; verliehenan=prêté à|emprunteur; verliehenam=prêté le|date de prêt; besitz=possédé""",
+        title=titre|titre du livre; subtitle=sous titre; authors=auteur|auteurs|auteur s|autrice|auteure|écrivain; series=série|cycle|saga; volume=tome|volume|numéro|n|tome n
+        description=description|résumé|synopsis|quatrième de couverture; note=notes|commentaire|commentaires|remarque|remarques|critique|mon avis|avis; publisher=éditeur|maison d édition|éditions
+        published=année|date de parution|date de publication|année de publication|année de parution|parution|publié; pages=pages|nombre de pages|nb pages|nb de pages; translators=traducteur|traductrice|traducteurs|traduction|traduit par
+        rating=note|ma note|évaluation|étoiles; read=lu|déjà lu; readstatus=statut|état de lecture|statut de lecture|étagère; language=langue; format=format|reliure; added=ajouté|ajouté le|date d ajout
+        genres=genre|genres|catégorie|catégories; tags=étiquettes|étiquette|mots clés|mot clé; wish=souhait|liste de souhaits|liste d envies; lentto=prêté à|emprunteur; lentsince=prêté le|date de prêt; owned=possédé""",
     "es" to """
-        titel=título|titulo del libro; untertitel=subtítulo; autoren=autor|autora|autores|autor a|escritor; reihe=serie|saga|colección; band=volumen|tomo|número|vol|número en la serie
-        beschreibung=descripción|sinopsis|resumen; anmerkung=notas|nota|comentario|comentarios|reseña|mi reseña|observaciones; verlag=editorial|editor; erschienen=año|año de publicación|fecha de publicación|publicado
-        seiten=páginas|número de páginas|n páginas; uebersetzer=traductor|traductora|traductores|traducción; bewertung=valoración|calificación|puntuación|mi calificación|estrellas; gelesen=leído|leídos
-        lesestatus=estado|estado de lectura|estante|estantería; sprache=idioma|lengua; format=formato|encuadernación; hinzugefuegt=añadido|agregado|fecha de alta|fecha añadido|fecha agregado; genres=género|géneros|categoría|categorías
-        tags=etiquetas|etiqueta|palabras clave; wunsch=deseo|deseado|lista de deseos; verliehenan=prestado a; verliehenam=prestado el|fecha de préstamo; besitz=en propiedad""",
+        title=título|titulo del libro; subtitle=subtítulo; authors=autor|autora|autores|autor a|escritor; series=serie|saga|colección; volume=volumen|tomo|número|vol|número en la serie
+        description=descripción|sinopsis|resumen; note=notas|nota|comentario|comentarios|reseña|mi reseña|observaciones; publisher=editorial|editor; published=año|año de publicación|fecha de publicación|publicado
+        pages=páginas|número de páginas|n páginas; translators=traductor|traductora|traductores|traducción; rating=valoración|calificación|puntuación|mi calificación|estrellas; read=leído|leídos
+        readstatus=estado|estado de lectura|estante|estantería; language=idioma|lengua; format=formato|encuadernación; added=añadido|agregado|fecha de alta|fecha añadido|fecha agregado; genres=género|géneros|categoría|categorías
+        tags=etiquetas|etiqueta|palabras clave; wish=deseo|deseado|lista de deseos; lentto=prestado a; lentsince=prestado el|fecha de préstamo; owned=en propiedad""",
     "it" to """
-        titel=titolo|titolo del libro; untertitel=sottotitolo; autoren=autore|autrice|autori|autore i|scrittore; reihe=serie|collana|saga|ciclo; band=volume|numero|vol|numero nella serie
-        beschreibung=descrizione|trama|sinossi|riassunto; anmerkung=note|nota|commento|commenti|recensione|la mia recensione; verlag=editore|casa editrice; erschienen=anno|anno di pubblicazione|data di pubblicazione|pubblicato
-        seiten=pagine|numero di pagine|n pagine; uebersetzer=traduttore|traduttrice|traduttori|traduzione; bewertung=valutazione|voto|il mio voto|stelle; gelesen=letto|letti; lesestatus=stato|stato di lettura|scaffale
-        sprache=lingua; format=formato|rilegatura; hinzugefuegt=aggiunto|aggiunto il|data di aggiunta|data aggiunta; genres=genere|generi|categoria|categorie; tags=etichette|etichetta|parole chiave
-        wunsch=desiderio|lista dei desideri; verliehenan=prestato a; verliehenam=prestato il|data prestito; besitz=posseduto""",
+        title=titolo|titolo del libro; subtitle=sottotitolo; authors=autore|autrice|autori|autore i|scrittore; series=serie|collana|saga|ciclo; volume=volume|numero|vol|numero nella serie
+        description=descrizione|trama|sinossi|riassunto; note=note|nota|commento|commenti|recensione|la mia recensione; publisher=editore|casa editrice; published=anno|anno di pubblicazione|data di pubblicazione|pubblicato
+        pages=pagine|numero di pagine|n pagine; translators=traduttore|traduttrice|traduttori|traduzione; rating=valutazione|voto|il mio voto|stelle; read=letto|letti; readstatus=stato|stato di lettura|scaffale
+        language=lingua; format=formato|rilegatura; added=aggiunto|aggiunto il|data di aggiunta|data aggiunta; genres=genere|generi|categoria|categorie; tags=etichette|etichetta|parole chiave
+        wish=desiderio|lista dei desideri; lentto=prestato a; lentsince=prestato il|data prestito; owned=posseduto""",
     "pt" to """
-        titel=título|título do livro; untertitel=subtítulo; autoren=autor|autora|autores|autor a|escritor; reihe=série|coleção|colecção|saga; band=volume|tomo|número|vol|número na série
-        beschreibung=descrição|sinopse|resumo; anmerkung=notas|anotações|comentário|comentários|resenha|minha resenha|observações; verlag=editora|editor; erschienen=ano|ano de publicação|data de publicação|publicado
-        seiten=páginas|número de páginas|n de páginas; uebersetzer=tradutor|tradutora|tradutores|tradução; bewertung=avaliação|classificação|nota|minha avaliação|estrelas; gelesen=lido|lidos
-        lesestatus=estado|status|estado de leitura|status de leitura|estante|prateleira; sprache=idioma|língua; format=formato|encadernação; hinzugefuegt=adicionado|adicionado em|data de adição; genres=gênero|género|gêneros|géneros|categoria|categorias
-        tags=etiquetas|etiqueta|marcadores|palavras chave; wunsch=desejo|desejado|lista de desejos; verliehenan=emprestado a|emprestado para; verliehenam=emprestado em|data de empréstimo; besitz=possuído""",
+        title=título|título do livro; subtitle=subtítulo; authors=autor|autora|autores|autor a|escritor; series=série|coleção|colecção|saga; volume=volume|tomo|número|vol|número na série
+        description=descrição|sinopse|resumo; note=notas|anotações|comentário|comentários|resenha|minha resenha|observações; publisher=editora|editor; published=ano|ano de publicação|data de publicação|publicado
+        pages=páginas|número de páginas|n de páginas; translators=tradutor|tradutora|tradutores|tradução; rating=avaliação|classificação|nota|minha avaliação|estrelas; read=lido|lidos
+        readstatus=estado|status|estado de leitura|status de leitura|estante|prateleira; language=idioma|língua; format=formato|encadernação; added=adicionado|adicionado em|data de adição; genres=gênero|género|gêneros|géneros|categoria|categorias
+        tags=etiquetas|etiqueta|marcadores|palavras chave; wish=desejo|desejado|lista de desejos; lentto=emprestado a|emprestado para; lentsince=emprestado em|data de empréstimo; owned=possuído""",
     "nl" to """
-        titel=titel|boektitel; untertitel=ondertitel; autoren=auteur|auteurs|schrijver|schrijfster|schrijvers; reihe=serie|reeks; band=deel|volume|nummer|deelnummer
-        beschreibung=beschrijving|samenvatting|flaptekst|omschrijving; anmerkung=notitie|notities|opmerking|opmerkingen|recensie|mijn recensie; verlag=uitgever|uitgeverij; erschienen=jaar|jaar van uitgave|publicatiejaar|publicatiedatum|verschenen|uitgavejaar
-        seiten=pagina s|paginas|aantal pagina s|aantal bladzijden|bladzijden; uebersetzer=vertaler|vertalers|vertaling|vertaald door; bewertung=beoordeling|waardering|mijn beoordeling|sterren; gelesen=gelezen
-        lesestatus=status|leesstatus|plank; sprache=taal; format=formaat|bindwijze|uitvoering; hinzugefuegt=toegevoegd|toegevoegd op|datum toegevoegd; genres=genre|categorie|categorieën; tags=labels|trefwoorden|trefwoord
-        wunsch=wens|verlanglijst; verliehenan=uitgeleend aan; verliehenam=uitgeleend op|uitleendatum; besitz=in bezit""",
+        title=titel|boektitel; subtitle=ondertitel; authors=auteur|auteurs|schrijver|schrijfster|schrijvers; series=serie|reeks; volume=deel|volume|nummer|deelnummer
+        description=beschrijving|samenvatting|flaptekst|omschrijving; note=notitie|notities|opmerking|opmerkingen|recensie|mijn recensie; publisher=uitgever|uitgeverij; published=jaar|jaar van uitgave|publicatiejaar|publicatiedatum|verschenen|uitgavejaar
+        pages=pagina s|paginas|aantal pagina s|aantal bladzijden|bladzijden; translators=vertaler|vertalers|vertaling|vertaald door; rating=beoordeling|waardering|mijn beoordeling|sterren; read=gelezen
+        readstatus=status|leesstatus|plank; language=taal; format=formaat|bindwijze|uitvoering; added=toegevoegd|toegevoegd op|datum toegevoegd; genres=genre|categorie|categorieën; tags=labels|trefwoorden|trefwoord
+        wish=wens|verlanglijst; lentto=uitgeleend aan; lentsince=uitgeleend op|uitleendatum; owned=in bezit""",
     "pl" to """
-        titel=tytuł|tytuł książki; untertitel=podtytuł; autoren=autor|autorzy|autorka|autor autorzy|pisarz; reihe=seria|cykl; band=tom|numer|numer tomu|część
-        beschreibung=opis|streszczenie; anmerkung=notatki|notatka|uwagi|komentarz|recenzja|moja recenzja; verlag=wydawnictwo|wydawca; erschienen=rok|rok wydania|data wydania|data publikacji
-        seiten=strony|liczba stron|stron; uebersetzer=tłumacz|tłumacze|tłumaczenie|przekład; bewertung=ocena|moja ocena|gwiazdki; gelesen=przeczytane|przeczytana|przeczytano; lesestatus=status|półka|stan
-        sprache=język; format=format|oprawa|okładka; hinzugefuegt=dodano|data dodania; genres=gatunek|gatunki|kategoria|kategorie; tags=tagi|etykiety|słowa kluczowe; wunsch=życzenie|lista życzeń
-        verliehenan=pożyczono|wypożyczono|pożyczone komu; verliehenam=data pożyczenia|data wypożyczenia; besitz=posiadam""",
+        title=tytuł|tytuł książki; subtitle=podtytuł; authors=autor|autorzy|autorka|autor autorzy|pisarz; series=seria|cykl; volume=tom|numer|numer tomu|część
+        description=opis|streszczenie; note=notatki|notatka|uwagi|komentarz|recenzja|moja recenzja; publisher=wydawnictwo|wydawca; published=rok|rok wydania|data wydania|data publikacji
+        pages=strony|liczba stron|stron; translators=tłumacz|tłumacze|tłumaczenie|przekład; rating=ocena|moja ocena|gwiazdki; read=przeczytane|przeczytana|przeczytano; readstatus=status|półka|stan
+        language=język; format=format|oprawa|okładka; added=dodano|data dodania; genres=gatunek|gatunki|kategoria|kategorie; tags=tagi|etykiety|słowa kluczowe; wish=życzenie|lista życzeń
+        lentto=pożyczono|wypożyczono|pożyczone komu; lentsince=data pożyczenia|data wypożyczenia; owned=posiadam""",
     "cs" to """
-        titel=název|název knihy|titul; untertitel=podtitul|podnázev; autoren=autor|autoři|autorka|spisovatel; reihe=série|edice|cyklus; band=díl|svazek|číslo|číslo dílu
-        beschreibung=popis|anotace|obsah; anmerkung=poznámka|poznámky|komentář|recenze|moje recenze; verlag=nakladatelství|nakladatel|vydavatel; erschienen=rok|rok vydání|datum vydání|vydáno
-        seiten=strany|počet stran|stran|stránky; uebersetzer=překladatel|překlad|přeložil; bewertung=hodnocení|moje hodnocení|hvězdičky; gelesen=přečteno|přečtená; lesestatus=stav|police
-        sprache=jazyk; format=formát|vazba; hinzugefuegt=přidáno|datum přidání; genres=žánr|žánry|kategorie; tags=štítky|štítek|klíčová slova; wunsch=přání|seznam přání; verliehenan=půjčeno|půjčeno komu; verliehenam=půjčeno dne|datum půjčení; besitz=vlastním""",
+        title=název|název knihy|titul; subtitle=podtitul|podnázev; authors=autor|autoři|autorka|spisovatel; series=série|edice|cyklus; volume=díl|svazek|číslo|číslo dílu
+        description=popis|anotace|obsah; note=poznámka|poznámky|komentář|recenze|moje recenze; publisher=nakladatelství|nakladatel|vydavatel; published=rok|rok vydání|datum vydání|vydáno
+        pages=strany|počet stran|stran|stránky; translators=překladatel|překlad|přeložil; rating=hodnocení|moje hodnocení|hvězdičky; read=přečteno|přečtená; readstatus=stav|police
+        language=jazyk; format=formát|vazba; added=přidáno|datum přidání; genres=žánr|žánry|kategorie; tags=štítky|štítek|klíčová slova; wish=přání|seznam přání; lentto=půjčeno|půjčeno komu; lentsince=půjčeno dne|datum půjčení; owned=vlastním""",
     "sv" to """
-        titel=titel|boktitel; untertitel=undertitel; autoren=författare|författarna; reihe=serie|bokserie; band=del|volym|nummer|band; beschreibung=beskrivning|sammanfattning|baksidestext
-        anmerkung=anteckning|anteckningar|kommentar|kommentarer|recension|min recension; verlag=förlag|utgivare; erschienen=år|utgivningsår|utgivningsdatum|utgiven; seiten=sidor|antal sidor|sidantal
-        uebersetzer=översättare|översättning|översatt av; bewertung=betyg|mitt betyg|stjärnor; gelesen=läst; lesestatus=status|hylla|lässtatus; sprache=språk; format=format|bandtyp; hinzugefuegt=tillagd|tillagt|datum tillagd
-        genres=genre|genrer|kategori|kategorier; tags=taggar|etiketter|nyckelord; wunsch=önskan|önskelista; verliehenan=utlånad till; verliehenam=utlånad|utlåningsdatum; besitz=ägd|äger""",
+        title=titel|boktitel; subtitle=undertitel; authors=författare|författarna; series=serie|bokserie; volume=del|volym|nummer|band; description=beskrivning|sammanfattning|baksidestext
+        note=anteckning|anteckningar|kommentar|kommentarer|recension|min recension; publisher=förlag|utgivare; published=år|utgivningsår|utgivningsdatum|utgiven; pages=sidor|antal sidor|sidantal
+        translators=översättare|översättning|översatt av; rating=betyg|mitt betyg|stjärnor; read=läst; readstatus=status|hylla|lässtatus; language=språk; format=format|bandtyp; added=tillagd|tillagt|datum tillagd
+        genres=genre|genrer|kategori|kategorier; tags=taggar|etiketter|nyckelord; wish=önskan|önskelista; lentto=utlånad till; lentsince=utlånad|utlåningsdatum; owned=ägd|äger""",
     "da" to """
-        titel=titel|bogtitel; untertitel=undertitel; autoren=forfatter|forfattere; reihe=serie|bogserie; band=bind|del|nummer; beschreibung=beskrivelse|resumé|bagsidetekst
-        anmerkung=note|noter|bemærkning|bemærkninger|kommentar|kommentarer|anmeldelse|min anmeldelse; verlag=forlag|udgiver; erschienen=år|udgivelsesår|udgivelsesdato|udgivet; seiten=sider|antal sider|sidetal
-        uebersetzer=oversætter|oversættelse|oversat af; bewertung=bedømmelse|vurdering|min vurdering|stjerner; gelesen=læst; lesestatus=status|hylde|læsestatus; sprache=sprog; format=format|indbinding; hinzugefuegt=tilføjet|dato tilføjet
-        genres=genre|genrer|kategori|kategorier; tags=mærker|etiketter|nøgleord; wunsch=ønske|ønskeliste; verliehenan=udlånt til; verliehenam=udlånt|udlånsdato; besitz=ejer|ejet""",
+        title=titel|bogtitel; subtitle=undertitel; authors=forfatter|forfattere; series=serie|bogserie; volume=bind|del|nummer; description=beskrivelse|resumé|bagsidetekst
+        note=note|noter|bemærkning|bemærkninger|kommentar|kommentarer|anmeldelse|min anmeldelse; publisher=forlag|udgiver; published=år|udgivelsesår|udgivelsesdato|udgivet; pages=sider|antal sider|sidetal
+        translators=oversætter|oversættelse|oversat af; rating=bedømmelse|vurdering|min vurdering|stjerner; read=læst; readstatus=status|hylde|læsestatus; language=sprog; format=format|indbinding; added=tilføjet|dato tilføjet
+        genres=genre|genrer|kategori|kategorier; tags=mærker|etiketter|nøgleord; wish=ønske|ønskeliste; lentto=udlånt til; lentsince=udlånt|udlånsdato; owned=ejer|ejet""",
     "no" to """
-        titel=tittel|boktittel; untertitel=undertittel; autoren=forfatter|forfattere; reihe=serie|bokserie; band=bind|del|nummer; beschreibung=beskrivelse|sammendrag|baksidetekst
-        anmerkung=notat|notater|merknad|merknader|kommentar|kommentarer|anmeldelse|min anmeldelse; verlag=forlag|utgiver; erschienen=år|utgivelsesår|utgivelsesdato|utgitt; seiten=sider|antall sider|sidetall
-        uebersetzer=oversetter|oversettelse|oversatt av; bewertung=vurdering|min vurdering|karakter|stjerner; gelesen=lest; lesestatus=status|hylle|lesestatus; sprache=språk; format=format|innbinding; hinzugefuegt=lagt til|dato lagt til
-        genres=sjanger|sjangere|kategori|kategorier; tags=etiketter|stikkord|nøkkelord; wunsch=ønske|ønskeliste; verliehenan=utlånt til; verliehenam=utlånt|utlånsdato; besitz=eier|eid""",
+        title=tittel|boktittel; subtitle=undertittel; authors=forfatter|forfattere; series=serie|bokserie; volume=bind|del|nummer; description=beskrivelse|sammendrag|baksidetekst
+        note=notat|notater|merknad|merknader|kommentar|kommentarer|anmeldelse|min anmeldelse; publisher=forlag|utgiver; published=år|utgivelsesår|utgivelsesdato|utgitt; pages=sider|antall sider|sidetall
+        translators=oversetter|oversettelse|oversatt av; rating=vurdering|min vurdering|karakter|stjerner; read=lest; readstatus=status|hylle|lesestatus; language=språk; format=format|innbinding; added=lagt til|dato lagt til
+        genres=sjanger|sjangere|kategori|kategorier; tags=etiketter|stikkord|nøkkelord; wish=ønske|ønskeliste; lentto=utlånt til; lentsince=utlånt|utlånsdato; owned=eier|eid""",
     "tr" to """
-        titel=başlık|kitap adı|kitap|eser adı; untertitel=alt başlık; autoren=yazar|yazarlar|yazar adı; reihe=seri|dizi; band=cilt|cilt no|sıra; beschreibung=açıklama|özet|tanıtım|arka kapak
-        anmerkung=not|notlar|notlarım|yorum|yorumlar|inceleme; verlag=yayınevi|yayıncı; erschienen=yıl|yayın yılı|basım yılı|yayın tarihi|basım tarihi; seiten=sayfa|sayfa sayısı|sayfalar; uebersetzer=çevirmen|çeviren|çeviri
-        bewertung=puan|puanım|değerlendirme|yıldız; gelesen=okundu|okudum; lesestatus=durum|okuma durumu|raf; sprache=dil; format=biçim|cilt tipi|format; hinzugefuegt=eklendi|eklenme tarihi|ekleme tarihi
-        genres=tür|türler|kategori|kategoriler; tags=etiket|etiketler|anahtar kelimeler; wunsch=istek|istek listesi; verliehenan=ödünç verilen|ödünç alan; verliehenam=ödünç tarihi; besitz=sahip""",
+        title=başlık|kitap adı|kitap|eser adı; subtitle=alt başlık; authors=yazar|yazarlar|yazar adı; series=seri|dizi; volume=cilt|cilt no|sıra; description=açıklama|özet|tanıtım|arka kapak
+        note=not|notlar|notlarım|yorum|yorumlar|inceleme; publisher=yayınevi|yayıncı; published=yıl|yayın yılı|basım yılı|yayın tarihi|basım tarihi; pages=sayfa|sayfa sayısı|sayfalar; translators=çevirmen|çeviren|çeviri
+        rating=puan|puanım|değerlendirme|yıldız; read=okundu|okudum; readstatus=durum|okuma durumu|raf; language=dil; format=biçim|cilt tipi|format; added=eklendi|eklenme tarihi|ekleme tarihi
+        genres=tür|türler|kategori|kategoriler; tags=etiket|etiketler|anahtar kelimeler; wish=istek|istek listesi; lentto=ödünç verilen|ödünç alan; lentsince=ödünç tarihi; owned=sahip""",
     "ru" to """
-        titel=название|название книги|заглавие; untertitel=подзаголовок; autoren=автор|авторы|автор ы|писатель; reihe=серия|цикл; band=том|номер|часть|номер в серии; beschreibung=описание|аннотация|содержание
-        anmerkung=заметки|заметка|примечание|примечания|комментарий|комментарии|рецензия|отзыв|мой отзыв; verlag=издательство|издатель; erschienen=год|год издания|год публикации|дата публикации|дата издания
-        seiten=страницы|страниц|количество страниц|число страниц|кол во страниц; uebersetzer=переводчик|переводчики|перевод; bewertung=оценка|моя оценка|рейтинг|звёзды; gelesen=прочитано|прочитана|прочитал
-        lesestatus=статус|статус чтения|полка; sprache=язык; format=формат|переплёт|обложка; hinzugefuegt=добавлено|дата добавления; genres=жанр|жанры|категория|категории; tags=теги|тег|метки|ключевые слова
-        wunsch=желание|список желаний; verliehenan=одолжено|кому одолжено; verliehenam=дата выдачи; besitz=в наличии""",
+        title=название|название книги|заглавие; subtitle=подзаголовок; authors=автор|авторы|автор ы|писатель; series=серия|цикл; volume=том|номер|часть|номер в серии; description=описание|аннотация|содержание
+        note=заметки|заметка|примечание|примечания|комментарий|комментарии|рецензия|отзыв|мой отзыв; publisher=издательство|издатель; published=год|год издания|год публикации|дата публикации|дата издания
+        pages=страницы|страниц|количество страниц|число страниц|кол во страниц; translators=переводчик|переводчики|перевод; rating=оценка|моя оценка|рейтинг|звёзды; read=прочитано|прочитана|прочитал
+        readstatus=статус|статус чтения|полка; language=язык; format=формат|переплёт|обложка; added=добавлено|дата добавления; genres=жанр|жанры|категория|категории; tags=теги|тег|метки|ключевые слова
+        wish=желание|список желаний; lentto=одолжено|кому одолжено; lentsince=дата выдачи; owned=в наличии""",
 )
 
 /** Values that mean something; compared like the column names. */

@@ -53,7 +53,7 @@ object CornerSearch {
             val provisional = without - further * g.further; if (reveal == null && provisional + g.tint + g.colorMin <= atLeast) return null
             val (t, foreign) = separation(tint, p, b, h, g); if (strict && t.min() < .2) return null
             val value = provisional + t.average() * g.tint + t.min() * g.colorMin - foreign * g.background
-            reveal?.invoke(dest(p), "${(value * 1000).toInt()} kanten ${s.map { (it * 100).toInt() }} weiter ${(further * 100).toInt()} form ${(form * 100).toInt()} schief ${(skew * 100).toInt()} farbe ${t.map { (it * 100).toInt() }} fremd ${(foreign * 100).toInt()}")
+            reveal?.invoke(dest(p), "${(value * 1000).toInt()} edges ${s.map { (it * 100).toInt() }} beyond ${(further * 100).toInt()} shape ${(form * 100).toInt()} skew ${(skew * 100).toInt()} colour ${t.map { (it * 100).toInt() }} foreign ${(foreign * 100).toInt()}")
             return value }
 
         /** Score of an arbitrary frame; null if it cannot be a book or extends outside the image. */

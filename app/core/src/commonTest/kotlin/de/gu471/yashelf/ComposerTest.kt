@@ -29,8 +29,8 @@ class ComposerTest {
         fun withSpot(mx: Int, my: Int) = PixelImage(IntArray(b * h) { val c = s.argb[it]; val f = (260 * exp(-((it % b - mx).toDouble().pow(2) + (it / b - my).toDouble().pow(2)) / 5000)).toInt(); fun k(w: Int): Int { return min(255, (c shr w and 255) + f) }; rgb(k(16), k(8), k(0)) }, b, h)
         val photos = listOf(withSpot(250, 300) to book, withSpot(600, 300) to withShadow, withSpot(600, 900) to book, withSpot(250, 900) to withShadow)
         val r = assertNotNull(Composer.fromPhotos(4, 1000) { photos[it] }); val finished = Dewarp.straighten(r.picture, r.corners, 1000); val expected = Dewarp.straighten(s, book, 1000, finished.width to finished.height)
-        assertEquals(.66f, finished.width / finished.height.toFloat(), .02f, "Schatten nicht abgeschnitten")
-        val wrongShare = lost(expected, finished); assertTrue(wrongShare < 1, "$wrongShare % falsch") }
+        assertEquals(.66f, finished.width / finished.height.toFloat(), .02f, "shadow not cut off")
+        val wrongShare = lost(expected, finished); assertTrue(wrongShare < 1, "$wrongShare % wrong") }
 
     @Test fun edgeStaysWithoutShadow() { val s = scene(); val e = corners(100, 100, 760, 1100); assertTrue(Tracking.distance(e, Shadow.without(s, e)) < .004f) }
 
@@ -38,7 +38,7 @@ class ComposerTest {
         fun e(u: Int, ho: Int) = listOf(Corner(100 / 899f, 100f / (ho - 1)), Corner(760 / 899f, 100f / (ho - 1)), Corner(760 / 899f, u / (ho - 1f)), Corner(100 / 899f, u / (ho - 1f)))
         val photos = listOf(shortened to e(995, 1000), s to book, s to book, s to book); val r = assertNotNull(Composer.fromPhotos(4, 1000) { photos[it] })
         val finished = Dewarp.straighten(r.picture, r.corners, 1000); val expected = Dewarp.straighten(s, book, 1000, finished.width to finished.height)
-        val wrongShare = lost(expected, finished); assertTrue(wrongShare < 1, "$wrongShare % falsch") }
+        val wrongShare = lost(expected, finished); assertTrue(wrongShare < 1, "$wrongShare % wrong") }
 
     /** Real case: the photo that was sharpest overall was blurred by rotation, so the author name at the bottom was unreadable. */
     @Test fun photoBlurredAtBottomOnlyIsNotPrimary() { val s = scene(); val book = corners(100, 100, 760, 1100)
@@ -47,7 +47,7 @@ class ComposerTest {
         val finished = Dewarp.straighten(r.picture, r.corners, 1000); val expected = Dewarp.straighten(s, book, 1000, finished.width to finished.height)
         // Edge strength in the bottom fifth, compared with the original
         fun edges(p: PixelImage): Double { var k = 0.0; for (y in p.height * 4 / 5 until p.height - 20) for (x in 20 until p.width - 20) k += abs((p.argb[y * p.width + x + 1] shr 8 and 255) - (p.argb[y * p.width + x - 1] shr 8 and 255)).toDouble().pow(2); return k }
-        val share = edges(finished) / edges(expected); assertTrue(share > .3, "unten nur $share der Kantenstärke") }
+        val share = edges(finished) / edges(expected); assertTrue(share > .3, "bottom only $share of the edge strength") }
 
     /** Photo test 30.12.2026: from a distance the book filled only about 8 % of the image and was considered too small; a piece of floor was taken instead. */
     @Test fun smallBookIsFound() { val z = Random(4); val p = PixelImage(IntArray(b * h) { i -> val x = i % b; val y = i / b; if (x in 330 until 560 && y in 430 until 780) rgb(40, 32, 42) else { val r = z.nextInt(-6, 7); rgb(200 + r, 172 + r, 132 + r) } }, b, h)

@@ -22,8 +22,8 @@ import java.util.concurrent.Executors
 class WifiOnPhone(c: Context, localDir: File, private val folder: Map<String, File>, private val before: () -> Unit, private val after: (String, Int, Int) -> Unit,
                   override val camera: @Composable (Modifier, (String) -> Unit) -> Unit) : WifiSync {
     override var pairings by mutableStateOf(emptyList<Pairing>()); private set
-    private val paired = Pairings(File(localDir, "wlan-kopplungen.tsv")) { pairings = it }.also { pairings = it.all }
-    private val identity by lazy { Identity.load(File(localDir, "wlan-ausweis.p12")) }
+    private val paired = Pairings(File(localDir, "wifi-pairings.tsv")) { pairings = it }.also { pairings = it.all }
+    private val identity by lazy { Identity.load(File(localDir, "wifi-identity.p12")) }
     private val nsd = c.getSystemService(NsdManager::class.java); private val worker = Executors.newSingleThreadExecutor()
     private var service: WifiServer? = null; private var announcement: NsdManager.RegistrationListener? = null   // only on the thread
     private var waiting: Pair<PairingCode, CompletableDeferred<String>>? = null; private var opened = false
@@ -33,10 +33,10 @@ class WifiOnPhone(c: Context, localDir: File, private val folder: Map<String, Fi
     private fun updateService() {
         val expected = opened && (waiting != null || paired.all.isNotEmpty())
         if (!expected) { announcement?.let { runCatching { nsd.unregisterService(it) } }; announcement = null; service?.close(); service = null }
-        else if (service == null) { service = WifiServer(identity, paired, folder, Build.MODEL, before = before, after = after, errorText = { Log.w("yashelf", "WLAN-Anruf: $it") })
+        else if (service == null) { service = WifiServer(identity, paired, folder, Build.MODEL, before = before, after = after, errorText = { Log.w("yashelf", "Wi-Fi call: $it") })
             announcement = object : NsdManager.RegistrationListener {
-                override fun onServiceRegistered(i: NsdServiceInfo) { Log.i("yashelf", "WLAN bereit") }
-                override fun onRegistrationFailed(i: NsdServiceInfo, f: Int) { Log.e("yashelf", "WLAN-Ansage fehlgeschlagen: $f") }
+                override fun onServiceRegistered(i: NsdServiceInfo) { Log.i("yashelf", "Wi-Fi ready") }
+                override fun onRegistrationFailed(i: NsdServiceInfo, f: Int) { Log.e("yashelf", "Wi-Fi announcement failed: $f") }
                 override fun onServiceUnregistered(i: NsdServiceInfo) {}
                 override fun onUnregistrationFailed(i: NsdServiceInfo, f: Int) {}
             }.also { nsd.registerService(NsdServiceInfo().apply { serviceName = "YAShelf"; serviceType = Wifi.SERVICE; port = Wifi.PORT }, NsdManager.PROTOCOL_DNS_SD, it) } }

@@ -8,7 +8,7 @@ class Mapping(private val m: DoubleArray) {
     operator fun invoke(x: Double, y: Double): Pair<Double, Double> { val w = m[6] * x + m[7] * y + m[8]; return (m[0] * x + m[1] * y + m[2]) / w to (m[3] * x + m[4] * y + m[5]) / w }
 
     /** First [before], then this one. */
-    infix fun dest(before: Mapping): Mapping { val o = before.m; return Mapping(DoubleArray(9) { i -> val z = i / 3 * 3; val s = i % 3; m[z] * o[s] + m[z + 1] * o[s + 3] + m[z + 2] * o[s + 6] }) }
+    infix fun after(before: Mapping): Mapping { val o = before.m; return Mapping(DoubleArray(9) { i -> val z = i / 3 * 3; val s = i % 3; m[z] * o[s] + m[z + 1] * o[s + 3] + m[z + 2] * o[s + 6] }) }
     fun inverse(): Mapping? { val (a, b, c, d, e) = m; val f = m[5]; val g = m[6]; val h = m[7]; val i = m[8]; val det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g); if (abs(det) < 1e-12) return null
         return Mapping(doubleArrayOf(e * i - f * h, c * h - b * i, b * f - c * e, f * g - d * i, a * i - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d)) }
 
@@ -60,10 +60,10 @@ object ImageRegistration {
         }
         // Individual patches lock onto the wrong spot (identical letters, color gradient): take the mapping that most of them agree with
         fun agrees(l: Mapping, p: DoubleArray, t: Double) = l(p[0], p[1]).let { (u, v) -> hypot(u - p[2], v - p[3]) < t }
-        val z = Random(1); var good = emptyList<DoubleArray>(); if (pairsList.size < 8) { logSink?.invoke("    Stufe ${a.b}: nur ${pairsList.size} Felder"); return null }
+        val z = Random(1); var good = emptyList<DoubleArray>(); if (pairsList.size < 8) { logSink?.invoke("    Level ${a.b}: only ${pairsList.size} tiles"); return null }
         repeat(400) { val l = Mapping.through(List(4) { pairsList[z.nextInt(pairsList.size)] }) ?: return@repeat; val here = pairsList.filter { agrees(l, it, 2.5) }; if (here.size > good.size) good = here }
         repeat(3) { val l = Mapping.through(good) ?: return null; good = pairsList.filter { agrees(l, it, 2.5) } }
-        logSink?.invoke("    Stufe ${a.b}: ${pairsList.size} Felder, ${good.size} stimmig")
+        logSink?.invoke("    Level ${a.b}: ${pairsList.size} tiles, ${good.size} consistent")
         if (good.size < max(8, pairsList.size * 35 / 100)) return null
         return Mapping.through(good.map { doubleArrayOf(it[0] / a.b, it[1] / a.h, it[2] / c.b, it[3] / c.h) })
     }

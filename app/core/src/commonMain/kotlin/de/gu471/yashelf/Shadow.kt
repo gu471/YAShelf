@@ -26,7 +26,7 @@ object Shadow {
         fun borderScan(depth: Float, probe: (Float, Float) -> FloatArray): Pair<Float, Float>? {
             val stride = max(1f, depth * .005f); val reach = depth * .24f; val depths = FloatArray(N) { k -> val t = (k + .5f) / N; var d = 0f; var differs = 0
                 var lastOne = 0f; while (d < reach && differs < 3) { if (isShadow(probe(t, d))) { lastOne = d + stride; differs = 0 } else differs++; d += stride }; lastOne }
-            ImageRegistration.logSink?.invoke("    Schatten: " + depths.filterIndexed { i, _ -> i % 4 == 0 }.joinToString(" ") { (it / depth * 1000).toInt().toString() })
+            ImageRegistration.logSink?.invoke("    Shadow: " + depths.filterIndexed { i, _ -> i % 4 == 0 }.joinToString(" ") { (it / depth * 1000).toInt().toString() })
             val tolerance = depth * .012f; var best = 0; var choice: Pair<Float, Float>? = null
             for (i in 0 until N / 2 step 2) for (j in N / 2 until N step 2) { val m = (depths[j] - depths[i]) / (j - i); val a = depths[i] - m * (i + .5f); if (abs(m * N) > depth * .1f) continue
                 val n = (0 until N).count { abs(a + m * (it + .5f) - depths[it]) < tolerance }; if (n > best) { best = n; choice = a to a + m * N } }

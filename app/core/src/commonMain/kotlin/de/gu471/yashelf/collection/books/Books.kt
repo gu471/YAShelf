@@ -3,47 +3,47 @@ package de.gu471.yashelf.collection.books
 import de.gu471.yashelf.*
 
 /** The collection "Books" – also the template for others. */
-object Books : CollectionType("buecher", "Buch", "Bücher") {
-    val ISBN = Field("isbn", "ISBN", input = false, info = true); val AUTHORS = Field("autoren", "Autoren", Kind.LIST); val TRANSLATORS = Field("uebersetzer", "Übersetzung", Kind.LIST, info = true)
-    val PUBLISHER = Field("verlag", "Verlag", info = true); val PAGES = Field("seiten", "Seiten", Kind.NUMERIC, info = true); val READ = Field("gelesen", "Gelesen", Kind.YES_NO, input = false)
-    val LANGUAGE = Field("sprache", "Sprache", input = false, searchable = false); val FORMAT = Field("format", "Format", input = false, searchable = false)
+object Books : CollectionType("books", "Book", "Books") {
+    val ISBN = Field("isbn", "ISBN", input = false, info = true); val AUTHORS = Field("authors", "Authors", Kind.LIST); val TRANSLATORS = Field("translators", "Translation", Kind.LIST, info = true)
+    val PUBLISHER = Field("publisher", "Publisher", info = true); val PAGES = Field("pages", "Pages", Kind.NUMERIC, info = true); val READ = Field("read", "Read", Kind.YES_NO, input = false)
+    val LANGUAGE = Field("language", "Language", input = false, searchable = false); val FORMAT = Field("format", "Format", input = false, searchable = false)
 
-    override val fields = listOf(Field.TITLE, Field.SUBTITLE, AUTHORS, Field.SERIES, Field.BAND, Field.DESCRIPTION.withName("Klappentext"), Field.NOTE, PUBLISHER, Field.PUBLISHED, PAGES, TRANSLATORS,
+    override val fields = listOf(Field.TITLE, Field.SUBTITLE, AUTHORS, Field.SERIES, Field.VOLUME, Field.DESCRIPTION.withName("Blurb"), Field.NOTE, PUBLISHER, Field.PUBLISHED, PAGES, TRANSLATORS,
         Field.RATING, ISBN, READ, LANGUAGE, FORMAT, Field.TEXT_PHOTO) + Field.ADMIN_FIELDS
     override val number = ISBN
     override fun parseNumber(text: String) = Isbn.read(text)
     override fun numberFromText(text: String) = Isbn.fromText(text)
     override val numberInText = true
     override fun entryId(number: String) = Isbn.entryId(number)   // older than the collections, must not change
-    override val statusFlag = StatusFlag(READ, "Gelesen", "Ungelesen")
+    override val statusFlag = StatusFlag(READ, "Read", "Unread")
     override val peopleField = AUTHORS
     override val genres = DEFAULT_GENRES
-    override val genreVocabulary = mapOf("Science-Fiction" to "sci fi|scifi|sf|sciencefiction|ciencia ficción|fantascienza|ficção científica|fantastyka naukowa|bilim kurgu|научная фантастика|фантастика", "Fantasy" to "fantasía|fantasia|fantezi|fantastik|фэнтези",
-        "Krimi" to "kriminalroman|policier|roman policier|novela negra|policíaca|policiaco|giallo|policial|misdaad|detective|kryminał|detektivka|deckare|krim|polisiye|детектив", "Horror" to "horreur|terror|orrore|skräck|korku|ужасы",
-        "Abenteuer" to "aventure|aventures|aventura|aventuras|avventura|avontuur|przygodowa|dobrodružství|äventyr|eventyr|macera|приключения", "Klassiker" to "klassik|classic|classique|classiques|clásicos|classici|clássicos|klassiekers|klasyka|klasika|klasik|классика",
-        "Sachbuch" to "sachbücher|nonfiction|no ficción|saggistica|não ficção|non fictie|literatura faktu|literatura faktu|facklitteratur|faglitteratur|sakprosa|документальная литература").flatMap { (g, n) -> n.split('|').map { sortForm(it) to g } }.toMap()
-    override fun splitTitle(title: String) = if ('#' !in title) emptyMap() else Cleanup.title(title, "", "", "").let { t -> if (t.series.isEmpty()) emptyMap() else mapOf(Field.TITLE to t.title, Field.SERIES to t.series, Field.BAND to t.volume) }
+    override val genreVocabulary = mapOf("Science Fiction" to "sci fi|scifi|sf|sciencefiction|ciencia ficción|fantascienza|ficção científica|fantastyka naukowa|bilim kurgu|научная фантастика|фантастика", "Fantasy" to "fantasía|fantasia|fantezi|fantastik|фэнтези",
+        "Crime" to "kriminalroman|policier|roman policier|novela negra|policíaca|policiaco|giallo|policial|misdaad|detective|kryminał|detektivka|deckare|krim|polisiye|детектив", "Horror" to "horreur|terror|orrore|skräck|korku|ужасы",
+        "Adventure" to "aventure|aventures|aventura|aventuras|avventura|avontuur|przygodowa|dobrodružství|äventyr|eventyr|macera|приключения", "Classics" to "klassik|classic|classique|classiques|clásicos|classici|clássicos|klassiekers|klasyka|klasika|klasik|классика",
+        "Non-fiction" to "sachbücher|nonfiction|no ficción|saggistica|não ficção|non fictie|literatura faktu|literatura faktu|facklitteratur|faglitteratur|sakprosa|документальная литература").flatMap { (g, n) -> n.split('|').map { sortForm(it) to g } }.toMap()
+    override fun splitTitle(title: String) = if ('#' !in title) emptyMap() else Cleanup.title(title, "", "", "").let { t -> if (t.series.isEmpty()) emptyMap() else mapOf(Field.TITLE to t.title, Field.SERIES to t.series, Field.VOLUME to t.volume) }
     override val fromNetwork = true
-    override val workFields = listOf(Field.TITLE, Field.SUBTITLE, AUTHORS, Field.SERIES, Field.BAND, LANGUAGE)
+    override val workFields = listOf(Field.TITLE, Field.SUBTITLE, AUTHORS, Field.SERIES, Field.VOLUME, LANGUAGE)
 
-    val BY_AUTHOR = Sorting.byPerson("Autor", AUTHORS); val BY_PUBLISHER = Sorting.dest(PUBLISHER); val BY_PAGES = Sorting.dest(PAGES)
-    override val sortings = listOf(Sorting.TITLE, BY_AUTHOR, Sorting.SERIES, BY_PUBLISHER, Sorting.PUBLISHED, BY_PAGES, Sorting.GENRE, Sorting.dest(READ), Sorting.RATING, Sorting.ADDED)
+    val BY_AUTHOR = Sorting.byPerson("Author", AUTHORS); val BY_PUBLISHER = Sorting.by(PUBLISHER); val BY_PAGES = Sorting.by(PAGES)
+    override val sortings = listOf(Sorting.TITLE, BY_AUTHOR, Sorting.SERIES, BY_PUBLISHER, Sorting.PUBLISHED, BY_PAGES, Sorting.GENRE, Sorting.by(READ), Sorting.RATING, Sorting.ADDED)
 
     override val texts = object : Wording(this) {
-        override val search get() = tr("Titel, Autor, Reihe, Tag, ISBN …")
-        override val noHit get() = tr("Kein Buch passt zu Suche und Filter.")
-        override val person get() = tr("Autor")
-        override val withoutPerson get() = tr("Autor unbekannt")
-        override val newHint get() = tr("ISBN eingeben, mit oder ohne Striche. Titel, Klappentext und Cover kommen aus dem Netz.")
+        override val search get() = tr("Title, author, series, tag, ISBN …")
+        override val noHit get() = tr("No book matches the search and filters.")
+        override val person get() = tr("Author")
+        override val withoutPerson get() = tr("Unknown author")
+        override val newHint get() = tr("Enter the ISBN, with or without hyphens. Title, blurb and cover come from the internet.")
         override val numberExample get() = "978 …"
-        override val networkNotice get() = tr("Cover und Klappentexte kommen aus dem Netz. Die Rechte liegen bei den Verlagen: bitte nur für die eigene Sammlung nutzen, nicht veröffentlichen.")
-        override val deleteQuestion get() = tr("Dieses Buch wirklich löschen?")
-        override val scanHintText get() = tr("Barcode auf der Rückseite vor die Kamera halten, ein Buch nach dem anderen.")
+        override val networkNotice get() = tr("Covers and blurbs come from the internet. The publishers hold the rights: please use them for your own collection only and do not publish them.")
+        override val deleteQuestion get() = tr("Really delete this book?")
+        override val scanHintText get() = tr("Hold the barcode on the back in front of the camera, one book after another.")
     }
 }
 
-val DEFAULT_GENRES = listOf("Science-Fiction", "Space Opera", "Fantasy", "Thriller", "Krimi", "Horror", "Abenteuer",
-    "Klassiker", "Sachbuch", "True Crime", "Unterhaltung")
+val DEFAULT_GENRES = listOf("Science Fiction", "Space Opera", "Fantasy", "Thriller", "Crime", "Horror", "Adventure",
+    "Classics", "Non-fiction", "True Crime", "General fiction")
 
 /** Convenient handling of books in the source code of this module. */
 typealias Book = Item
@@ -53,12 +53,12 @@ fun Book(id: String, isbn: String = "", title: String = "", subtitle: String = "
          note: String = "", genres: List<String> = emptyList(), tags: List<String> = emptyList(), rating: Double? = null, added: String = "", cover: String = "",
          keywords: List<String> = emptyList(), textPhoto: String = ""): Book = Item(id, mapOf(
     Books.ISBN to isbn, Field.TITLE to title, Field.SUBTITLE to subtitle, Books.AUTHORS to authors.joinedText(), Books.TRANSLATORS to translators.joinedText(), Books.PUBLISHER to publisher,
-    Field.PUBLISHED to published, Books.PAGES to (pages?.toString() ?: ""), Books.LANGUAGE to language, Books.FORMAT to format, Field.SERIES to series, Field.BAND to volume,
-    Field.DESCRIPTION to description, Books.READ to if (isRead) "ja" else "", Field.NOTE to note, Field.GENRES to genres.joinedText(), Field.TAGS to tags.joinedText(),
+    Field.PUBLISHED to published, Books.PAGES to (pages?.toString() ?: ""), Books.LANGUAGE to language, Books.FORMAT to format, Field.SERIES to series, Field.VOLUME to volume,
+    Field.DESCRIPTION to description, Books.READ to if (isRead) "yes" else "", Field.NOTE to note, Field.GENRES to genres.joinedText(), Field.TAGS to tags.joinedText(),
     Field.RATING to (rating?.toString() ?: ""), Field.ADDED to added, Field.COVER to cover, Field.KEYWORDS to keywords.joinedText(), Field.TEXT_PHOTO to textPhoto))
 
 val Book.isbn get() = this[Books.ISBN]; val Book.authors get() = listing(Books.AUTHORS); val Book.translators get() = listing(Books.TRANSLATORS); val Book.publisher get() = this[Books.PUBLISHER]
-val Book.pages get() = this[Books.PAGES].toIntOrNull(); val Book.isRead get() = this[Books.READ] == "ja"
+val Book.pages get() = this[Books.PAGES].toIntOrNull(); val Book.isRead get() = this[Books.READ] == "yes"
 
 object Isbn {
     /** ISBN-13 without hyphens, otherwise null. Also accepts ISBN-10; other barcodes (price, magazine) fall through. */

@@ -13,7 +13,7 @@ import kotlin.test.*
 class ViewfinderImagesTest {
     private fun checkNow(name: String, b: BufferedImage, truth: List<Corner>) {
         val e = CornerSearch.locate(PixelImage(b.getRGB(0, 0, b.width, b.height, null, 0, b.width), b.width, b.height), exact = false)
-        val d = Tracking.distance(assertNotNull(e, "$name: nichts gefunden"), truth); assertTrue(d < .07f, "$name: Ecke $d daneben") }
+        val d = Tracking.distance(assertNotNull(e, "$name: nothing found"), truth); assertTrue(d < .07f, "$name: corner $d off") }
 
     private fun painted(corners: List<Pair<Int, Int>>, seed: Int): Pair<BufferedImage, List<Corner>> {
         val b = BufferedImage(380, 507, BufferedImage.TYPE_INT_RGB); val g = b.createGraphics(); val z = Random(seed); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
@@ -28,10 +28,10 @@ class ViewfinderImagesTest {
         val r = z.asJavaRandom(); for (y in 0 until 507) for (x in 0 until 380) { val c = Color(b.getRGB(x, y)); val k = (r.nextGaussian() * 5).toInt(); val w = { v: Int -> (v + k).coerceIn(0, 255) }; b.setRGB(x, y, Color(w(c.red), w(c.green), w(c.blue)).rgb) }
         return b to corners.map { Corner(it.first / 379f, it.second / 506f) } }
 
-    @Test fun paintedBooks() { for ((i, e) in listOf(listOf(168 to 69, 306 to 72, 317 to 292, 158 to 288), listOf(140 to 77, 267 to 70, 287 to 272, 146 to 279), listOf(110 to 110, 262 to 114, 270 to 338, 104 to 342)).withIndex()) painted(e, i).let { (b, w) -> checkNow("Bild $i", b, w) } }
+    @Test fun paintedBooks() { for ((i, e) in listOf(listOf(168 to 69, 306 to 72, 317 to 292, 158 to 288), listOf(140 to 77, 267 to 70, 287 to 272, 146 to 279), listOf(110 to 110, 262 to 114, 270 to 338, 104 to 342)).withIndex()) painted(e, i).let { (b, w) -> checkNow("Image $i", b, w) } }
 
     /** Own recordings that don't belong in the repo: folder with JPGs and `corners.tsv` (name, tab, four corners "x,y" from 0 to 1). */
-    @Test fun ownShots() { val o = System.getenv("YASHELF_AUFNAHMEN")?.let(::File)?.takeIf { it.isDirectory } ?: return
-        val rows = File(o, "ecken.tsv").readLines().filter { it.isNotBlank() }; assertTrue(rows.isNotEmpty())
+    @Test fun ownShots() { val o = System.getenv("YASHELF_RECORDINGS")?.let(::File)?.takeIf { it.isDirectory } ?: return
+        val rows = File(o, "corners.tsv").readLines().filter { it.isNotBlank() }; assertTrue(rows.isNotEmpty())
         for (z in rows) { val (n, e) = z.split('\t'); checkNow(n, ImageIO.read(File(o, "$n.jpg")), e.split(' ').map { p -> p.split(',').let { Corner(it[0].toFloat(), it[1].toFloat()) } }) } }
 }

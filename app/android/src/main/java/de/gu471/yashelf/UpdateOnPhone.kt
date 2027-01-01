@@ -16,26 +16,26 @@ internal object Installation { var reveal: ((Intent) -> Unit)? = null; var opene
 
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) { val s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        when (s) { PackageInstaller.STATUS_SUCCESS -> Log.i("yashelf", "Update installiert")
+        when (s) { PackageInstaller.STATUS_SUCCESS -> Log.i("yashelf", "Update installed")
             PackageInstaller.STATUS_PENDING_USER_ACTION -> { @Suppress("DEPRECATION") val question = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT); if (question != null) Installation.reveal?.invoke(question) ?: run { Installation.opened = question } }
-            else -> { val t = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "$s"; Log.w("yashelf", "Update nicht installiert: $t"); Installation.errorText?.invoke(t) } } }
+            else -> { val t = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "$s"; Log.w("yashelf", "Update not installed: $t"); Installation.errorText?.invoke(t) } } }
 }
 
-class UpdateOnPhone(private val c: Context, settings: Settings) : Updater(settings, File(c.filesDir, "lokal/update-gefunden"), "apk", File(c.cacheDir, "update")) {
+class UpdateOnPhone(private val c: Context, settings: Settings) : Updater(settings, File(c.filesDir, "local/update-found"), "apk", File(c.cacheDir, "update")) {
     override val canInstall = true
     private val installerService = c.packageManager.packageInstaller; private var installSession: Int? = null
     init { installerService.mySessions.forEach { runCatching { installerService.abandonSession(it.sessionId) } }   // Leftovers of an aborted update
-        Installation.errorText = { installSession = null; state = UpdateState.Failure(tr("Update nicht installiert: {0}", it)) } }
+        Installation.errorText = { installSession = null; state = UpdateState.Failure(tr("Update not installed: {0}", it)) } }
 
     override fun prepare(file: File, version: String): UpdateState.Ready {
         val p = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(c.packageName); setSize(file.length()); if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED) }
         val nr = installerService.createSession(p)
         try { installerService.openSession(nr).use { s -> s.openWrite("yashelf.apk", 0, file.length()).use { output -> file.inputStream().use { it.copyTo(output) }; s.fsync(output) } } } catch (e: Exception) { installerService.abandonSession(nr); throw java.io.IOException(e.message, e) }
-        installSession = nr; file.delete(); return UpdateState.Ready(version, if (autoInstall) tr("Installiert wird, sobald du die App verlässt.") else "", true)
+        installSession = nr; file.delete(); return UpdateState.Ready(version, if (autoInstall) tr("It will be installed when you leave the app.") else "", true)
     }
     override fun install() { val nr = installSession ?: return; installSession = null
         try { val report = PendingIntent.getBroadcast(c, nr, Intent(c, InstallReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            installerService.openSession(nr).use { it.commit(report.intentSender) }; state = UpdateState.Idle } catch (e: Exception) { Log.e("yashelf", "Update", e); state = UpdateState.Failure(tr("Update nicht installiert: {0}", e.message)) } }
+            installerService.openSession(nr).use { it.commit(report.intentSender) }; state = UpdateState.Idle } catch (e: Exception) { Log.e("yashelf", "Update", e); state = UpdateState.Failure(tr("Update not installed: {0}", e.message)) } }
     /** When leaving: Android kills the app to replace it, which would be annoying in the middle of typing something. */
     fun onLeave() { if (autoInstall && state is UpdateState.Ready) install() }
 

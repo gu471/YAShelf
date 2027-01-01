@@ -15,7 +15,7 @@ fun Library.toCsv(separator: Char = if (Language.isGerman) ';' else ','): String
         f == Field.GENRES -> e.genres.joinToString(", ", transform = collection::genreLabel)
         f.kind == Kind.DATE -> e[f]                                                            // YYYY-MM-DD can be sorted in any spreadsheet
         f.kind == Kind.RATING -> if (Language.isGerman) e[f].replace('.', ',') else e[f]
-        f.kind == Kind.YES_NO -> if (e[f] == "ja") tr("Ja").lowercase() else ""
+        f.kind == Kind.YES_NO -> if (e[f] == "yes") tr("Yes").lowercase() else ""
         else -> f.displayText(e[f]) }
     return "\uFEFF" + (listOf(fields.map { cell(it.name) }) + Listing.sortedItems(all, Sorting.TITLE).map { e -> fields.map { cell(value(e, it)) } }).joinToString("") { it.joinToString(separator.toString()) + "\r\n" }
 }

@@ -17,19 +17,19 @@ private fun finished(n: Int, height: Int, f: List<Pair<PixelImage, List<Corner>>
 /** Recorded four-dot photos from a folder; older ones have the frames only in `uiScope.tsv`. */
 class Composition(private val o: File) {
     private fun corners(t: String) = t.split(' ').map { p -> p.split(',').let { Corner(it[0].toFloat(), it[1].toFloat()) } }
-    val corners = File(o, "fotos.tsv").let { f -> if (f.exists()) f.readLines().map { corners(it.split('\t')[1]) } else File(o, "ablauf.tsv").readLines().map { it.split('\t') }.filter { it.getOrNull(5) == "true" }.map { corners(it[2]) } }
-    private fun photo(i: Int): PixelImage { val b = ImageIO.read(File(o, "foto${i + 1}.jpg")); val rotated = b.width > b.height; val br = if (rotated) b.height else b.width; val ho = if (rotated) b.width else b.height
+    val corners = File(o, "photos.tsv").let { f -> if (f.exists()) f.readLines().map { corners(it.split('\t')[1]) } else File(o, "trace.tsv").readLines().map { it.split('\t') }.filter { it.getOrNull(5) == "true" }.map { corners(it[2]) } }
+    private fun photo(i: Int): PixelImage { val b = ImageIO.read(File(o, "photo${i + 1}.jpg")); val rotated = b.width > b.height; val br = if (rotated) b.height else b.width; val ho = if (rotated) b.width else b.height
         val k = BufferedImage(2400, 3200, BufferedImage.TYPE_INT_RGB); k.createGraphics().apply { setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR); scale(2400.0 / br, 3200.0 / ho); if (rotated) { translate(br, 0); rotate(PI / 2) }; drawImage(b, 0, 0, null) }; return points(k) }
     fun composePhotos(): Composer.ActionResult? { val pictures = List(corners.size) { photo(it) }; return Composer.fromPhotos(corners.size, 2000) { pictures[it] to corners[it] } }
 }
 
 /** Re-stitches recorded four-dot photos (folder `debug/<timestamp>` from the phone), for viewing: proposal drawn in and cropped. */
 fun composeProbe(output: File, folder: List<File>) { output.mkdirs(); ImageRegistration.logSink = ::println
-    for (o in folder) { val t = System.nanoTime(); val r = Composition(o).composePhotos()!!; println("${o.name}: ${(System.nanoTime() - t) / 1_000_000} ms, Zuschnitt ${r.corners.map { "%.3f,%.3f".format(it.x, it.y) }}"); deposit(r, output, o.name) } }
+    for (o in folder) { val t = System.nanoTime(); val r = Composition(o).composePhotos()!!; println("${o.name}: ${(System.nanoTime() - t) / 1_000_000} ms, crop ${r.corners.map { "%.3f,%.3f".format(it.x, it.y) }}"); deposit(r, output, o.name) } }
 
 internal fun deposit(r: Composer.ActionResult, output: File, name: String): PixelImage { val finished = Dewarp.straighten(r.picture, r.corners, 2000)
     val full = picture(r.picture); full.createGraphics().apply { color = Color.GREEN; stroke = BasicStroke(3f); for (i in 0..3) { val a = r.corners[i]; val b = r.corners[(i + 1) % 4]; drawLine((a.x * full.width).toInt(), (a.y * full.height).toInt(), (b.x * full.width).toInt(), (b.y * full.height).toInt()) } }
-    ImageIO.write(full, "png", File(output, "$name-voll.png")); ImageIO.write(picture(finished), "jpg", File(output, "$name.jpg")); return finished }
+    ImageIO.write(full, "png", File(output, "$name-full.png")); ImageIO.write(picture(finished), "jpg", File(output, "$name.jpg")); return finished }
 
 /** Four photos from slightly different positions, each with the glare spot in a different place, different exposure and noise. */
 private fun photos(c: BufferedImage, z: Random): List<Pair<PixelImage, List<Corner>>> = (0..3).map { n ->
@@ -54,12 +54,12 @@ fun glareProbe(cover: File, output: File?, text: String) {
         val d = (0 until p.argb.size step 13).map { (p.argb[it] shr 8 and 255) - (r.getRGB(it % p.width, it / p.width) shr 8 and 255) }; val m = d.sorted()[d.size / 2]; return d.count { abs(it - m) > 45 } * 100.0 / d.size }
     for ((n, d) in cover.listFiles { f -> f.extension == "jpg" }!!.sorted().filterIndexed { i, _ -> i % 4 == 0 }.withIndex()) { val c = ImageIO.read(d); val f = photos(c, Random(n))
         val first = finished(1, 1200, f); val t = System.nanoTime(); val all = finished(4, 1200, f); timestamp += (System.nanoTime() - t) / 1_000_000
-        single += errorText(first, c); fours += errorText(all, c); if (n < 3 && output != null) { ImageIO.write(picture(first), "png", File(output, "$n-einzeln.png")); ImageIO.write(picture(all), "png", File(output, "$n-vier.png")) } }
-    println("Cover, deutlich falsche Bildpunkte: ein Foto ${single.map { "%.1f".format(it) }} %\n  vier Fotos ${fours.map { "%.1f".format(it) }} %, Zeit ${timestamp.sorted()[timestamp.size / 2]} ms")
+        single += errorText(first, c); fours += errorText(all, c); if (n < 3 && output != null) { ImageIO.write(picture(first), "png", File(output, "$n-single.png")); ImageIO.write(picture(all), "png", File(output, "$n-four.png")) } }
+    println("Cover, clearly wrong pixels: one photo ${single.map { "%.1f".format(it) }} %\n  four photos ${fours.map { "%.1f".format(it) }} %, time ${timestamp.sorted()[timestamp.size / 2]} ms")
     val s = BufferedImage(1300, 2000, BufferedImage.TYPE_INT_RGB); s.createGraphics().apply { setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); color = Color(60, 30, 50); fillRect(0, 0, 1300, 2000); color = Color(235, 235, 235); font = Font("SansSerif", Font.PLAIN, 40); var y = 300
         var row = ""; for (w in text.replace('\n', ' ').split(' ') + "\u0000") if (w == "\u0000" || fontMetrics.stringWidth("$row $w") > 1060) { drawString(row, 120, y); y += 56; row = w } else row = "$row $w".trim() }
     fun words(x: String) = sortForm(x).split(' ').filter { it.length > 1 }
     val expected = words(text)
     val f = photos(s, Random(5)); for (n in listOf(1, 4)) { val p = finished(n, 2400, f); val d = ByteArrayOutputStream().also { ImageIO.write(picture(p), "jpg", it) }.toByteArray(); output?.let { File(it, "text-$n.jpg").writeBytes(d) }
-        val present = words(ocr(d)).groupingBy { it }.eachCount().toMutableMap(); println("Rückseite mit $n Foto(s): ${expected.count { w -> (present[w] ?: 0).let { if (it > 0) { present[w] = it - 1; true } else false } }} von ${expected.size} Wörtern gelesen") }
+        val present = words(ocr(d)).groupingBy { it }.eachCount().toMutableMap(); println("Back cover with $n photo(s): ${expected.count { w -> (present[w] ?: 0).let { if (it > 0) { present[w] = it - 1; true } else false } }} of ${expected.size} words read") }
 }

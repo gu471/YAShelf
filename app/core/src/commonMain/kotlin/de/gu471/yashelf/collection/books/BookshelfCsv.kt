@@ -16,10 +16,10 @@ object BookshelfCsv {
         val t = text.removePrefix("\uFEFF").replace("\r\n", "\n")
         val columns = t.substringBefore('\n').split(',').map { it.trim('"') }
         val beforeText = columns.indexOf("Description")
-        if (beforeText < 0 || columns.last() != "Date added" || beforeText != columns.size - 2) throw Failure("Kein Bookshelf-Export (Spalten passen nicht)")
+        if (beforeText < 0 || columns.last() != "Date added" || beforeText != columns.size - 2) throw Failure("Not a Bookshelf export (columns do not match)")
         val rest = t.substringAfter('\n')
         val start = ENTRY_START.findAll(rest).map { it.range.first }.toList()
-        if (start.isEmpty() || rest.substring(0, start[0]).isNotBlank()) throw Failure("Anfang des ersten Buchs nicht gefunden")
+        if (start.isEmpty() || rest.substring(0, start[0]).isNotBlank()) throw Failure("Start of the first book not found")
         return start.mapIndexed { i, a -> book(rest.substring(a, start.getOrElse(i + 1) { rest.length }).trimEnd(), columns, beforeText, i + 1) }
     }
 
@@ -29,21 +29,21 @@ object BookshelfCsv {
             if (z.getOrNull(i) == '"') {
                 val w = StringBuilder(); var j = i + 1
                 while (true) {
-                    if (j >= z.length) throw Failure("Buch $nr: Feld „${columns[s]}“ endet nicht")
+                    if (j >= z.length) throw Failure("Book $nr: field “${columns[s]}” does not end")
                     if (z[j] == '"') { if (z.getOrNull(j + 1) == '"') { w.append('"'); j += 2; continue } else break }
                     w.append(z[j++])
                 }
-                if (z.getOrNull(j + 1) != ',') throw Failure("Buch $nr: Feld „${columns[s]}“ nicht lesbar")
+                if (z.getOrNull(j + 1) != ',') throw Failure("Book $nr: field “${columns[s]}” not readable")
                 f[columns[s]] = w.toString(); i = j + 2
             } else {
-                val j = z.indexOf(',', i); if (j < 0) throw Failure("Buch $nr: Felder fehlen")
+                val j = z.indexOf(',', i); if (j < 0) throw Failure("Book $nr: fields missing")
                 f[columns[s]] = z.substring(i, j); i = j + 1
             }
         }
-        val e = END_MARK.matchEntire(z.substring(i)) ?: throw Failure("Buch $nr: Beschreibung oder Datum nicht lesbar")
+        val e = END_MARK.matchEntire(z.substring(i)) ?: throw Failure("Book $nr: description or date not readable")
         fun w(n: String) = f[n].orEmpty().replace('\u00A0', ' ').trim()
         fun listing(n: String) = w(n).split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        val isbn = Isbn.read(w("ISBN")) ?: throw Failure("Buch $nr: ISBN ungültig")
+        val isbn = Isbn.read(w("ISBN")) ?: throw Failure("Book $nr: invalid ISBN")
         val t = Cleanup.title(w("Title"), w("Subtitle"), w("Series"), w("Volume"))
         return Book(
             id = Isbn.entryId(isbn), isbn = isbn, title = t.title, subtitle = t.subtitle, series = t.series, volume = t.volume,
@@ -85,26 +85,26 @@ object Cleanup {
         .joinToString(" ") { if (it.length == 1 && it[0].isUpperCase()) "$it." else it }
 
     private val GENRE_RULES = listOf(
-        "space opera" to "Space Opera", "science fiction" to "Science-Fiction", "science-fiction" to "Science-Fiction",
-        "true crime" to "True Crime", "thriller" to "Thriller", "horror" to "Horror", "abenteuer" to "Abenteuer", "adventure" to "Abenteuer",
-        "psychologie" to "Sachbuch", "unterhaltung" to "Unterhaltung")
+        "space opera" to "Space Opera", "science fiction" to "Science Fiction", "science-fiction" to "Science Fiction",
+        "true crime" to "True Crime", "thriller" to "Thriller", "horror" to "Horror", "abenteuer" to "Adventure", "adventure" to "Adventure",
+        "psychologie" to "Non-fiction", "unterhaltung" to "General fiction")
 
     /** Bookshelf categories onto our own list. "Science Fiction & Fantasy" is Amazon's umbrella term → science fiction only. */
     fun genres(categories: String): List<String> = categories.split(',').map { it.trim().lowercase() }.flatMap { k ->
         val hits = GENRE_RULES.filter { (pattern, _) -> pattern in k }.map { it.second }
-        if (k == "fantasy") listOf("Fantasy") else if (k == "crime") listOf("Krimi") else hits
+        if (k == "fantasy") listOf("Fantasy") else if (k == "crime") listOf("Crime") else hits
     }.let(::sortGenres)
 
     /** Space opera is always science fiction too; same order as in the default, so that the list shows what matters most. */
-    fun sortGenres(g: List<String>): List<String> = (if ("Space Opera" in g) g + "Science-Fiction" else g).distinct()
+    fun sortGenres(g: List<String>): List<String> = (if ("Space Opera" in g) g + "Science Fiction" else g).distinct()
         .sortedBy { x -> DEFAULT_GENRES.indexOf(x).let { if (it < 0) Int.MAX_VALUE else it } }
 
-    /** Apply rows "ISBN⇥Feld⇥Wert⇥Beleg" to the imported books. Unknown ISBN or field = error. */
+    /** Apply rows "ISBN⇥field⇥value⇥evidence" to the imported books. Unknown ISBN or field = error. */
     fun enrich(books: List<Book>, table: String): List<Book> {
         val b = books.associateBy { it.isbn }.toMutableMap()
         for (z in table.lines().filter { it.isNotBlank() && !it.startsWith("#") }) {
-            val t = z.split('\t'); val old = b[t[0]] ?: throw BookshelfCsv.Failure("Ergänzung: ISBN ${t[0]} nicht in der CSV")
-            val field = Books.field(t.getOrElse(1) { "" }); if (field == null || t.size < 3) throw BookshelfCsv.Failure("Ergänzung nicht lesbar: $z")
+            val t = z.split('\t'); val old = b[t[0]] ?: throw BookshelfCsv.Failure("Addition: ISBN ${t[0]} not in the CSV")
+            val field = Books.field(t.getOrElse(1) { "" }); if (field == null || t.size < 3) throw BookshelfCsv.Failure("Addition not readable: $z")
             b[t[0]] = if (field == Field.GENRES) old.including(Field.GENRES, sortGenres(t[2].split(',').map { it.trim() }).joinedText()) else old.including(field, t[2])
         }
         return books.map { b.getValue(it.isbn) }

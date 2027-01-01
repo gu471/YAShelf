@@ -22,7 +22,7 @@ object Composer {
         if (placements.isEmpty()) return null
         // The reference is the photo that most others match, on a tie the sharpest one; aus = mapping from the reference into the respective photo
         class Matched(val placement: Placement, val output: Mapping)
-        fun matchesFor(g: Placement) = placements.mapNotNull { l -> val b = Mapping.expanded(l.corners) ?: return@mapNotNull null; if (l === g) Matched(l, b) else ImageRegistration.locate(g.straightened, l.straightened)?.let { a -> Matched(l, b dest a) } }
+        fun matchesFor(g: Placement) = placements.mapNotNull { l -> val b = Mapping.expanded(l.corners) ?: return@mapNotNull null; if (l === g) Matched(l, b) else ImageRegistration.locate(g.straightened, l.straightened)?.let { a -> Matched(l, b after a) } }
         var grouping = emptyList<Matched>()
         for (g in placements.sortedByDescending { PhotoGuide.sharpness(it.straightened) }) { val here = matchesFor(g); if (here.size > grouping.size) grouping = here; if (grouping.size > placements.size / 2) break }
         if (grouping.isEmpty()) return null
@@ -36,7 +36,7 @@ object Composer {
         if (frame.isEmpty()) return null
         fun centerCrop(v: List<Double>) = v.sorted().let { (it[(it.size - 1) / 2] + it[it.size / 2]) / 2 }
         val book = further(List(4) { k -> Corner(centerCrop(frame.map { it[k].first }).toFloat(), centerCrop(frame.map { it[k].second }).toFloat()) })
-        ImageRegistration.logSink?.invoke("  ${grouping.size} von $amount Fotos passen: ${grouping.map { it.placement.nr + 1 }}; Rahmen ${frame.map { q -> q.map { (x, y) -> "${(x * 100).toInt()},${(y * 100).toInt()}" } }}")
+        ImageRegistration.logSink?.invoke("  ${grouping.size} of $amount photos fit: ${grouping.map { it.placement.nr + 1 }}; frame ${frame.map { q -> q.map { (x, y) -> "${(x * 100).toInt()},${(y * 100).toInt()}" } }}")
         var targetSize: Pair<Int, Int>? = null
         val pictures = grouping.mapNotNull { q -> val e = book.map { val (x, y) = q.output(it.x.toDouble(), it.y.toDouble()); Corner(x.toFloat(), y.toFloat()) }; val p = photo(q.placement.nr).first
             runCatching { Piece(Dewarp.straighten(p, e, maxImageHeight, targetSize), missing(e, p)) }.getOrNull()?.also { targetSize = it.picture.width to it.picture.height } }
@@ -71,7 +71,7 @@ object Composer {
         // The main image is the sharpest one with little reflection and few gaps, then the least has to be replaced
         val sharp = sharpnesses(all)
         val primary = all.indices.maxBy { k -> var close = 0; var n = 0; for (i in 0 until b * h step 37) { n++; if (floorLevel[k][i] - floorLevel.minOf { it[i] } > 20) close++ }
-            ImageRegistration.logSink?.invoke("  Bild $k: Schärfe ${(sharp[k] * 100).toInt()} %, gespiegelt ${close * 100 / n} %, fehlt ${gap[k].count { it } * 100 / (b * h)} %"); sharp[k] * (1 - min(.95, 4.0 * close / n)) }
+            ImageRegistration.logSink?.invoke("  Image $k: sharpness ${(sharp[k] * 100).toInt()} %, glare ${close * 100 / n} %, missing ${gap[k].count { it } * 100 / (b * h)} %"); sharp[k] * (1 - min(.95, 4.0 * close / n)) }
         val rank = min(1, all.size - 2); val rest = all.indices.filter { it != primary }; val output = IntArray(b * h); val sequence = IntArray(rest.size)
         for (i in output.indices) {
             for (k in sequence.indices) { var j = k; while (j > 0 && floorLevel[sequence[j - 1]][i] > floorLevel[rest[k]][i]) { sequence[j] = sequence[j - 1]; j-- }; sequence[j] = rest[k] }

@@ -41,8 +41,8 @@ object DeviceDiscovery {
 class WifiOnComputer(localDir: File, private val folder: Map<String, File>, name: String) : WifiSync {
     override var pairings by mutableStateOf(emptyList<Pairing>()); private set
     override var code by mutableStateOf<List<BooleanArray>?>(null); private set
-    private val paired = Pairings(File(localDir, "wlan-kopplungen.tsv")) { pairings = it }.also { pairings = it.all }
-    private val identity by lazy { Identity.load(File(localDir, "wlan-ausweis.p12")) }
+    private val paired = Pairings(File(localDir, "wifi-pairings.tsv")) { pairings = it }.also { pairings = it.all }
+    private val identity by lazy { Identity.load(File(localDir, "wifi-identity.p12")) }
     private val computer by lazy { WifiClient(identity, paired, name) }
 
     override fun revoke(fingerprint: String) = paired.unpair(fingerprint)
@@ -57,9 +57,9 @@ class WifiOnComputer(localDir: File, private val folder: Map<String, File>, name
         val finished = mutableListOf<Pair<Pairing, WifiClient.Progress>>(); val opened = paired.all.map { it.fingerprint }.toMutableSet(); val attempted = mutableSetOf<String>()
         fun attempt(a: String): Boolean { if (a.isNotEmpty() && attempted.add(a)) computer.synchronize(a, folder)?.let { finished += it; opened -= it.first.fingerprint }; return opened.isEmpty() }
         if (!paired.all.map { it.address }.any(::attempt)) DeviceDiscovery.locate(5000, ::attempt)
-        if (finished.isEmpty()) throw PhoneSync.Failure(tr("Handy nicht gefunden. YAShelf am Handy öffnen, beide im selben WLAN, oder das Kabel nehmen"))
+        if (finished.isEmpty()) throw PhoneSync.Failure(tr("phone not found. Open YAShelf on the phone, put both on the same Wi-Fi, or use the cable"))
         val outbound = finished.sumOf { it.second.toPhone }; val inbound = finished.sumOf { it.second.fromPhone }
-        return if (outbound + inbound == 0) tr("Handy ist auf demselben Stand.") else tr("Abgeglichen: {0} Dateien zum Handy, {1} vom Handy.", outbound, inbound)
+        return if (outbound + inbound == 0) tr("The phone is up to date.") else tr("Synced: {0} files to the phone, {1} from the phone.", outbound, inbound)
     }
     companion object {
         private val ADDRESS = Regex("""(\d{1,3}\.){3}\d{1,3}""")

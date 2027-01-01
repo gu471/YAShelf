@@ -6,12 +6,12 @@ import de.gu471.yashelf.collection.books.Books
 val COLLECTIONS: List<CollectionType> = listOf(Books)
 
 /** Done or not: read, watched, listened to … */
-class StatusFlag(val field: Field, private val done: String, private val opened: String) { val ja get() = tr(done); val noLabel get() = tr(opened) }
+class StatusFlag(val field: Field, private val done: String, private val opened: String) { val yesLabel get() = tr(done); val noLabel get() = tr(opened) }
 
 /** Describes what is being collected. The core (scanning, list, search, editing, storage, sync) follows it and knows nothing about books itself. */
 abstract class CollectionType(
     /** Stored in the files and must never change; a–z only. */
-    val secretKey: String, private val singularKey: String, private val many: String) {
+    val key: String, private val singularKey: String, private val many: String) {
     val singular get() = tr(singularKey); val plural get() = tr(many)
     /** In the order of the edit page. Series, genres and text photo exist if the field is included. */
     abstract val fields: List<Field>
@@ -20,7 +20,7 @@ abstract class CollectionType(
     /** Barcode or input → number in a fixed form; null = does not belong here. */
     abstract fun parseNumber(text: String): String?
     /** Fixed id: if the same item is created on two devices, it is thereby automatically one. */
-    open fun entryId(number: String) = "$secretKey-$number"
+    open fun entryId(number: String) = "$key-$number"
     /** Number from read text (camera), including one printed without a barcode; null = none in it. Belongs to [numberInText]. */
     open fun numberFromText(text: String): String? = null
     open val numberInText = false
@@ -30,7 +30,7 @@ abstract class CollectionType(
      */
     fun identifierWithoutNumber(title: String, person: String): String { var h = 0xcbf29ce484222325uL
         for (b in (sortForm(title) + "|" + sortForm(person).split(' ').sorted().joinToString(" ")).encodeToByteArray()) h = (h xor b.toUByte().toULong()) * 0x100000001b3uL
-        return "$secretKey-ohne-" + h.toString(16).padStart(16, '0') }
+        return "$key-without-" + h.toString(16).padStart(16, '0') }
     open val statusFlag: StatusFlag? = null
     /** Who made it (authors, performers); a list, clickable, sorted by last name. */
     open val peopleField: Field? = null
@@ -49,33 +49,33 @@ abstract class CollectionType(
 
     /** Predefined genres are stored in German in the files and only translated for display; your own stay as they are. */
     fun genreLabel(g: String) = if (g in genres) tr(g) else g
-    fun field(secretKey: String) = fields.firstOrNull { it.secretKey == secretKey }
+    fun field(key: String) = fields.firstOrNull { it.key == key }
     fun number(e: Item) = e[number]
     fun peopleField(e: Item) = peopleField?.let(e::listing).orEmpty()
-    fun done(e: Item) = statusFlag?.let { e[it.field] == "ja" } ?: false
+    fun done(e: Item) = statusFlag?.let { e[it.field] == "yes" } ?: false
     fun name(e: Item) = e.title.ifEmpty { "${number.name} ${number(e)}" }
     /** What every item should have and is still empty here ("What is missing" overview). */
     fun missing(e: Item): List<Field> = listOfNotNull(Field.TITLE, peopleField, Field.COVER, Field.DESCRIPTION, Field.GENRES).mapNotNull { f -> fields.firstOrNull { it == f } }.filter { e[it].isEmpty() }
     fun detailsMissing(e: Item) = missing(e).any { it != Field.COVER }
-    /** Can the network help here? Whether it is still worth it after the last search is told by [Item.wanted]. */
+    /** Can the network help here? Whether it is still worth it after the last search is told by [Item.searched]. */
     fun completable(e: Item) = fromNetwork && number(e).isNotEmpty() && missing(e).isNotEmpty()
     /** Does searching for another edition help? Only if title or person is missing. */
     fun editionSearchable(e: Item) = workFields.isNotEmpty() && (e.title.isEmpty() || peopleField != null && peopleField(e).isEmpty())
     /** Id of the extendable genre list in the files; the one for books is older than the collections. */
-    val genreList get() = if (this === COLLECTIONS.first()) GENRE_LIST else "$GENRE_LIST-$secretKey"
+    val genreList get() = if (this === COLLECTIONS.first()) GENRE_LIST else "$GENRE_LIST-$key"
 }
 
 /** Labels that depend on the collection, in German in `tr(…)`; translations are in `languages/`. The defaults manage without an article; a collection overrides whatever can be worded more nicely. */
 open class Wording(private val s: CollectionType) {
-    open val search get() = tr("Titel, Tag, {0} …", s.number.name)
-    open val isBlankResult get() = tr("Noch keine {0}.", s.plural)
-    open val noHit get() = tr("Nichts passt zu Suche und Filter.")
+    open val search get() = tr("Title, tag, {0} …", s.number.name)
+    open val isBlankResult get() = tr("No {0:lower} yet.", s.plural)
+    open val noHit get() = tr("Nothing matches the search and filters.")
     open val person get() = s.peopleField?.name.orEmpty()
     open val withoutPerson get() = ""
-    open val newHint get() = tr("{0} eingeben.", s.number.name)
+    open val newHint get() = tr("Enter the {0}.", s.number.name)
     open val numberExample get() = ""
-    open val deleteQuestion get() = tr("{0} wirklich löschen?", s.singular)
+    open val deleteQuestion get() = tr("Really delete this {0:lower}?", s.singular)
     /** One-time notice about content from the network; shown until you click it away. */
-    open val networkNotice get() = tr("Bilder und Beschreibungen kommen aus dem Netz. Die Rechte daran haben andere: bitte nur für die eigene Sammlung nutzen, nicht veröffentlichen.")
-    open val scanHintText get() = tr("Barcode vor die Kamera halten, eins nach dem anderen.")
+    open val networkNotice get() = tr("Images and descriptions come from the internet. Others hold the rights: please use them for your own collection only and do not publish them.")
+    open val scanHintText get() = tr("Hold the barcode in front of the camera, one after another.")
 }

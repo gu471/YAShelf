@@ -17,7 +17,7 @@ interface Source {
     fun setLanguage(languageCode: String?): String? = null
     /** Today's date, YYYY-MM-DD. */
     val todayDate: String
-    fun assign(id: String, fieldValues: Map<Field, String>): String?
+    fun assign(id: String, values: Map<Field, String>): String?
     fun createGenre(name: String): String?
     fun deleteEntry(id: String): String?
     /** Own image as cover (null = remove cover; "Load missing data" then fetches the one from the network again). */

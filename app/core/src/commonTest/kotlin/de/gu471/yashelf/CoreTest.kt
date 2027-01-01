@@ -7,19 +7,19 @@ class CoreTest {
     @Test fun isbn() {
         assertEquals("9783551551672", Isbn.read("978-3-551-55167-2"))
         assertEquals("9783551551672", Isbn.read("3551551677"))
-        assertNull(Isbn.read("9783551551673"), "falsche Prüfziffer")
-        assertNull(Isbn.read("4006381333931"), "normaler Warencode")
+        assertNull(Isbn.read("9783551551673"), "wrong check digit")
+        assertNull(Isbn.read("4006381333931"), "ordinary product code")
         assertEquals("9798000000014", Isbn.read("9798000000014"))
     }
     private fun a(field: String, value: String, timestamp: Long, g: String = "pc", n: Long = timestamp, id: String = "x") = Change(id, field, value, timestamp, g, n)
 
     @Test fun latestInputWinsRegardlessOfOrder() {
-        val l = listOf(a("titel", "alt", 1), a("titel", "neu", 2, "laptop"), a("gelesen", "ja", 1, "laptop"))
-        for (r in listOf(l, l.reversed())) Library.output(r).items.single().let { assertEquals("neu", it.title); assertTrue(it.isRead) }
+        val l = listOf(a("title", "alt", 1), a("title", "new", 2, "laptop"), a("read", "yes", 1, "laptop"))
+        for (r in listOf(l, l.reversed())) Library.of(r).items.single().let { assertEquals("new", it.title); assertTrue(it.isRead) }
     }
     @Test fun deletedAndGenres() {
-        val b = Library.output(listOf(a("titel", "T", 1), a(DELETED, "ja", 2), a("Western", "ja", 1, id = GENRE_LIST), a("Horror", "", 1, id = GENRE_LIST)))
-        assertTrue(b.items.isEmpty()); assertTrue("Western" in b.genres); assertFalse("Horror" in b.genres); assertTrue("Unterhaltung" in b.genres)
+        val b = Library.of(listOf(a("title", "T", 1), a(DELETED, "yes", 2), a("Western", "yes", 1, id = GENRE_LIST), a("Horror", "", 1, id = GENRE_LIST)))
+        assertTrue(b.items.isEmpty()); assertTrue("Western" in b.genres); assertFalse("Horror" in b.genres); assertTrue("General fiction" in b.genres)
     }
     private val l = listOf(
         Book("1", title = "Über den Wolken", authors = listOf("Anna Zett"), pages = 300, isbn = "9783551551672"),
@@ -27,8 +27,8 @@ class CoreTest {
         Book("3", title = "Parabel 2", series = "Parabel", volume = "2", pages = 90, isRead = true, genres = listOf("Horror")))
     @Test fun onSort() {
         fun s(n: Sorting, ab: Boolean = false) = Listing.sortedItems(l, n, ab).joinToString("") { it.id }
-        assertEquals("321", s(Sorting.SERIES), "Band 2 vor 10, ohne Reihe am Ende"); assertEquals("321", s(Sorting.TITLE))
-        assertEquals("213", s(Books.BY_AUTHOR)); assertEquals("312", s(Books.BY_PAGES)); assertEquals("132", s(Books.BY_PAGES, true), "ohne Wert auch absteigend hinten")
+        assertEquals("321", s(Sorting.SERIES), "volume 2 before 10, without series at the end"); assertEquals("321", s(Sorting.TITLE))
+        assertEquals("213", s(Books.BY_AUTHOR)); assertEquals("312", s(Books.BY_PAGES)); assertEquals("132", s(Books.BY_PAGES, true), "without value at the end when descending too")
     }
     @Test fun titleStartsWithSeries() {
         fun p(id: String, t: String, r: String, b: String) = Book(id, title = t, series = r, volume = b)
@@ -48,12 +48,12 @@ class CoreTest {
         assertEquals(Cleanup.TitleParts("Krieg", "", "The Lighthouse War", "1"), Cleanup.title("Krieg (The Lighthouse War #1)", "Roman", "", ""))
         assertEquals("Oktave 3", Cleanup.title("Oktave 3: Science Fiction Thriller (German Edition)", "", "", "").title)
         assertEquals("E. V. Bach", Cleanup.name("E.V. Bach")); assertEquals("Philine P. Pohlmann", Cleanup.name("Philine P Pohlmann"))
-        assertEquals(listOf("Science-Fiction", "Abenteuer"), Cleanup.genres("Science Fiction & Fantasy,Science Fiction,Adventure"))
+        assertEquals(listOf("Science Fiction", "Adventure"), Cleanup.genres("Science Fiction & Fantasy,Science Fiction,Adventure"))
     }
     @Test fun enrich() {
         val b = listOf(Book("a", isbn = "1", title = "T"))
-        assertEquals(listOf("Science-Fiction", "Space Opera", "Horror"), Cleanup.enrich(b, "# x\n1\tgenres\tHorror, Space Opera\tDNB\n").single().genres)
-        assertFailsWith<BookshelfCsv.Failure> { Cleanup.enrich(b, "2\tband\t1") }; assertFailsWith<BookshelfCsv.Failure> { Cleanup.enrich(b, "1\tbnad\t1") }
+        assertEquals(listOf("Science Fiction", "Space Opera", "Horror"), Cleanup.enrich(b, "# x\n1\tgenres\tHorror, Space Opera\tDNB\n").single().genres)
+        assertFailsWith<BookshelfCsv.Failure> { Cleanup.enrich(b, "2\tvolume\t1") }; assertFailsWith<BookshelfCsv.Failure> { Cleanup.enrich(b, "1\tbnad\t1") }
     }
     private val header = "\"Book Id\",\"ISBN\",\"Title\",\"Subtitle\",\"Read\",\"Description\",\"Date added\"\n"
     @Test fun brokenQuotesAndLineBreaks() {

@@ -15,23 +15,23 @@ fun ocr(picture: ByteArray): String = READ_VARIANTS.parallelStream().map { read(
 
 /** Text from an image, locally with Tesseract (packages tesseract-ocr and tesseract-ocr-deu). Throws with an understandable message. */
 fun read(picture: ByteArray, kind: Pair<Int, Double>?): ReadResult {
-    val file = File.createTempFile("klappentext", ".bild"); try {
+    val file = File.createTempFile("blurb", ".image"); try {
         val b = if (kind != null) ImageIO.read(picture.inputStream()) else null
         if (b == null) file.writeBytes(picture) else Lighting.equalize(PixelImage(b.getRGB(0, 0, b.width, b.height, null, 0, b.width), b.width, b.height), maxOf(12, b.width / kind!!.first), kind.second).let { p ->
             ImageIO.write(BufferedImage(p.width, p.height, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, p.width, p.height, p.argb, 0, p.width) }, "png", file) }
         val p = try { ProcessBuilder("tesseract", file.path, "-", "-l", if (Language.isGerman) "deu" else "eng", "--psm", "4", "tsv").apply { environment()["OMP_THREAD_LIMIT"] = "1" }.start() }
-            catch (e: java.io.IOException) { error(tr("Tesseract fehlt (Pakete tesseract-ocr und tesseract-ocr-deu)")) }
+            catch (e: java.io.IOException) { error(tr("Tesseract is missing (packages tesseract-ocr and tesseract-ocr-eng)")) }
         val errorText = StringBuilder(); val f = Thread { errorText.append(p.errorStream.bufferedReader().readText()) }.apply { start() }
         val watchdog = Thread { if (!p.waitFor(60, TimeUnit.SECONDS)) p.destroyForcibly() }.apply { isDaemon = true; start() }
         val output = p.inputStream.bufferedReader().readText(); p.waitFor(); f.join(1000); watchdog.join(1000)
-        check(p.exitValue() == 0) { errorText.lines().firstOrNull { it.isNotBlank() } ?: "Tesseract: Fehlercode ${p.exitValue()}" }
+        check(p.exitValue() == 0) { errorText.lines().firstOrNull { it.isNotBlank() } ?: "Tesseract: error code ${p.exitValue()}" }
         return fromTsv(output)
     } finally { file.delete() }
 }
 
 /** Measures recognition: known blurbs painted as back covers (three color schemes, slightly tilted, noise), fraction of words read correctly. */
 fun textProbe(texts: List<String>, pattern: File?) {
-    val kinds = listOf(Triple("dunkel auf hell", Color(240, 236, 225), Color(30, 30, 30)), Triple("hell auf dunkel", Color(20, 24, 38), Color(235, 235, 235)), Triple("gelb auf blau", Color(25, 60, 110), Color(240, 210, 70)))
+    val kinds = listOf(Triple("dark on light", Color(240, 236, 225), Color(30, 30, 30)), Triple("light on dark", Color(20, 24, 38), Color(235, 235, 235)), Triple("yellow on blue", Color(25, 60, 110), Color(240, 210, 70)))
     fun words(s: String) = sortForm(s).split(' ').filter { it.length > 1 }
     val results = texts.flatMapIndexed { n, t -> kinds.map { Triple(n, t, it) } }.parallelStream().map { (n, t, a) ->
         val z = kotlin.random.Random(n); val b = 1300; val h = 2000; val picture = BufferedImage(b, h, BufferedImage.TYPE_INT_RGB); val g = picture.createGraphics()
@@ -43,5 +43,5 @@ fun textProbe(texts: List<String>, pattern: File?) {
         val d = ByteArrayOutputStream().also { ImageIO.write(picture, "jpg", it) }.toByteArray(); if (n == 0) pattern?.let { File(it, "text-${a.first}.jpg").writeBytes(d) }
         val present = words(ocr(d)).groupingBy { it }.eachCount().toMutableMap(); val expected = words(t); a.first to expected.count { w -> (present[w] ?: 0).let { if (it > 0) { present[w] = it - 1; true } else false } } * 100.0 / expected.size
     }.toList()
-    for (a in kinds) results.filter { it.first == a.first }.map { it.second }.sorted().let { println("${a.first}: ${it.size} Texte, Wörter richtig im Mittel ${"%.1f".format(it.average())} %, schlechtester ${"%.1f".format(it.first())} %") }
+    for (a in kinds) results.filter { it.first == a.first }.map { it.second }.sorted().let { println("${a.first}: ${it.size} texts, words correct on average ${"%.1f".format(it.average())} %, worst ${"%.1f".format(it.first())} %") }
 }

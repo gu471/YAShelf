@@ -4,9 +4,9 @@ import de.gu471.yashelf.languages.COLUMNS
 import de.gu471.yashelf.languages.Vocabulary
 
 /** Id of an entry in our own export. Without it, a title without a number that was corrected in the spreadsheet would become a second item. */
-val IDENTIFIER = Field("kennung", "YAShelf-ID")
+val IDENTIFIER = Field("id", "YAShelf ID")
 /** Columns from other apps that are not a field but say something about one: "to-read", "Owned?", "deleted". */
-val READ_STATUS = Field("lesestatus", "Lesestatus"); private val OWNERSHIP = Field("besitz", "Besitz"); private val REMOVED = Field("entfernt", "Gelöscht")
+val READ_STATUS = Field("readstatus", "Reading status"); private val OWNERSHIP = Field("owned", "Owned"); private val REMOVED = Field("removed", "Deleted")
 
 /** [rows]: number as in the spreadsheet program (header = 1) and cells. */
 class Table(val header: List<String>, val rows: List<Pair<Int, List<String>>>)
@@ -26,9 +26,9 @@ object CsvImport {
 
     /** UTF-8, UTF-16 with a byte order mark, otherwise Windows-1252 (that is how Excel saves). */
     fun text(d: ByteArray): String { fun b(i: Int) = d.getOrElse(i) { 0 }.toInt() and 0xff
-        if (b(0) == 0x50 && b(1) == 0x4b || b(0) == 0xd0 && b(1) == 0xcf) throw Failure(tr("Das ist keine CSV-Datei, sondern eine Tabelle von Excel oder LibreOffice. Dort bitte als CSV speichern."))
+        if (b(0) == 0x50 && b(1) == 0x4b || b(0) == 0xd0 && b(1) == 0xcf) throw Failure(tr("This is not a CSV file but an Excel or LibreOffice spreadsheet. Please save it as CSV there."))
         if (b(0) == 0xff && b(1) == 0xfe || b(0) == 0xfe && b(1) == 0xff) { val g = b(0) == 0xfe; return buildString { for (i in 2 until d.size - 1 step 2) append((if (g) b(i) * 256 + b(i + 1) else b(i + 1) * 256 + b(i)).toChar()) } }
-        if (d.any { it == 0.toByte() }) throw Failure(tr("Das ist keine Textdatei."))
+        if (d.any { it == 0.toByte() }) throw Failure(tr("This is not a text file."))
         return try { d.decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF") } catch (e: CharacterCodingException) { buildString { for (x in d) { val c = x.toInt() and 0xff; append(if (c in 0x80..0x9f) CP1252[c - 0x80] else c.toChar()) } } } }
 
     /** The delimiter is whatever occurs most often in the header. Quotes in the middle of a field, which some apps don't escape, remain text. */
@@ -48,9 +48,9 @@ object CsvImport {
             else if (c == '\n' || c == '\r') { if (c == '\r' && t.getOrNull(i + 1) == '\n') i++; endField(); rows.add(row); row = ArrayList() }
             else { z.append(c); atStart = false }
             i++ }
-        if (quoted) throw Failure(tr("Die Tabelle ist beschädigt: Ein Anführungszeichen endet nicht."))
+        if (quoted) throw Failure(tr("The table is damaged: a quotation mark is never closed."))
         if (z.isNotEmpty() || row.isNotEmpty()) { endField(); rows.add(row) }
-        val k = rows.indexOfFirst { r -> r.any { it.isNotBlank() } }; if (k < 0) throw Failure(tr("Die Tabelle ist leer."))
+        val k = rows.indexOfFirst { r -> r.any { it.isNotBlank() } }; if (k < 0) throw Failure(tr("The table is empty."))
         val header = rows[k].map { it.trim() }.dropLastWhile { it.isEmpty() }
         return Table(header, rows.withIndex().drop(k + 1).filter { (_, r) -> r.any { it.isNotBlank() } }.map { it.index + 1 to it.value })
     }
@@ -61,7 +61,7 @@ object CsvImport {
     private fun names(s: CollectionType): Map<String, Map<String, Field>> { val all = targetFields(s) + READ_STATUS + OWNERSHIP + REMOVED + IDENTIFIER
         val m = LinkedHashMap<String, HashMap<String, Field>>()
         for (f in all) for ((language, n) in f.names) m.getOrPut(language) { HashMap() }[sortForm(n)] = f
-        for ((language, t) in COLUMNS) for (x in t.split(';', '\n')) { val (k, n) = x.trim().ifEmpty { null }?.split('=') ?: continue; val f = all.firstOrNull { it.secretKey == k } ?: continue
+        for ((language, t) in COLUMNS) for (x in t.split(';', '\n')) { val (k, n) = x.trim().ifEmpty { null }?.split('=') ?: continue; val f = all.firstOrNull { it.key == k } ?: continue
             for (w in n.split('|')) m.getOrPut(language) { HashMap() }.getOrPut(sortForm(w)) { f } }
         return m }
 
@@ -73,7 +73,7 @@ object CsvImport {
     private val THREE_PART = Regex("""(\d\d?)[/.-](\d\d?)[/.-](\d{4})(?:\D.*)?"""); private val YEAR = Regex("""(?<!\d)(?:1[4-9]|20)\d\d(?!\d)"""); private val ISO = Regex("""(\d{4})[-/.](\d\d?)[-/.](\d\d?)(?:\D.*)?""")
 
     /** Does the month come first in the column? Decided by days above 12; null = cannot be told. With dots the day always comes first. */
-    private fun monthFirst(fieldValues: List<String>): Boolean? { val p = fieldValues.filter { '.' !in it }.mapNotNull { THREE_PART.matchEntire(it) }
+    private fun monthFirst(values: List<String>): Boolean? { val p = values.filter { '.' !in it }.mapNotNull { THREE_PART.matchEntire(it) }
         val a = p.any { it.groupValues[1].toInt() > 12 }; val b = p.any { it.groupValues[2].toInt() > 12 }; return if (a == b) null else b }
     private fun tag(w: String, monthFirst: Boolean?): String? { ISO.matchEntire(w)?.let { m -> return parseDate(m.groupValues.drop(1).joinToString("-")) }
         val (a, b, j) = (THREE_PART.matchEntire(w) ?: return null).destructured; val point = '.' in w; if (!point && monthFirst == null && a.toInt() != b.toInt()) return null
@@ -98,43 +98,43 @@ object CsvImport {
         fun sameWork(v: Map<String, List<Item>>, e: Item) = Listing.otherEdition(titleForms(e).flatMap { v[it].orEmpty() }.distinct().filter { (s.number(e).isEmpty() || s.number(it).isEmpty()) && (e.volume.isEmpty() || it.volume.isEmpty() || e.volume == it.volume) }, e, s)
 
         rows@ for ((nr, z) in t.rows) {
-            fun removed(background: String) { output.add(tr("Zeile {0}: {1}", nr, background)) }
-            if (z.drop(t.header.size).any { it.isNotBlank() }) { removed(tr("mehr Zellen als Spalten")); continue }
+            fun skip(background: String) { output.add(tr("Row {0}: {1}", nr, background)) }
+            if (z.drop(t.header.size).any { it.isNotBlank() }) { skip(tr("more cells than columns")); continue }
             val w = LinkedHashMap<Field, String>(); val raw = HashMap<Field, String>(); val status = HashSet<String>(); var owned = false; var entryId = ""; var number = ""; var unreadable: String? = null; var numberUnclear: String? = null
             for ((i, f) in columns.withIndex()) { val r = z.getOrNull(i)?.trim()?.ifEmpty { null } ?: continue; if (f == null) continue
                 val x = if (APOSTROPHE.containsMatchIn(r)) r.drop(1) else r; val form = sortForm(x).ifEmpty { x }
-                fun text() = tr("Zeile {0}: {1} „{2}“ nicht verstanden, bleibt leer", nr, f.name, x.take(40))
+                fun text() = tr("Row {0}: {1} “{2}” not understood, left empty", nr, f.name, x.take(40))
                 fun unclear() { hints.add(text()) }
                 when {
                     f == IDENTIFIER -> entryId = x
                     f == READ_STATUS -> status += x.split(',', ';', '|').map(::sortForm)
                     f == OWNERSHIP -> if (form in Vocabulary.YES || (x.toIntOrNull() ?: 0) > 0) owned = true
-                    f == REMOVED -> if (form in Vocabulary.YES) { removed(tr("in der anderen App gelöscht")); continue@rows }
+                    f == REMOVED -> if (form in Vocabulary.YES) { skip(tr("deleted in the other app")); continue@rows }
                     f == s.number -> if (number.isEmpty()) { val n = x.trim('=', '"', ' ')
                         number = s.parseNumber(n) ?: NUMBER.findAll(n).firstNotNullOfOrNull { s.parseNumber(it.value) } ?: (if (n.length == 9) s.parseNumber("0$n") else null).orEmpty()   // Spreadsheets strip leading zeros
-                        if (number.isEmpty() && ACADEMIC.matches(n)) unreadable = tr("{0} ist zerstört ({1}). Die Spalte in der Tabelle als Text formatieren.", f.name, n)
+                        if (number.isEmpty() && ACADEMIC.matches(n)) unreadable = tr("{0} is garbled ({1}). Format that column as text in the spreadsheet.", f.name, n)
                         else if (number.isEmpty() && n.count { it.isDigit() } >= 8 && n.none { it.isLetter() && it !in "xX" }) numberUnclear = text() }
                     f.kind == Kind.LIST -> { val pieces = when { x.any { it in "|;\n" } -> x.split('|', ';', '\n').map { if (f == s.peopleField) flippedName(it) ?: it else it }; i in surnameFirst -> listOf(flippedName(x) ?: x); else -> x.split(',') }
                         val cleaned = pieces.map { it.trim().replace(Regex("""\s+"""), " ") }.filter { it.isNotEmpty() && (f != Field.TAGS || own || sortForm(it) !in Vocabulary.NOT_A_TAG) }.map { if (f == Field.GENRES) genres[sortForm(it)] ?: it else it }
                         if (f !in w) raw[f] = x else raw.remove(f); w[f] = (w[f].orEmpty().asLines() + cleaned).distinct().joinedText() }
                     f.kind == Kind.MULTILINE_TEXT -> { val cleaned = if ('<' in x) x.replace(Regex("""<br\s*/?>|</p>""", RegexOption.IGNORE_CASE), "\n").replace(Regex("""</?(?:b|i|u|p|em|strong|span|div|a|blockquote)(?:\s[^>]*)?>""", RegexOption.IGNORE_CASE), "").trim() else x
                         w[f] = if (f == Field.NOTE && f in w) w[f] + "\n\n" + cleaned else w[f] ?: cleaned.replace("\r\n", "\n") }
-                    f.kind == Kind.YES_NO -> if (form in Vocabulary.YES || f == s.statusFlag?.field && form in Vocabulary.READ) w[f] = "ja" else if (form in Vocabulary.NO) w.getOrPut(f) { "" } else unclear()
+                    f.kind == Kind.YES_NO -> if (form in Vocabulary.YES || f == s.statusFlag?.field && form in Vocabulary.READ) w[f] = "yes" else if (form in Vocabulary.NO) w.getOrPut(f) { "" } else unclear()
                     f.kind == Kind.DATE -> if (w[f].isNullOrEmpty()) (if (f == Field.PUBLISHED && Regex("""\d{4}""").matches(x)) x else tag(x, monthColumns[i]) ?: if (f == Field.PUBLISHED) YEAR.findAll(x).singleOrNull()?.value else null)?.let { w[f] = it } ?: unclear()
                     f.kind == Kind.RATING -> x.replace(',', '.').toDoubleOrNull().let { n -> if (n == null || n !in 0.0..5.0) unclear() else if (n > 0) w[f] = n.toString() }
                     f.kind == Kind.NUMERIC -> (Regex("""\d[\d.,]*""").find(x)?.value?.replace(Regex("""[.,]\d{1,2}$"""), "")?.filter { it.isDigit() }?.toIntOrNull()?.takeIf { it > 0 })?.let { w[f] = it.toString() } ?: if (x != "0") unclear() else Unit
                     f !in w -> w[f] = x.replace(Regex("""\s+"""), " ")
                 } }
             // Some tables have several columns for this (ISBN, ISBN13): one valid one is enough
-            if (number.isEmpty()) { unreadable?.let { removed(it) }; if (unreadable != null) continue; numberUnclear?.let { hints.add(it) } }
-            if (status.any { it in Vocabulary.READ }) s.statusFlag?.let { w[it.field] = "ja" }
+            if (number.isEmpty()) { unreadable?.let { skip(it) }; if (unreadable != null) continue; numberUnclear?.let { hints.add(it) } }
+            if (status.any { it in Vocabulary.READ }) s.statusFlag?.let { w[it.field] = "yes" }
             if (status.any { it in Vocabulary.OWNERSHIP }) owned = true
             if (Field.SERIES !in w) w[Field.TITLE]?.let { title -> w += s.splitTitle(title) }
             val e = Item("", w.filterKeys { it in s.fields } + (s.number to number)); val title = s.name(e)
             val old = byId[entryId] ?: byNumber[number] ?: (if (number.isEmpty()) null else byId[s.entryId(number)]) ?: sameWork(existingTitles, e)
             if (old != null) {
-                if (!used.add(old.id)) { removed(tr("„{0}“ steht schon weiter oben", s.name(old))); continue }
-                if (number.isNotEmpty() && s.number(old) != number) hints.add(if (s.number(old).isEmpty()) tr("Zeile {0}: „{1}“ steht ohne {2} in der App. Dort „{2} nachtragen“ antippen.", nr, s.name(old), s.number.name) else tr("Zeile {0}: andere {1} als in der App, bleibt wie dort", nr, s.number.name))
+                if (!used.add(old.id)) { skip(tr("“{0}” already appears further up", s.name(old))); continue }
+                if (number.isNotEmpty() && s.number(old) != number) hints.add(if (s.number(old).isEmpty()) tr("Row {0}: “{1}” is in the app without {2}. Tap “Add {2}” there.", nr, s.name(old), s.number.name) else tr("Row {0}: {1} differs from the app, which is kept", nr, s.number.name))
                 fun differs(f: Field, v: String) = f.normalizeValue(v) != old[f] && f.normalizeValue(v).trim() != old[f].trim() && !(f.kind == Kind.LIST && raw[f] == old.listing(f).joinToString(", "))
                 val a = w.filter { (f, v) -> f in s.fields && f != s.number && f !in SPECIAL && (if (tableWins) differs(f, v) else v.isNotEmpty() && old[f].isEmpty()) }.mapValues { it.key.normalizeValue(it.value) }.toMutableMap()
                 // Name and date belong together. Not when filling gaps: an old table would lend out returned items again
@@ -142,14 +142,14 @@ object CsvImport {
                     if (name != old.lentTo || since != old.lentOn) { a[Field.LENT_TO] = name; a[Field.LENT_ON] = since } }
                 if (a.isEmpty()) correlation++ else changes.add(old to a); continue
             }
-            if (e.title.isEmpty() && number.isEmpty()) { removed(tr("weder Titel noch {0}", s.number.name)); continue }
+            if (e.title.isEmpty() && number.isEmpty()) { skip(tr("neither title nor {0}", s.number.name)); continue }
             val isTaken = { id: String -> id in byId || id in used }
-            val id = if (number.isNotEmpty()) s.entryId(number) else if (entryId.startsWith("${s.secretKey}-ohne-") && !isTaken(entryId)) entryId else s.identifierWithoutNumber(e.title, s.peopleField(e).joinToString(", ")).let { k -> if (!isTaken(k)) k else generateSequence(2) { it + 1 }.map { "$k-$it" }.first { !isTaken(it) } }
-            if (id in used || sameWork(newTitles, e) != null) { removed(tr("„{0}“ steht schon weiter oben", title)); continue }
+            val id = if (number.isNotEmpty()) s.entryId(number) else if (entryId.startsWith("${s.key}-without-") && !isTaken(entryId)) entryId else s.identifierWithoutNumber(e.title, s.peopleField(e).joinToString(", ")).let { k -> if (!isTaken(k)) k else generateSequence(2) { it + 1 }.map { "$k-$it" }.first { !isTaken(it) } }
+            if (id in used || sameWork(newTitles, e) != null) { skip(tr("“{0}” already appears further up", title)); continue }
             used.add(id)
-            val wish = w[Field.WISH] == "ja" || status.any { it in Vocabulary.WISH } || !owned && w[s.statusFlag?.field] != "ja" && status.any { it in Vocabulary.BOOKMARKED }
+            val wish = w[Field.WISH] == "yes" || status.any { it in Vocabulary.WISH } || !owned && w[s.statusFlag?.field] != "yes" && status.any { it in Vocabulary.BOOKMARKED }
             val lent = !wish && !w[Field.LENT_TO].isNullOrEmpty()
-            val finished = Item(id, e.fieldValues.mapValues { it.key.normalizeValue(it.value) } + mapOf(Field.ADDED to (w[Field.ADDED] ?: today), Field.WISH to if (wish) "ja" else "",
+            val finished = Item(id, e.values.mapValues { it.key.normalizeValue(it.value) } + mapOf(Field.ADDED to (w[Field.ADDED] ?: today), Field.WISH to if (wish) "yes" else "",
                 Field.LENT_TO to if (lent) w.getValue(Field.LENT_TO) else "", Field.LENT_ON to if (lent) w[Field.LENT_ON] ?: today else ""))
             new.add(finished); titleForms(finished).forEach { newTitles.getOrPut(it) { ArrayList() }.add(finished) }
         }

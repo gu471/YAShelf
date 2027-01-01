@@ -18,6 +18,6 @@ internal fun systemDark(): Boolean? = runCatching { val p = ProcessBuilder(listO
 @Composable internal fun dark(atStart: Boolean?): Boolean { var state by remember { mutableStateOf(atStart) }
     DisposableEffect(Unit) { val p = runCatching { ProcessBuilder(listOf("gdbus", "monitor") + PORTAL).redirectError(ProcessBuilder.Redirect.DISCARD).start() }.getOrNull()
         val finish = Thread { p?.destroy() }; Runtime.getRuntime().addShutdownHook(finish)
-        if (p != null) thread(isDaemon = true, name = "dunkel") { runCatching { p.inputStream.bufferedReader().forEachLine { if ("org.freedesktop.appearance" in it && "color-scheme" in it) state = darkFrom(it) } } }
+        if (p != null) thread(isDaemon = true, name = "dark") { runCatching { p.inputStream.bufferedReader().forEachLine { if ("org.freedesktop.appearance" in it && "color-scheme" in it) state = darkFrom(it) } } }
         onDispose { p?.destroy(); runCatching { Runtime.getRuntime().removeShutdownHook(finish) } } }
     return state ?: isSystemInDarkTheme() }

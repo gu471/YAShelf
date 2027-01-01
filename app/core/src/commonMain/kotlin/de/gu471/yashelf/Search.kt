@@ -29,22 +29,22 @@ fun surnameFirstForm(name: String): String = sortForm(name.substringAfterLast(' 
 class Sorting(val name: String, private val labelText: () -> String, val value: (Item) -> Comparable<*>?) {
     val displayText get() = labelText()
     companion object {
-        /** Sorting by a field, according to its type; lists count by their first item. */
-        fun dest(f: Field, displayText: String? = null) = Sorting(f.secretKey.uppercase(), { displayText?.let { tr(it) } ?: f.name }) { e -> when (f.kind) {
-            Kind.NUMERIC -> e[f].toIntOrNull(); Kind.RATING -> e[f].toDoubleOrNull(); Kind.YES_NO -> e[f] == "ja"; Kind.DATE -> e[f].ifEmpty { null }
-            Kind.LIST -> e.listing(f).firstOrNull()?.let(::sortForm); else -> e[f].ifEmpty { null }?.let(::sortForm) } }
+        /** Sorting by a field, according to its type; lists count by their first item, predefined genres by the name on the screen. */
+        fun by(f: Field, displayText: String? = null) = Sorting(f.key.uppercase(), { displayText?.let { tr(it) } ?: f.name }) { e -> when (f.kind) {
+            Kind.NUMERIC -> e[f].toIntOrNull(); Kind.RATING -> e[f].toDoubleOrNull(); Kind.YES_NO -> e[f] == "yes"; Kind.DATE -> e[f].ifEmpty { null }
+            Kind.LIST -> e.listing(f).firstOrNull()?.let { sortForm(if (f == Field.GENRES) tr(it) else it) }; else -> e[f].ifEmpty { null }?.let(::sortForm) } }
         fun byPerson(displayText: String, f: Field) = Sorting("PERSON", { tr(displayText) }) { e -> e.listing(f).firstOrNull()?.let(::surnameFirstForm) }
-        val TITLE = Sorting("TITEL", { tr("Titel") }, ::titleKey); val SERIES = Sorting("REIHE", { tr("Reihe und Band") }) { it.series.ifEmpty { null }?.let(::sortKey) }
-        val PUBLISHED = dest(Field.PUBLISHED); val GENRE = dest(Field.GENRES, "Genre"); val RATING = dest(Field.RATING); val ADDED = dest(Field.ADDED); val LENT = dest(Field.LENT_ON)
+        val TITLE = Sorting("TITLE", { tr("Title") }, ::titleKey); val SERIES = Sorting("SERIES", { tr("Series and volume") }) { it.series.ifEmpty { null }?.let(::sortKey) }
+        val PUBLISHED = by(Field.PUBLISHED); val GENRE = by(Field.GENRES, "Genre"); val RATING = by(Field.RATING); val ADDED = by(Field.ADDED); val LENT = by(Field.LENT_ON)
     }
 }
 
-/** Selected genres or tags. [anyOf]: all [fieldValues] must be present, otherwise one is enough. [without]: only those that have none. */
-data class Selection(val fieldValues: Set<String> = emptySet(), val anyOf: Boolean = true, val without: Boolean = false) {
+/** Selected genres or tags. [requireAll]: all [values] must be present, otherwise one is enough. [without]: only those that have none. */
+data class Selection(val values: Set<String> = emptySet(), val requireAll: Boolean = true, val without: Boolean = false) {
     constructor(value: String) : this(setOf(value))
-    val isActive get() = without || fieldValues.isNotEmpty()
-    fun matchesSelection(l: List<String>) = if (without) l.isEmpty() else fieldValues.isEmpty() || if (anyOf) l.containsAll(fieldValues) else l.any { it in fieldValues }
-    fun toggle(w: String) = copy(fieldValues = if (w in fieldValues) fieldValues - w else fieldValues + w, without = false)
+    val isActive get() = without || values.isNotEmpty()
+    fun matchesSelection(l: List<String>) = if (without) l.isEmpty() else values.isEmpty() || if (requireAll) l.containsAll(values) else l.any { it in values }
+    fun toggle(w: String) = copy(values = if (w in values) values - w else values + w, without = false)
 }
 
 /** All restrictions apply together; null = don't care, for [genre] and [tag] empty = entries without. [grouping] = this value is in this field (author, series …). */
@@ -59,16 +59,16 @@ object Listing {
         f.grouping?.let { (field, value) -> if (if (field.kind == Kind.LIST) value !in e.listing(field) else value != e[field]) return false }
         if (f.search.isBlank()) return true
         s.parseNumber(f.search)?.let { return s.number(e) == it }
-        val text = sortForm(s.fields.filter { it.searchable }.joinToString(" ") { e[it] } + " " + e.genres.joinToString(" ", transform = s::genreLabel))
+        val text = sortForm(s.fields.filter { it.searchable && it != Field.GENRES }.joinToString(" ") { e[it] } + " " + e.genres.joinToString(" ", transform = s::genreLabel))
         return sortForm(f.search).split(' ').all { it in text }
     }
 
     /** Sorted; entries without a value always come last, even when descending. On a tie: series/volume, then title. */
-    fun sortedItems(items: List<Item>, dest: Sorting, descending: Boolean = false): List<Item> {
-        val value = dest.value
+    fun sortedItems(items: List<Item>, by: Sorting, descending: Boolean = false): List<Item> {
+        val value = by.value
         val afterwards = compareBy<Item>({ sortKey(it.series) }, { it.volumeNumber ?: Double.MAX_VALUE }, { sortKey(it.title) }, { it.id })
         val (including, without) = items.partition { value(it) != null }
-        @Suppress("UNCHECKED_CAST")   // for each sort order, wert() always returns the same type
+        @Suppress("UNCHECKED_CAST")   // for each sort order, value() always returns the same type
         val primary = Comparator<Item> { a, b -> compareValues(value(a) as Comparable<Any>, value(b) as Comparable<Any>) }
         return including.sortedWith((if (descending) primary.reversed() else primary).then(afterwards)) + without.sortedWith(afterwards)
     }

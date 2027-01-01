@@ -13,25 +13,25 @@ import javax.imageio.ImageIO
  */
 private class Shot(val folder: String, val name: String, val backdrop: String, val torch: Boolean, val picture: PixelImage, val truth: List<Corner>)
 
-private fun cases(o: File, names: Regex, longSide: Int): List<Shot> { val a = File(o, "angaben.tsv").readText().trim().split('\t')
-    return File(o, "wahr.tsv").readLines().map { it.split('\t') }.filter { it[1] != "-" && names.matches(it[0]) }.map { z -> val b = ImageIO.read(File(o, "${z[0]}.jpg")); val f = minOf(1.0, longSide / maxOf(b.width, b.height).toDouble())
-        val rotated = z[0].startsWith("foto") && b.width > b.height; val br = ((if (rotated) b.height else b.width) * f).toInt(); val ho = ((if (rotated) b.width else b.height) * f).toInt()
+private fun cases(o: File, names: Regex, longSide: Int): List<Shot> { val a = File(o, "info.tsv").readText().trim().split('\t')
+    return File(o, "truth.tsv").readLines().map { it.split('\t') }.filter { it[1] != "-" && names.matches(it[0]) }.map { z -> val b = ImageIO.read(File(o, "${z[0]}.jpg")); val f = minOf(1.0, longSide / maxOf(b.width, b.height).toDouble())
+        val rotated = z[0].startsWith("photo") && b.width > b.height; val br = ((if (rotated) b.height else b.width) * f).toInt(); val ho = ((if (rotated) b.width else b.height) * f).toInt()
         val k = BufferedImage(br, ho, BufferedImage.TYPE_INT_RGB); k.createGraphics().apply { setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR); scale(f, f); if (rotated) { translate(b.height, 0); rotate(Math.PI / 2) }; drawImage(b, 0, 0, null) }
-        Shot(o.name, z[0], a[1], a[2] == "ja", points(k), z[1].split(' ').map { p -> p.split(',').let { Corner(it[0].toFloat(), it[1].toFloat()) } }) } }
+        Shot(o.name, z[0], a[1], a[2] == "yes", points(k), z[1].split(' ').map { p -> p.split(',').let { Corner(it[0].toFloat(), it[1].toFloat()) } }) } }
 
 fun frameProbe(folder: File, detailed: Boolean) {
-    val all = folder.listFiles { f -> File(f, "wahr.tsv").exists() }!!.sorted()
-    for ((kind, pattern) in listOf("Foto" to Regex("foto\\d"), "Sucher" to Regex("\\d{3}"))) {
+    val all = folder.listFiles { f -> File(f, "truth.tsv").exists() }!!.sorted()
+    for ((kind, pattern) in listOf("Photo" to Regex("photo\\d"), "Viewfinder" to Regex("\\d{3}"))) {
         val f = all.parallelStream().flatMap { cases(it, pattern, 1600).stream() }.collect(Collectors.toList())
-        val e = f.parallelStream().map { x -> val t = System.nanoTime(); val chosen = CornerSearch.locate(x.picture, exact = kind == "Foto"); val ms = (System.nanoTime() - t) / 1_000_000
-            var bestOne = 9f; if (detailed) CornerSearch.locate(x.picture, exact = kind == "Foto") { q, _ -> bestOne = minOf(bestOne, Tracking.distance(q, x.truth)) }
+        val e = f.parallelStream().map { x -> val t = System.nanoTime(); val chosen = CornerSearch.locate(x.picture, exact = kind == "Photo"); val ms = (System.nanoTime() - t) / 1_000_000
+            var bestOne = 9f; if (detailed) CornerSearch.locate(x.picture, exact = kind == "Photo") { q, _ -> bestOne = minOf(bestOne, Tracking.distance(q, x.truth)) }
             Triple(chosen?.let { Tracking.distance(it, x.truth) } ?: 9f, bestOne, ms) }.collect(Collectors.toList())
-        fun row(n: String, i: List<Int>) = println("$n: ${i.size}, richtig (<2 %) ${i.count { e[it].first < .02f }}, brauchbar (<4 %) ${i.count { e[it].first < .04f }}, falsch (>8 %) ${i.count { e[it].first in .08f..8f }}, nichts ${i.count { e[it].first > 8 }}" + if (detailed) ", unter den Kandidaten <4 %: ${i.count { e[it].second < .04f }}" else "")
-        row("$kind gesamt", f.indices.toList()); f.indices.groupBy { f[it].backdrop }.toSortedMap().forEach { (u, i) -> for (l in listOf(false, true)) row("  Untergrund $u ${if (l) "mit " else "ohne"} Licht", i.filter { f[it].torch == l }) }
-        println("  Zeit Mitte ${e.map { it.third }.sorted()[e.size / 2]} ms (unter Last)") } }
+        fun row(n: String, i: List<Int>) = println("$n: ${i.size}, correct (<2 %) ${i.count { e[it].first < .02f }}, usable (<4 %) ${i.count { e[it].first < .04f }}, wrong (>8 %) ${i.count { e[it].first in .08f..8f }}, nothing ${i.count { e[it].first > 8 }}" + if (detailed) ", among the candidates <4 %: ${i.count { e[it].second < .04f }}" else "")
+        row("$kind total", f.indices.toList()); f.indices.groupBy { f[it].backdrop }.toSortedMap().forEach { (u, i) -> for (l in listOf(false, true)) row("  background $u ${if (l) "with " else "none"} light", i.filter { f[it].torch == l }) }
+        println("  median time ${e.map { it.third }.sorted()[e.size / 2]} ms (under load)") } }
 
 /** Stitches all runs and writes `<name>-full.png`, `<name>.jpg` and `corners.tsv` for each run to [output]; `mess/wholePlan.py` in the cache does the evaluation against the front cover image. */
-fun fullProbe(folder: File, output: File) { output.mkdirs(); val o = folder.listFiles { f -> File(f, "fotos.tsv").exists() }!!.sorted(); val rows = java.util.concurrent.ConcurrentSkipListMap<String, String>()
+fun fullProbe(folder: File, output: File) { output.mkdirs(); val o = folder.listFiles { f -> File(f, "photos.tsv").exists() }!!.sorted(); val rows = java.util.concurrent.ConcurrentSkipListMap<String, String>()
     java.util.concurrent.Executors.newFixedThreadPool(3).use { p -> for (d in o) p.execute { val t = System.nanoTime(); val r = try { Composition(d).composePhotos() } catch (e: Throwable) { e.printStackTrace(); null }; val ms = (System.nanoTime() - t) / 1_000_000
         if (r != null) deposit(r, output, d.name); rows[d.name] = "${d.name}\t${r?.corners?.joinToString(" ") { "${it.x},${it.y}" } ?: "-"}\t$ms" } }
-    File(output, "ecken.tsv").writeText(rows.values.joinToString("\n") + "\n") }
+    File(output, "corners.tsv").writeText(rows.values.joinToString("\n") + "\n") }

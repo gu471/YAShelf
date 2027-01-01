@@ -4,7 +4,7 @@ package de.gu471.yashelf
 class BulkAction(val field: Field, val adding: Boolean, val value: String = "") {
     /** What changes on [e]; empty = already fine. */
     fun expanded(e: Item): Map<Field, String> {
-        val new = if (field.kind == Kind.LIST) (if (adding) e.listing(field) + value else e.listing(field) - value).distinct().joinedText() else if (adding) "ja" else ""
+        val new = if (field.kind == Kind.LIST) (if (adding) e.listing(field) + value else e.listing(field) - value).distinct().joinedText() else if (adding) "yes" else ""
         return if (new == e[field]) emptyMap() else mapOf(field to new) }
 }
 
@@ -24,4 +24,4 @@ fun renameValue(b: Library, field: Field, old: String, new: String?): Importplan
 data class LastBatch(val kind: String, val tag: String, val new: Int, val changed: Int)
 
 /** One value from the last large change. [field]: key; [DELETED] = newly created. [keep]: set differently or already deleted since then, is not undone. */
-data class Revert(val id: String, val field: String, val before: String, val nowTime: String, val keep: Boolean)
+data class Revert(val id: String, val field: String, val before: String, val current: String, val keep: Boolean)

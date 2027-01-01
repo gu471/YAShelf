@@ -10,7 +10,7 @@ import kotlin.random.Random
 
 /** Measures [CornerSearch] on real covers placed at an angle on artificial backgrounds (so the true corners are known). */
 fun cornerProbe(cover: File, output: File?, collectSample: ((String, PixelImage, List<Corner>) -> Unit)? = null) {
-    val z = Random(7); val b = 900; val h = 1200; val near = mutableListOf<Double>(); val timings = mutableListOf<Long>(); val kind = listOf("hell", "dunkel", "Holz", "Stoff"); val good = IntArray(4); val all = IntArray(4); val nothing = IntArray(4); val bad = mutableListOf<String>()
+    val z = Random(7); val b = 900; val h = 1200; val near = mutableListOf<Double>(); val timings = mutableListOf<Long>(); val kind = listOf("light", "dark", "Wood", "Fabric"); val good = IntArray(4); val all = IntArray(4); val nothing = IntArray(4); val bad = mutableListOf<String>()
     for (d in cover.listFiles { f -> f.extension == "jpg" }!!.sorted()) for (u in 0..3) {
         val c = ImageIO.read(d); val picture = BufferedImage(b, h, BufferedImage.TYPE_INT_RGB)
         for (y in 0 until h) for (x in 0 until b) {
@@ -37,6 +37,6 @@ fun cornerProbe(cover: File, output: File?, collectSample: ((String, PixelImage,
             if (output != null) { output.mkdirs(); (picture.graphics as Graphics2D).apply { color = Color.GREEN; stroke = BasicStroke(5f); for (i in 0..3) drawLine((f[i].x * b).toInt(), (f[i].y * h).toInt(), (f[(i + 1) % 4].x * b).toInt(), (f[(i + 1) % 4].y * h).toInt()) }; ImageIO.write(picture, "png", File(output, "${d.name.take(18)}-${kind[u]}.png")) } }
     }
     if (collectSample != null) return
-    kind.forEachIndexed { i, a -> println("$a: ${good[i]} von ${all[i]} richtig, ${nothing[i]} ohne Vorschlag, ${all[i] - good[i] - nothing[i]} falsch") }
-    println("richtige: Abweichung der schlechtesten Ecke in der Mitte ${"%.1f".format(near.sorted()[near.size / 2])} Punkte (Bild 900 breit)"); println("Zeit: Mitte ${timings.sorted()[timings.size / 2]} ms, längste ${timings.max()} ms"); println(bad.joinToString("; "))
+    kind.forEachIndexed { i, a -> println("$a: ${good[i]} of ${all[i]} correct, ${nothing[i]} without suggestion, ${all[i] - good[i] - nothing[i]} wrong") }
+    println("correct ones: median deviation of the worst corner ${"%.1f".format(near.sorted()[near.size / 2])} points (image 900 wide)"); println("Time: median ${timings.sorted()[timings.size / 2]} ms, longest ${timings.max()} ms"); println(bad.joinToString("; "))
 }

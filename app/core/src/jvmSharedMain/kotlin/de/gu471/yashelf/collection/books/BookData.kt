@@ -19,14 +19,14 @@ class BookData(private val network: Network = RealNetwork) : DataSource {
         val start = Book(Isbn.entryId(isbn), isbn = isbn)
         var b = (if (!withDetails) null else attempt("Nationalbibliothek") {
             network.fetch("https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&query=isbn%3D$isbn&recordSchema=MARC21-xml&maximumRecords=5")?.let { parseMarc(it, isbn) } }?.let { (foundMap, blurbUrl) ->
-                val text = blurbUrl?.takeIf { withBlurb }?.let { a -> attempt("Klappentext") { network.fetch(a)?.decodeToString()?.let(::blurb) } }
+                val text = blurbUrl?.takeIf { withBlurb }?.let { a -> attempt("Blurb") { network.fetch(a)?.decodeToString()?.let(::blurb) } }
                 foundMap.including(Field.DESCRIPTION, text.orEmpty()) }) ?: start
         var openLibraryImage: String? = null
         if (withDetails && (b.title.isEmpty() || b.pages == null || b.publisher.isEmpty())) attempt("Open Library") {
             network.fetch("https://openlibrary.org/api/books?bibkeys=ISBN:$isbn&format=json&jscmd=data")?.let { parseOpenLibrary(it.decodeToString(), isbn) } }?.let { (o, picture) -> b = Books.completedWith(b, o); openLibraryImage = picture }
         if (withDetails && (b.title.isEmpty() || b.authors.isEmpty() || b.pages == null || b.publisher.isEmpty())) attempt("K10plus") {
             network.fetch("https://sru.k10plus.de/opac-de-627?version=1.1&operation=searchRetrieve&query=pica.isb%3D$isbn&recordSchema=marcxml&maximumRecords=5")?.let { parseMarc(it, isbn, unionCatalog = true) } }?.let { (k, blurbUrl) -> b = Books.completedWith(b, k)
-                if (withBlurb && b.description.isEmpty() && blurbUrl != null) attempt("Klappentext") { network.fetch(blurbUrl)?.decodeToString()?.let(::blurb) }?.let { b = b.including(Field.DESCRIPTION, it) } }
+                if (withBlurb && b.description.isEmpty() && blurbUrl != null) attempt("Blurb") { network.fetch(blurbUrl)?.decodeToString()?.let(::blurb) }?.let { b = b.including(Field.DESCRIPTION, it) } }
         val picture = if (!withPicture) null else attempt("Cover Nationalbibliothek") { network.fetch("https://portal.dnb.de/opac/mvb/cover?isbn=$isbn")?.takeIf(::isPicture) }
             ?: attempt("Cover Open Library") { network.fetch(openLibraryImage ?: "https://covers.openlibrary.org/b/isbn/$isbn-L.jpg?default=false")?.takeIf(::isPicture) }
         return DataSource.Found(b, picture, errorText)
@@ -60,7 +60,7 @@ class BookData(private val network: Network = RealNetwork) : DataSource {
         /** All editions in a response, printed ones first. */
         fun parseEditions(xml: ByteArray): List<Book> = marcRecords(xml).sortedBy { pages(it) == null }.mapIndexedNotNull { i, s ->
             val isbn = s.all("020").flatten().filter { it.first in "az9" }.firstNotNullOfOrNull { Isbn.read(it.second.substringBefore(' ')) }.orEmpty()
-            book(s, isbn, false)?.let { Item("treffer-$i", it.fieldValues) } }.filter { it.title.isNotEmpty() }.distinctBy { it.fieldValues }
+            book(s, isbn, false)?.let { Item("hit-$i", it.values) } }.filter { it.title.isNotEmpty() }.distinctBy { it.values }
 
         private fun marcRecords(xml: ByteArray): List<MarcRecord> {
             val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true; isExpandEntityReferences = false }
@@ -117,28 +117,28 @@ class BookData(private val network: Network = RealNetwork) : DataSource {
         fun genres(f653: List<String>, f655: List<String>, ddc: List<String>): List<String> {
             val g = mutableListOf<String>()
             val grouping = (f653.filter { it.startsWith("(VLB-WN)") } + f655).joinToString(" | ")
-            if ("Science Fiction" in grouping) g += "Science-Fiction"
+            if ("Science Fiction" in grouping) g += "Science Fiction"
             if (Regex("""\(VLB-WN\)\d132|/ ?Fantasy""").containsMatchIn(grouping)) g += "Fantasy"
             if ("Thriller" in grouping || "Spannung" in grouping) g += "Thriller"
             if ("Horror" in grouping) g += "Horror"
             val bisac = f653.firstOrNull { it.startsWith("(BISAC") }?.substringAfter(')').orEmpty().trim()
             BISAC.firstOrNull { bisac.startsWith(it.first) }?.let { g += it.second }
             for (w in f653.filter { !it.startsWith("(") }.map { it.lowercase().replace('-', ' ') }) {
-                if (Regex("""\b(science fiction|sci ?fi|sf)\b""").containsMatchIn(w)) g += "Science-Fiction"
+                if (Regex("""\b(science fiction|sci ?fi|sf)\b""").containsMatchIn(w)) g += "Science Fiction"
                 if ("space opera" in w || "spaceopera" in w) g += "Space Opera"
                 if ("thriller" in w) g += "Thriller"
                 if ("horror" in w && "event horizon" !in w) g += "Horror"
-                if (Regex("""\b(krimi|kriminalroman)\b""").containsMatchIn(w)) g += "Krimi"
+                if (Regex("""\b(krimi|kriminalroman)\b""").containsMatchIn(w)) g += "Crime"
                 if ("true crime" in w) g += "True Crime"
                 if (w == "fantasy" || w == "high fantasy") g += "Fantasy"
-                if (w == "abenteuer" || w == "abenteuerroman") g += "Abenteuer"
+                if (w == "abenteuer" || w == "abenteuerroman") g += "Adventure"
             }
             // Subject group: 8xx and "B" = fiction, other numbers = non-fiction
-            if (g.isEmpty() && ("Sachb" in grouping || ddc.any { d -> d.firstOrNull()?.isDigit() == true && !d.startsWith("8") })) g += "Sachbuch"
+            if (g.isEmpty() && ("Sachb" in grouping || ddc.any { d -> d.firstOrNull()?.isDigit() == true && !d.startsWith("8") })) g += "Non-fiction"
             return Cleanup.sortGenres(g)
         }
-        private val BISAC = listOf("FIC028" to "Science-Fiction", "FIC009" to "Fantasy", "FIC030" to "Thriller", "FIC031" to "Thriller", "FIC036" to "Thriller",
-            "FIC022" to "Krimi", "FIC015" to "Horror", "FIC002" to "Abenteuer", "TRU" to "True Crime")
+        private val BISAC = listOf("FIC028" to "Science Fiction", "FIC009" to "Fantasy", "FIC030" to "Thriller", "FIC031" to "Thriller", "FIC036" to "Thriller",
+            "FIC022" to "Crime", "FIC015" to "Horror", "FIC002" to "Adventure", "TRU" to "True Crime")
 
         fun blurb(html: String): String = html.replace(Regex("""(?is)<(head|style|script).*?</\1>"""), "")
             .replace(Regex("""\s+"""), " ").replace(Regex("""(?i)<br\s*/?>|</p>|</div>"""), "\n").replace(Regex("<[^>]*>"), "")

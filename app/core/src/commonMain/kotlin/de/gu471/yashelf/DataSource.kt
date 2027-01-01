@@ -17,7 +17,7 @@ interface DataSource {
  * The number of the result is never taken over: the item itself doesn't have one, after all.
  */
 fun CollectionType.withoutNumber(edition: Item, exact: Boolean): Item =
-    Item(identifierWithoutNumber(edition.title, peopleField(edition).firstOrNull().orEmpty()), edition.fieldValues.filterKeys { it != number && (exact || it in workFields) })
+    Item(identifierWithoutNumber(edition.title, peopleField(edition).firstOrNull().orEmpty()), edition.values.filterKeys { it != number && (exact || it in workFields) })
 
 /**
  * Turn two entries for the same item into one. Where both have something, [keep] wins; lists and personal notes are merged, it counts as done
@@ -27,7 +27,7 @@ fun CollectionType.mergedInto(keep: Item, removed: Item): Item {
     var e = completedWith(keep, removed)
     for (f in listOfNotNull(Field.TAGS, Field.GENRES, Field.KEYWORDS).filter { it in fields }) e = e.including(f, (keep.listing(f) + removed.listing(f)).distinctBy(::sortForm).joinedText())
     if (keep.note.isNotEmpty() && removed.note.isNotEmpty() && removed.note !in keep.note) e = e.including(Field.NOTE, keep.note + "\n\n" + removed.note)
-    e = e.including(Field.WISH, if (keep.wish && removed.wish) "ja" else "")   // one of them is there
+    e = e.including(Field.WISH, if (keep.wish && removed.wish) "yes" else "")   // one of them is there
     val loanSource = if (keep.lentTo.isNotEmpty()) keep else removed; e = e.including(Field.LENT_TO, loanSource.lentTo).including(Field.LENT_ON, if (loanSource.lentTo.isEmpty()) "" else loanSource.lentOn)   // Name and date belong together
     listOf(keep.added, removed.added).filter { it.isNotEmpty() }.minOrNull()?.let { e = e.including(Field.ADDED, it) }
     return e
@@ -38,14 +38,14 @@ fun CollectionType.uniqueWorks(hits: List<Item>) = hits.distinctBy { e -> workFi
 
 /** What [old] can take over from another edition: only empty fields, and only those that are the same in every edition. */
 fun CollectionType.fromEdition(old: Item, edition: Item): Map<Field, String> {
-    val new = completedWith(old, Item(edition.id, edition.fieldValues.filterKeys { it in workFields }))
+    val new = completedWith(old, Item(edition.id, edition.values.filterKeys { it in workFields }))
     return fields.filter { new[it] != old[it] }.associateWith { new[it] }
 }
 
 /** Only fill empty fields of [old]; your own data is never overwritten. */
 fun CollectionType.completedWith(old: Item, new: Item): Item = fields.fold(old) { b, f ->
     // The volume belongs to the series: only take both over together, otherwise you get "Volume 3" with no series or the wrong one
-    if ((f == Field.SERIES || f == Field.BAND) && (old.series.isNotEmpty() || old.volume.isNotEmpty())) b
+    if ((f == Field.SERIES || f == Field.VOLUME) && (old.series.isNotEmpty() || old.volume.isNotEmpty())) b
     // "Parabel 3: Ebbe" already contains the subtitle
     else if (f == Field.SUBTITLE && sortForm(new.subtitle) in sortForm(old.title.ifEmpty { new.title })) b
     else if (b[f].isEmpty() && new[f].isNotEmpty()) b.including(f, new[f]) else b }

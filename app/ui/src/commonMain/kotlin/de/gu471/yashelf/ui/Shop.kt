@@ -25,29 +25,29 @@ internal class ShopJob(kind: CollectionType) {
 /** Scan without creating anything: do I have this already? Another edition (different number) is recognized too, which needs the network. */
 @Composable internal fun ShopPage(job: ShopJob, uiScope: CoroutineScope, source: Source, back: () -> Unit, openAction: (String) -> Unit) {
     val kind = source.collection; val device = LocalDevice.current; val f = LocalPalette.current
-    Header(tr("Habe ich das schon?"), back)
-    NumberCamera(kind, tr("Im Laden prüfen")) { code ->
+    Header(tr("Do I have this already?"), back)
+    NumberCamera(kind, tr("Check in store")) { code ->
         job.batchScanner.seen(code, job.start.elapsedNow().inWholeMilliseconds) { false }?.let { (nr, _) ->
             val present = source.library.items.any { source.collection.number(it) == nr }; device.feedback(!present); job.numbers.remove(nr); job.numbers.add(0, nr)
             if (!present && job.foundMap[nr]?.item == null) { job.foundMap.remove(nr); uiScope.launch { job.foundMap[nr] = LookedUp(source.lookUp(nr)) } }
         } }
-    Label(tr("Hier wird nur geprüft. Gespeichert wird nur, was du antippst."), Modifier.padding(vertical = 12.dp), 14, tint = f.muted)
-    var errorText by remember { mutableStateOf<String?>(null) }; errorText?.let { Label(tr("Nicht gespeichert: {0}", it), isBold = true, tint = f.accent) }
+    Label(tr("This only checks. Nothing is saved unless you tap it."), Modifier.padding(vertical = 12.dp), 14, tint = f.muted)
+    var errorText by remember { mutableStateOf<String?>(null) }; errorText?.let { Label(tr("Not saved: {0}", it), isBold = true, tint = f.accent) }
     val state = rememberLazyListState(); LaunchedEffect(job.numbers.firstOrNull()) { if (job.numbers.isNotEmpty()) state.scrollToItem(0) }
-    LazyColumn(Modifier.testTag("ladenliste"), state) { items(job.numbers, { it }) { nr ->
+    LazyColumn(Modifier.testTag("store-list"), state) { items(job.numbers, { it }) { nr ->
         val ownItem = source.library.all.firstOrNull { source.collection.number(it) == nr }; val network = job.foundMap[nr]
         val edition = if (ownItem == null) network?.item?.let { Listing.otherEdition(source.library.items, it, kind) ?: Listing.otherEdition(source.library.wishes, it, kind) } else null; val b = ownItem ?: edition
-        Row(Modifier.fillMaxWidth().testTag("laden-$nr").clickable(enabled = b != null) { b?.let { openAction(it.id) } }.padding(vertical = 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().testTag("store-$nr").clickable(enabled = b != null) { b?.let { openAction(it.id) } }.padding(vertical = 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Cover(b?.cover.orEmpty(), b?.title ?: network?.item?.title ?: "?", 48.dp)
             Column(Modifier.weight(1f)) {
-                Label(when { ownItem?.wish == true -> tr("Steht auf deiner Wunschliste"); edition?.wish == true -> tr("Wunschliste, andere Ausgabe"); ownItem != null -> if (ownItem.lentTo.isEmpty()) tr("Hast du schon") else tr("Hast du schon, verliehen an {0}", ownItem.lentTo); edition != null -> tr("Hast du schon, andere Ausgabe"); network == null -> tr("Diese Ausgabe hast du nicht, sucht nach anderen …")
-                    network.item == null -> tr("Diese {0} hast du nicht", kind.number.name); else -> tr("Hast du noch nicht") }, Modifier.testTag("urteil-$nr"), 18, true, if (b != null) f.accent else f.text)
+                Label(when { ownItem?.wish == true -> tr("On your wish list"); edition?.wish == true -> tr("On your wish list, another edition"); ownItem != null -> if (ownItem.lentTo.isEmpty()) tr("You have this") else tr("You have it, lent to {0}", ownItem.lentTo); edition != null -> tr("You have this in another edition"); network == null -> tr("You do not have this edition, looking for others …")
+                    network.item == null -> tr("You do not have this {0}", kind.number.name); else -> tr("You do not have this yet") }, Modifier.testTag("verdict-$nr"), 18, true, if (b != null) f.accent else f.text)
                 Label(b?.title ?: network?.item?.title ?: "${kind.number.name} $nr", rows = 2)
-                val extraInfo = when { b != null -> listOf(kind.peopleField(b).joinToString(", "), kind.statusFlag?.let { if (kind.done(b)) it.ja else it.noLabel }.orEmpty().lowercase(), edition?.lentTo?.takeIf { it.isNotEmpty() }?.let { tr("verliehen an {0}", it) }.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
-                    network != null && network.item == null -> tr("Titel nicht gefunden oder kein Netz; andere Ausgaben sind nicht geprüft."); else -> network?.item?.let(kind::peopleField)?.joinToString(", ").orEmpty() }
+                val extraInfo = when { b != null -> listOf(kind.peopleField(b).joinToString(", "), kind.statusFlag?.let { if (kind.done(b)) it.yesLabel else it.noLabel }.orEmpty().lowercase(), edition?.lentTo?.takeIf { it.isNotEmpty() }?.let { tr("lent to {0}", it) }.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
+                    network != null && network.item == null -> tr("Title not found or no connection; other editions were not checked."); else -> network?.item?.let(kind::peopleField)?.joinToString(", ").orEmpty() }
                 if (extraInfo.isNotEmpty()) Label(extraInfo, large = 14, tint = f.muted, rows = 2)
-                if (ownItem?.wish == true) Chip(tr("Habe ich jetzt"), true, "laden-erhalten-$nr") { errorText = source.markReceived(ownItem.id) }
-                else if (b == null && network != null) Chip(tr("Auf die Wunschliste"), key = "laden-wunsch-$nr") { uiScope.launch { source.createEntry(nr, true).let { if (it.id == null) errorText = it.statusMessage } } }
+                if (ownItem?.wish == true) Chip(tr("I have it now"), true, "store-received-$nr") { errorText = source.markReceived(ownItem.id) }
+                else if (b == null && network != null) Chip(tr("Put on wish list"), key = "store-wish-$nr") { uiScope.launch { source.createEntry(nr, true).let { if (it.id == null) errorText = it.statusMessage } } }
             }
         }
         EdgeLine()

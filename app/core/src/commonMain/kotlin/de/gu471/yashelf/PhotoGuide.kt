@@ -13,18 +13,18 @@ class PhotoGuide {
 
     /** Call for every camera image. [form] = width divided by height of the image. [sharpness] in any unit, it is compared with the best so far. */
     fun picture(e: List<Corner>?, sharpness: Double, form: Float): Progress {
-        val old = before; before = e; if (done.size == 4) return Progress(tr("Fertig."), false, null)
-        if (e == null) { steady = 0; return Progress(tr("Suche das Buch … Es muss ganz im Bild sein, am besten auf hellem, ruhigem Grund."), false, null) }
+        val old = before; before = e; if (done.size == 4) return Progress(tr("Done."), false, null)
+        if (e == null) { steady = 0; return Progress(tr("Looking for the book … All of it must be in the picture, ideally on a light, plain surface."), false, null) }
         val target = (0..3).filter { it !in done }.minBy { distance(point(e, it), form) }
         val wide = max(e[1].x, e[2].x) - min(e[0].x, e[3].x); val tall = max(e[2].y, e[3].y) - min(e[0].y, e[1].y)
-        if (max(wide, tall) > .66f) { steady = 0; return Progress(tr("Etwas weiter weg."), false, target) }
-        if (max(wide, tall) < .36f) { steady = 0; return Progress(tr("Etwas näher heran."), false, target) }
-        if (e.any { it.x !in MARGIN_FREE..1 - MARGIN_FREE || it.y !in MARGIN_FREE..1 - MARGIN_FREE }) { steady = 0; return Progress(tr("Das Buch muss ganz im Bild sein, etwas weiter weg."), false, target) }
+        if (max(wide, tall) > .66f) { steady = 0; return Progress(tr("A little further away."), false, target) }
+        if (max(wide, tall) < .36f) { steady = 0; return Progress(tr("A little closer."), false, target) }
+        if (e.any { it.x !in MARGIN_FREE..1 - MARGIN_FREE || it.y !in MARGIN_FREE..1 - MARGIN_FREE }) { steady = 0; return Progress(tr("The whole book must be in the picture, move back a little."), false, target) }
         sharpest = max(sharpest * .98, sharpness)
-        if (distance(point(e, target), form) > HIT_TOLERANCE) { steady = 0; return Progress(tr("Kreis auf den Punkt führen ({0} von 4 Fotos).", done.size), false, target) }
+        if (distance(point(e, target), form) > HIT_TOLERANCE) { steady = 0; return Progress(tr("Move the circle onto the dot ({0} of 4 photos).", done.size), false, target) }
         val movement = old?.zip(e)?.maxOf { (a, b) -> hypot(a.x - b.x, (a.y - b.y) / form) } ?: 1f
         steady = if (movement < .015f && sharpness >= sharpest * .6) steady + 1 else 0
-        return if (steady >= 2) { steady = 0; Progress(tr("Aufnahme …"), true, target) } else Progress(tr("Ruhig halten …"), false, target)
+        return if (steady >= 2) { steady = 0; Progress(tr("Taking photo …"), true, target) } else Progress(tr("Hold still …"), false, target)
     }
     private fun distance(p: Corner, form: Float) = hypot(p.x - .5f, (p.y - .5f) / form)
 
