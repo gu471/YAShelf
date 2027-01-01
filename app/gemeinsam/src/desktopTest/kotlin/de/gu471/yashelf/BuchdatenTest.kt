@@ -75,6 +75,14 @@ class BuchdatenTest {
         Buecher.zusammengefuehrt(b, a).let { assertEquals("Anna" to "2026-12-01", it.verliehenAn to it.verliehenAm) }; Buecher.zusammengefuehrt(c, a).let { assertEquals("Ben" to "", it.verliehenAn to it.verliehenAm, "nicht Bens Name mit Annas Tag") }
         assertEquals(listOf("a", "z", "b"), Liste.sortiert(listOf(b, Buch("z").mit(Feld.VERLIEHEN_AM, "2027-01-01"), a), Sortierung.VERLIEHEN).map { it.id })
     }
+    @Test fun csv() { var n = 0L
+        fun bestand(vararg b: Eintrag) = Bestand.aus(b.flatMap { x -> x.werte.map { Aenderung(x.id, it.key.schluessel, it.value, 1, "t", ++n) } })
+        val b = bestand(Buch("a", isbn = isbn, titel = "Zwei; \"Proben\"", autoren = listOf("Eva Adam", "Ben Ort"), genres = listOf("Krimi"), bewertung = 4.5, gelesen = true, erschienen = "2025-12-31", anmerkung = "- eins\n- zwei").mit(Feld.COVER, "geheim.jpg").mit(Feld.VERLIEHEN_AN, "Ben"),
+            Buch("w", titel = "=HYPERLINK(1)").mit(Feld.WUNSCH, "ja"))
+        val t = b.alsCsv(); assertTrue(t.startsWith("\uFEFFTitel;Untertitel;Autoren;Reihe;Band;Klappentext;")); assertFalse("geheim.jpg" in t); assertTrue("\r\n'=HYPERLINK(1);" in t, "Formel entschärft"); assertTrue("\"Zwei; \"\"Proben\"\"\";;Eva Adam, Ben Ort;" in t); assertTrue("\"- eins\n- zwei\"" in t)
+        for (w in listOf(";4,5;", ";2025-12-31;", ";Krimi;", ";Ben;")) assertTrue(w in t, w); val kopf = t.lines().first().split(';'); val wunsch = t.split("\r\n").first { "HYPERLINK" in it }.split(';'); assertEquals(kopf.size, wunsch.size); assertEquals("ja", wunsch[kopf.indexOf("Wunsch")])
+        Sprache.waehlen("en"); try { b.alsCsv().let { assertTrue(it.startsWith("\uFEFFTitle,")); assertTrue("\"Eva Adam, Ben Ort\"" in it && ",Crime," in it && ",4.5," in it, it) } } finally { Sprache.waehlen("de") }
+    }
     @Test fun reihenZuordnen() {
         fun t(titel: String, reihe: String) = Bereinigung.titel(titel, "", reihe, "2").titel
         assertEquals("Die Probe", t("Die Probe – Adam’s Welt", "Adam's Welt-Serie")); assertEquals("Die Probe", t("Die Probe (Adams Welt)", "Adams Welt")); assertEquals("Die Probe: Teil - eins", t("Die Probe: Teil - eins", "Adams Welt"))

@@ -80,7 +80,8 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                     if (verliehen > 0 || filter.verliehen) Schild(tr("Verliehen: {0}", verliehen), filter.verliehen, "verliehen") { ansicht(false, !filter.verliehen) } }
                 val treffer = remember(quelle.bestand, wunschliste, filter, nach, absteigend) {
                     Liste.sortiert(gezeigt.filter { Liste.passt(it, filter, art) }, nach, absteigend) }
-                Suchkopf(quelle.bestand, wunschliste, filter, { filter = it }, nach, absteigend, treffer.size, { angelegt = null; alsWunsch = wunschliste; zu(Seite.Neu) }, { zu(Seite.Fehlt) }, { scan = Scanlauf(art); zu(Seite.Stapel) }, { ladenlauf = Ladenlauf(art); zu(Seite.Laden) }, { zu(Seite.Wlan) }, { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
+                Suchkopf(quelle.bestand, wunschliste, filter, { filter = it }, nach, absteigend, treffer.size, { angelegt = null; alsWunsch = wunschliste; zu(Seite.Neu) }, { zu(Seite.Fehlt) }, { scan = Scanlauf(art); zu(Seite.Stapel) }, { ladenlauf = Ladenlauf(art); zu(Seite.Laden) }, { zu(Seite.Wlan) }, { fehler = null; geraet.ablegen!!("yashelf-${art.schluessel}-${quelle.datumHeute}.csv", quelle.bestand.alsCsv().encodeToByteArray()) { r ->
+                    r.onSuccess { hinweis = tr("Gespeichert: {0}, {1} Einträge", it, quelle.bestand.alle.size) }.onFailure { fehler = tr("Nicht gespeichert: {0}", it.message) } } }, { if (!laeuft) { laeuft = true; hinweis = tr("Gleicht ab …")
                     ablauf.launch { try { hinweis = geraet.abgleich!!.second(); quelle.neuLaden() } finally { laeuft = false } } } }, { zu(Seite.Einzeln(it.id)) }) { neu -> if (neu == nach) absteigend = !absteigend else { nach = neu; absteigend = false } }
                 if (treffer.isEmpty()) Schrift(if (gezeigt.isEmpty()) { if (wunschliste) tr("Noch keine Wünsche.") else art.texte.leer } else art.texte.keinTreffer, Modifier.padding(vertical = 24.dp), farbe = f.leise)
                 LazyColumn(Modifier.fillMaxSize().testTag("liste"), listenStand) { items(treffer, { it.id }) { Zeile(it, art) { zu(Seite.Einzeln(it.id)) } } }
@@ -131,7 +132,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
 } }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Suchkopf(bestand: Bestand, wunschliste: Boolean, filter: Filter, setzen: (Filter) -> Unit, nach: Sortierung, absteigend: Boolean, anzahl: Int, neu: () -> Unit, fehlt: () -> Unit, scannen: () -> Unit, imLaden: () -> Unit, wlan: () -> Unit, abgleichen: () -> Unit, pruefen: (Eintrag) -> Unit, sortieren: (Sortierung) -> Unit) {
+@Composable private fun Suchkopf(bestand: Bestand, wunschliste: Boolean, filter: Filter, setzen: (Filter) -> Unit, nach: Sortierung, absteigend: Boolean, anzahl: Int, neu: () -> Unit, fehlt: () -> Unit, scannen: () -> Unit, imLaden: () -> Unit, wlan: () -> Unit, csv: () -> Unit, abgleichen: () -> Unit, pruefen: (Eintrag) -> Unit, sortieren: (Sortierung) -> Unit) {
     var offen by remember { mutableStateOf<String?>(null) }   // aufgeklappte Auswahl: „sortieren“, „genre“, „tag“ oder „mehr“
     val art = bestand.sammlung; val eintraege = if (wunschliste) bestand.wuensche else if (filter.verliehen) bestand.eintraege.filter { it.verliehenAn.isNotEmpty() } else bestand.eintraege
     val auf = { was: String -> offen = if (offen == was) null else was }
@@ -142,6 +143,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
         if (LocalGeraet.current.scanner != null) Schild(tr("Im Laden prüfen"), kennung = "im-laden", klick = imLaden)
         LocalGeraet.current.abgleich?.let { (name, _) -> Schild(name, kennung = "abgleich", klick = abgleichen) }
         if (LocalGeraet.current.wlan != null) Schild(tr("WLAN"), kennung = "wlan", klick = wlan)
+        if (LocalGeraet.current.ablegen != null && bestand.alle.isNotEmpty()) Schild(tr("CSV-Export"), kennung = "csv", klick = csv)
         bestand.eintraege.count { art.fehlt(it).isNotEmpty() }.let { n -> if (n > 0 && !wunschliste && !filter.verliehen) Schild(tr("Was fehlt: {0}", n), kennung = "was-fehlt", klick = fehlt) }
         val fotos = bestand.eintraege.filter { it.textfoto.isNotEmpty() }
         if (fotos.isNotEmpty() && LocalGeraet.current.texterkennung != null) Schild(if (fotos.size == 1) tr("1 Klappentext prüfen") else tr("{0} Klappentexte prüfen", fotos.size), true, "texte-pruefen") { pruefen(fotos.first()) } }

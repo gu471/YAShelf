@@ -15,6 +15,7 @@ Was sich für Nutzer ändert, das Neueste zuerst. Kleinigkeiten stehen nur in de
 - **Bücher ohne Strichcode:** Die Kamera liest die gedruckte ISBN. Ganz ohne ISBN geht es über Titel und Autor, am Handy auch mit der Kamera.
 - **ISBN nachtragen** und **Zusammenführen**, wenn dasselbe Buch mit und ohne ISBN eingetragen ist.
 - **Andere Ausgabe suchen:** Kennt keine Quelle die ISBN, hilft die Suche nach Titel und Autor.
+- **CSV-Export:** alle Bücher als Tabelle speichern, am Handy unter „Mehr“.
 
 ### Geändert
 - Am Handy liegt alles außer Suchen und Filtern hinter „Mehr“, auch „Scannen“.

@@ -65,7 +65,13 @@ private fun jpeg(p: Punkte): ByteArray {
 
 /** Abgleich nur im Betrieb: Auf dem Handy liegen echte Daten, die nie mit den Testdaten zusammenkommen dürfen. */
 private fun rechner(q: SpeicherQuelle, fenster: java.awt.Frame?): Geraet { val ordner = linkedMapOf("cover" to File(DATEN, "cover"), "pakete" to File(DATEN, "pakete")); val wlan = if (BETRIEB) WlanAmRechner(LOKAL, ordner, GERAET) else null
-    return Geraet(wlan = wlan, alsJpeg = ::jpeg, texterkennung = { d -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { texterkennung(d) } },
+    return Geraet(wlan = wlan, ablegen = { name, inhalt, fertig ->
+        val d = java.awt.FileDialog(fenster, tr("Tabelle speichern"), java.awt.FileDialog.SAVE).apply { file = name; isVisible = true }
+        d.files.firstOrNull()?.let { f -> fertig(runCatching {
+            // Nach dem Überschreiben fragt der Dialog selbst, aber nur für den eingetippten Namen. Hängen wir die Endung an, nehmen wir einen freien.
+            val ziel = if (f.extension.isNotEmpty()) f else generateSequence(0) { it + 1 }.map { File(f.path + (if (it == 0) "" else "-$it") + ".csv") }.first { !it.exists() }
+            ziel.writeBytes(inhalt); ziel.name }) } },
+        alsJpeg = ::jpeg, texterkennung = { d -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { texterkennung(d) } },
     bildwege = listOf(tr("Datei wählen") to { fertig ->
         val d = java.awt.FileDialog(fenster, tr("Bild wählen"), java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> Regex(".*\\.(jpe?g|png|webp)", RegexOption.IGNORE_CASE).matches(n) }; isVisible = true }
         d.files.firstOrNull()?.let { fertig(Bild(it.readBytes())) } }),

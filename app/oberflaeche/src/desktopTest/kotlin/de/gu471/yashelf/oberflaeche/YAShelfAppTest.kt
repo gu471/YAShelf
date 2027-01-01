@@ -186,6 +186,11 @@ class YAShelfAppTest {
         onNodeWithTag("mehr").performClick(); onNodeWithTag("neu").performClick(); onNodeWithTag("isbn").assertExists(); onNodeWithTag("zurueck").performClick(); onNodeWithTag("neu").assertDoesNotExist()
     }
     @Test fun leerIstMehrOffen() = runComposeUiTest { setContent { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(372.dp, 700.dp)) { YAShelfApp(Probe()) } }; onNodeWithTag("neu").assertExists() }
+    @Test fun csvExport() = runComposeUiTest {
+        var bekommen: Pair<String, ByteArray>? = null; var fertig: (Result<String>) -> Unit = {}; setContent { CompositionLocalProvider(LocalGeraet provides Geraet(ablegen = { n, i, f -> bekommen = n to i; fertig = f })) { YAShelfApp(probe()) } }
+        onNodeWithTag("csv").performClick(); assertTrue(bekommen!!.first == "yashelf-buecher-2027-01-01.csv"); assertTrue(bekommen!!.second.decodeToString().split("\r\n").size == 5, "Kopf, drei Bücher, Ende"); onNodeWithTag("hinweis").assertDoesNotExist()
+        runOnIdle { fertig(Result.success("x.csv")) }; onNodeWithTag("hinweis").assertTextEquals("Gespeichert: x.csv, 3 Einträge"); onNodeWithTag("csv").performClick(); runOnIdle { fertig(Result.failure(IllegalStateException("Platte voll"))) }; onNodeWithTag("meldung").assertTextEquals("Nicht gespeichert: Platte voll")
+    }
     @Test fun genreSeite() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }
         onNodeWithTag("buch-x").performClick(); onNodeWithTag("genre-Horror").performClick()

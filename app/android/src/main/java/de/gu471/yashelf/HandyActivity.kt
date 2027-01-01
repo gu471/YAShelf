@@ -77,8 +77,12 @@ class HandyActivity : ComponentActivity() {
         val ablauf = rememberCoroutineScope(); var ziel by remember { mutableStateOf<((Bild) -> Unit)?>(null) }
         fun lesen(uri: Uri) { val z = ziel ?: return; ablauf.launch { withContext(Dispatchers.IO) { runCatching { aufrecht(uri) }.onFailure { Log.e("yashelf", "Bild nicht lesbar", it) }.getOrDefault(ByteArray(0)) }.let { d -> z(Bild(d)) } } }
         val waehlen = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(::lesen) }
+        var abzulegen by remember { mutableStateOf<Pair<ByteArray, (Result<String>) -> Unit>?>(null) }
+        val ablegen = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> val (inhalt, fertig) = abzulegen ?: return@rememberLauncherForActivityResult; abzulegen = null
+            if (uri != null) ablauf.launch { fertig(withContext(Dispatchers.IO) { runCatching { checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(inhalt) }
+                contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "CSV" }.onFailure { Log.e("yashelf", "CSV nicht geschrieben", it) } }) } }
         val vibration = remember { getSystemService(VibratorManager::class.java).defaultVibrator }
-        return remember { Geraet(wlan = wlan,
+        return remember { Geraet(wlan = wlan, ablegen = { name, inhalt, fertig -> abzulegen = inhalt to fertig; ablegen.launch(name) },
             scanner = { m, erkannt -> Kamera(m, erkannt) }, textkamera = if (Textleser.moeglich(this)) { m, zeilen -> Kamera(m, {}, zeilen) } else null,
             rueckmeldung = { neu -> vibration.vibrate(if (neu) VibrationEffect.createOneShot(80, 255) else VibrationEffect.createWaveform(longArrayOf(0, 120, 90, 160), -1)) },
             bildwege = listOf(

@@ -15,6 +15,7 @@ What changes for users, newest first. Small things are only in the commits. Ther
 - **Books without a barcode:** the camera reads the printed ISBN. Books with no ISBN at all are added by title and author, on the phone also with the camera.
 - **Add ISBN** and **Merge**, for when the same book is there with and without an ISBN.
 - **Find another edition:** if no source knows the ISBN, searching by title and author helps.
+- **CSV export:** save all books as a table, on the phone under "More".
 
 ### Changed
 - On the phone, everything except searching and filtering is behind "More", including "Scan".

@@ -30,6 +30,7 @@ YAShelf is a private project, provided as is and without support. It was largely
 - **Find another edition:** if no source knows the ISBN, the app searches by title and author and takes over what is the same in every edition (author, series, volume, language)
 - **Photograph covers:** the app guides you through four photos, straightens and combines them. This reduces reflections but does not always work. Hard shadows and very glossy covers remain difficult.
 - **Photograph blurbs:** text recognition runs on the PC. Proofread the result.
+- **CSV export:** all books as a table for LibreOffice, Excel and others, including wishes and lending
 - **Sync:** phone and PC over a USB cable or encrypted over Wi-Fi, several PCs with any folder sync tool
 
 ## Technical requirements

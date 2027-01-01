@@ -47,6 +47,8 @@ class Geraet(
     /** Abgleich vom Rechner aus: Beschriftung des Knopfs und Ablauf (Ergebnistext). */
     val abgleich: Pair<String, suspend () -> String>? = null,
     val wlan: WlanAbgleich? = null,
+    /** Datei an einem selbst gewählten Ort ablegen: Namensvorschlag, Inhalt; danach Erfolg mit Name oder Fehlertext. Abbrechen meldet nichts. */
+    val ablegen: ((String, ByteArray, (Result<String>) -> Unit) -> Unit)? = null,
 )
 val LocalGeraet = staticCompositionLocalOf { Geraet() }
 
