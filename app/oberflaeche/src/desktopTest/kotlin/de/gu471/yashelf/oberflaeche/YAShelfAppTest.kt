@@ -56,7 +56,7 @@ class YAShelfAppTest {
         onNodeWithTag("suche").performTextInput("pohlmann"); onNodeWithTag("anzahl").assertTextEquals("2 von 3"); onNodeWithTag("buch-x").assertDoesNotExist()
         onNodeWithTag("suche").performTextClearance()
         onNodeWithTag("filter-genre").performClick(); onNodeWithTag("genre-Horror").performClick(); onNodeWithTag("anzahl").assertTextEquals("2 von 3")
-        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("anzahl").assertTextEquals("3")
+        onNodeWithTag("genres-aufheben").performClick(); onNodeWithTag("anzahl").assertTextEquals("3")
         fun oben(t: String) = onNodeWithTag(t).getUnclippedBoundsInRoot().top
         assertTrue(oben("buch-p1") < oben("buch-x"), "beim Start nach Titel"); assertTrue(onNodeWithTag("reihe-p1", useUnmergedTree = true).getUnclippedBoundsInRoot().top > oben("buch-p1"))
         onNodeWithTag("sortieren").performClick(); onNodeWithTag("sort-TITEL").performClick()
@@ -239,6 +239,10 @@ class YAShelfAppTest {
         onNodeWithTag("hinweis").assertTextEquals("2 geändert"); assertEquals(listOf("A", "B", "Ohne"), q.bestand.alle.filter { "Regal 3" in it.tags && it.gelesen }.map { it.titel }.sorted())
         onNodeWithTag("zurueck-anbieten").performClick(); onNodeWithTag("letzte").assertTextEquals("0 neu, 2 geändert"); onNodeWithTag("rueckgaengig").performClick(); assertTrue(q.letzte != null, "erst nach Rückfrage"); onNodeWithTag("rueckgaengig-ja").performClick(); onNodeWithTag("hinweis").assertTextEquals("Zurückgenommen."); onNodeWithTag("letzte").assertDoesNotExist()
     }
+    @Test fun mehrereGenresFiltern() = runComposeUiTest { setContent { YAShelfApp(Probe(Buch("a", titel = "A", genres = listOf("Horror", "Krimi")), Buch("b", titel = "B", genres = listOf("Horror")), Buch("c", titel = "C"))) }
+        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("genre-Horror").performClick(); onNodeWithTag("filter-genre").assertTextEquals("Horror"); onNodeWithTag("genre-Krimi").performClick(); onNodeWithTag("anzahl").assertTextEquals("1 von 3"); onNodeWithTag("filter-genre").assertTextEquals("2 Genres")
+        onNodeWithTag("genres-eines").performClick(); onNodeWithTag("anzahl").assertTextEquals("2 von 3"); onNodeWithTag("genre-ohne").performClick(); onNodeWithTag("anzahl").assertTextEquals("1 von 3"); onNodeWithTag("buch-c").assertExists()
+    }
     @Test fun mehrereTagsFiltern() = runComposeUiTest { setContent { YAShelfApp(Probe(Buch("a", titel = "A", tags = listOf("x", "y")), Buch("b", titel = "B", tags = listOf("x")), Buch("c", titel = "C", tags = listOf("y")), Buch("d", titel = "D"))) }
         onNodeWithTag("filter-tag").performClick(); onNodeWithTag("tag-x").performClick(); onNodeWithTag("anzahl").assertTextEquals("2 von 4"); onNodeWithTag("filter-tag").assertTextEquals("x"); onNodeWithTag("tags-eines").assertDoesNotExist()
         onNodeWithTag("tag-y").performClick(); onNodeWithTag("anzahl").assertTextEquals("1 von 4"); onNodeWithTag("filter-tag").assertTextEquals("2 Tags"); onNodeWithTag("tags-eines").performClick(); onNodeWithTag("anzahl").assertTextEquals("3 von 4")
@@ -255,7 +259,11 @@ class YAShelfAppTest {
     }
     @Test fun mehrereAnkreuzenAmRechner() = runComposeUiTest { val q = probe(); setContent { YAShelfApp(q) }
         onNodeWithTag("suche").performTextInput("pohlmann"); im("viele"); onNodeWithTag("viele-gelesen-dazu").performClick(); onNodeWithTag("viele-weiter").performClick(); onNodeWithTag("viele-x").assertDoesNotExist()
-        onNodeWithTag("viele-alle").assertTextEquals("Alle 2").performClick(); onNodeWithTag("viele-p1").performClick(); onNodeWithTag("viele-anwenden").performClick(); onNodeWithTag("hinweis").assertTextEquals("1 geändert"); assertEquals(listOf("p3"), q.bestand.alle.filter { it.gelesen }.map { it.id })
+        onNodeWithTag("viele-alle").assertTextEquals("Alle 2 ankreuzen").performClick(); onNodeWithTag("viele-p1").performClick(); onNodeWithTag("viele-nur").performClick(); onNodeWithTag("viele-p1").assertDoesNotExist(); onNodeWithTag("viele-p3").assertExists()
+        // hier weitersuchen: das Angekreuzte bleibt, auch wenn es nicht mehr zu sehen ist
+        onNodeWithTag("suche").performTextReplacement("zebra"); onNodeWithTag("viele-p3").assertDoesNotExist(); onNodeWithTag("viele-x").performClick(); onNodeWithTag("viele-anzahl").assertTextEquals("2 ausgewählt"); onNodeWithTag("viele-x").performClick()
+        onNodeWithTag("suche").performTextClearance(); onNodeWithTag("filter-genre").performClick(); onNodeWithTag("genre-Horror").performClick(); onNodeWithTag("viele-alle").assertTextEquals("Alle 2 ankreuzen"); onNodeWithTag("viele-anzahl").assertTextEquals("1 ausgewählt")
+        onNodeWithTag("viele-anwenden").performClick(); onNodeWithTag("hinweis").assertTextEquals("1 geändert"); assertEquals(listOf("p3"), q.bestand.alle.filter { it.gelesen }.map { it.id })
     }
     @Test fun papierkorb() = runComposeUiTest { val q = probe(); setContent { YAShelfApp(q) }; nichtIm("papierkorb-oeffnen")
         runOnIdle { q.loeschen("x") }; im("papierkorb-oeffnen"); onNodeWithTag("holen-x").performClick(); assertTrue(q.bestand.eintrag("x") != null); onNodeWithTag("geloescht-x").assertDoesNotExist()
@@ -313,7 +321,7 @@ class YAShelfAppTest {
     @Test fun ohneGenreUndOhneTag() = runComposeUiTest {
         setContent { YAShelfApp(probe()) }
         onNodeWithTag("filter-genre").performClick(); onNodeWithTag("genre-ohne").performClick(); onNodeWithTag("anzahl").assertTextEquals("1 von 3"); onNodeWithTag("buch-p3").assertExists()
-        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("filter-tag").performClick(); onNodeWithTag("tag-ohne").performClick(); onNodeWithTag("anzahl").assertTextEquals("3")
+        onNodeWithTag("filter-genre").performClick(); onNodeWithTag("genres-aufheben").performClick(); onNodeWithTag("anzahl").assertTextEquals("3"); onNodeWithTag("filter-tag").performClick(); onNodeWithTag("tag-ohne").performClick(); onNodeWithTag("anzahl").assertTextEquals("3")
     }
     @Test fun klappentextVomFoto() = runComposeUiTest {
         val q = probe(); q.setzen("x", mapOf(Feld.TEXTFOTO to "t.jpg", Feld.BESCHREIBUNG to "Alt"))

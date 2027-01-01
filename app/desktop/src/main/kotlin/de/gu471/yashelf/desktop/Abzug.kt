@@ -12,7 +12,7 @@ fun abzug(ordner: File): String = buildString {
     for (n in Buecher.sortierungen) for (ab in listOf(false, true)) appendLine("sortiert ${n.name} $ab: ${Liste.sortiert(alle, n, ab).joinToString(" ") { it.id }}")
     fun treffer(name: String, f: Filter) = appendLine("$name: ${alle.filter { Liste.passt(it, f, Buecher) }.joinToString(" ") { it.id }}")
     for (w in listOf("roman", "der mars", "978", "verlag", "sf", "tag")) treffer("suche $w", Filter(w))
-    treffer("gelesen", Filter(erledigt = true)); treffer("ungelesen", Filter(erledigt = false)); treffer("ohne genre", Filter(genre = "")); treffer("ohne tag", Filter(ohneTag = true))
+    treffer("gelesen", Filter(erledigt = true)); treffer("ungelesen", Filter(erledigt = false)); treffer("ohne genre", Filter(genres = Auswahl(ohne = true))); treffer("ohne tag", Filter(tags = Auswahl(ohne = true)))
     for (a in alle.flatMap { it.autoren }.distinct().sorted()) treffer("autor $a", Filter(gruppe = Buecher.AUTOREN to a))
     for (r in alle.map { it.reihe }.filter { it.isNotEmpty() }.distinct().sorted()) { treffer("reihe $r", Filter(gruppe = Feld.REIHE to r)); appendLine("fehlt: ${Liste.fehlendeBaende(alle.filter { it.reihe == r })}") }
 }

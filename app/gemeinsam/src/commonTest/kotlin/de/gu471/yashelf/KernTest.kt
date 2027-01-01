@@ -40,7 +40,7 @@ class KernTest {
     @Test fun suchen() {
         fun f(x: Filter) = l.filter { Liste.passt(it, x, Buecher) }.joinToString("") { it.id }
         assertEquals("1", f(Filter("wolken zett"))); assertEquals("1", f(Filter("uber"))); assertEquals("1", f(Filter("978-3-551-55167-2")))
-        assertEquals("3", f(Filter("parabel", erledigt = true))); assertEquals("3", f(Filter(genre = "Horror"))); assertEquals("123", f(Filter(" ")))
+        assertEquals("3", f(Filter("parabel", erledigt = true))); assertEquals("3", f(Filter(genres = Auswahl("Horror")))); assertEquals("123", f(Filter(" ")))
     }
     @Test fun fehlendeBaende() = assertEquals(listOf(1, 3, 4, 5, 6, 7, 8, 9), Liste.fehlendeBaende(l))
     @Test fun bereinigen() {

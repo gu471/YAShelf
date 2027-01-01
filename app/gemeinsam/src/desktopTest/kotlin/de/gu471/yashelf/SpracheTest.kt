@@ -29,6 +29,6 @@ class SpracheTest {
         for (s in listOf("en", "fr", "ru")) { Sprache.waehlen(s); assertEquals("en", Sprache.kuerzel); assertEquals("Got it", tr("Verstanden")); assertEquals("3 books", tr("{0} {1}", 3, Buecher.mehrzahl)); assertEquals("unbekannt", tr("unbekannt")) }
         val b = Buch("a", titel = "Beispiel", reihe = "Reihe A", band = "2", erschienen = "2025-12-31", genres = listOf("Krimi", "Eigenes"), bewertung = 4.5)
         assertEquals("Reihe A · Vol. 2", b.reiheMitBand); assertEquals("2025-12-31", datum(b.erschienen)); assertEquals("4.5 of 5", Feld.BEWERTUNG.anzeige(b[Feld.BEWERTUNG])); assertEquals("Author", Buecher.NACH_AUTOR.anzeige); assertEquals("Eigenes", Buecher.genreName("Eigenes"))
-        assertTrue(Liste.passt(b, Filter(suche = "crime"), Buecher)); assertTrue(Liste.passt(b, Filter(genre = "Krimi"), Buecher)); assertEquals("Krimi", b.genres.first(), "gespeichert wird immer dasselbe")
+        assertTrue(Liste.passt(b, Filter(suche = "crime"), Buecher)); assertTrue(Liste.passt(b, Filter(genres = Auswahl("Krimi")), Buecher)); assertEquals("Krimi", b.genres.first(), "gespeichert wird immer dasselbe")
         Sprache.waehlen("de"); assertEquals("31.12.2025", datum(b.erschienen)); assertEquals("4,5 von 5", Feld.BEWERTUNG.anzeige(b[Feld.BEWERTUNG])); assertFalse(Liste.passt(b, Filter(suche = "crime"), Buecher)) }
 }

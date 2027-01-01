@@ -16,7 +16,7 @@ Was sich für Nutzer ändert, das Neueste zuerst. Kleinigkeiten stehen nur in de
 - **ISBN nachtragen** und **Zusammenführen**, wenn dasselbe Buch mit und ohne ISBN eingetragen ist.
 - **Andere Ausgabe suchen:** Kennt keine Quelle die ISBN, hilft die Suche nach Titel und Autor.
 - **Mehrere ändern:** Tag, Genre oder „Gelesen“ für viele Bücher auf einmal, ausgewählt per Scan oder Häkchen.
-- **Mehrere Tags filtern:** Bücher mit allen gewählten Tags oder mit mindestens einem davon.
+- **Mehrere Tags oder Genres filtern:** Bücher mit allen gewählten oder mit mindestens einem davon.
 - **Papierkorb:** Gelöschtes zurückholen, den letzten Import oder „Mehrere ändern“ zurücknehmen.
 - **CSV-Export:** alle Bücher als Tabelle speichern.
 - **CSV-Import** mit Vorschau, in der sich App und Tabelle vergleichen und einzelne Angaben verwerfen lassen: eigene Tabellen, Goodreads, StoryGraph, Openreads, LibraryThing und andere. Erkennt Spaltennamen in 14 Sprachen. Die Formate der anderen Apps sind nach deren Beschreibungen gebaut und noch nicht mit echten Dateien erprobt.

@@ -16,8 +16,10 @@ import de.gu471.yashelf.*
 /** Auswahl für „Mehrere ändern“. Lebt länger als die Seite: Wer aus Versehen zurückgeht, verliert das Gescannte nicht. */
 internal class Sammellauf(art: Sammlung) {
     val stapel = Stapel(lesen = art::nummerLesen); val start = kotlin.time.TimeSource.Monotonic.markNow(); val gewaehlt = mutableStateListOf<String>()
-    /** Was die Liste beim Öffnen zeigte, also schon gefiltert. */
-    var zurWahl by mutableStateOf(emptyList<String>())
+    /** Suche und Filter der Liste; beim Öffnen wie auf der Startseite, danach unabhängig davon. [nur]: nur das schon Ausgewählte zeigen. */
+    var wunsch by mutableStateOf(false); var filter by mutableStateOf(Filter()); var nach by mutableStateOf(Sortierung.TITEL); var absteigend by mutableStateOf(false); var nur by mutableStateOf(false)
+    fun oeffnen(wunsch: Boolean, filter: Filter, nach: Sortierung, absteigend: Boolean) { this.wunsch = wunsch; this.filter = filter; this.nach = nach; this.absteigend = absteigend; nur = false }
+    fun alle(b: Bestand) = if (wunsch) b.wuensche else b.eintraege
     /** Was alles gelten soll; [fertig]: jetzt werden die Stücke ausgesucht. */
     var handgriffe by mutableStateOf(emptyList<Handgriff>()); var fertig by mutableStateOf(false)
     /** Gerade offene Auswahl eines Tags oder Genres und der dort getippte Text. */
@@ -42,7 +44,7 @@ internal class Sammellauf(art: Sammlung) {
             Schild(name(x, dazu), if (x.art == Art.LISTE) lauf.feld == x && lauf.dazu == dazu else lauf.handgriffe.any { it.feld == x && it.dazu == dazu }, "viele-$x-${if (dazu) "dazu" else "weg"}") {
                 if (x.art == Art.LISTE) { if (lauf.feld == x && lauf.dazu == dazu) lauf.feld = null else { lauf.feld = x; lauf.dazu = dazu }; lauf.text = "" }
                 else if (lauf.handgriffe.any { it.feld == x && it.dazu == dazu }) lauf.handgriffe = lauf.handgriffe.filter { it.feld != x } else lauf.handgriffe = lauf.handgriffe.mit(Handgriff(x, dazu)) } }
-        val feld = lauf.feld; val werte = if (feld == null) emptyList() else if (feld == Feld.GENRES && lauf.dazu) bestand.genres else bestand.alle.filter { lauf.dazu || it.id in lauf.zurWahl || it.id in lauf.gewaehlt }.flatMap { it.liste(feld) }.distinct().sortedBy(::sortierForm)
+        val feld = lauf.feld; val werte = if (feld == null) emptyList() else if (feld == Feld.GENRES && lauf.dazu) bestand.genres else bestand.alle.filter { lauf.dazu || it.wunsch == lauf.wunsch || it.id in lauf.gewaehlt }.flatMap { it.liste(feld) }.distinct().sortedBy(::sortierForm)
         // vorhandene Schreibweise gilt: „regal 3“ meint „Regal 3“
         fun getippt() { if (feld != null && lauf.text.isNotBlank()) lauf.nehmen(Handgriff(feld, lauf.dazu, werte.firstOrNull { sortierForm(zeigen(feld, it)) == sortierForm(lauf.text) } ?: lauf.text.trim())) }
         if (lauf.handgriffe.isNotEmpty() || lauf.text.isNotBlank()) Row(Modifier.fillMaxWidth().padding(top = 14.dp).background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -66,14 +68,20 @@ internal class Sammellauf(art: Sammlung) {
     Row(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Schrift(tr("{0} ausgewählt", gewaehlt.size) + if (gewaehlt.size > aenderungen.size) ", " + tr("bei {0} ist es schon so", gewaehlt.size - aenderungen.size) else "", Modifier.weight(1f).testTag("viele-anzahl"), fett = true)
         if (aenderungen.isNotEmpty()) Schild(tr("Auf {0} anwenden", aenderungen.size), true, "viele-anwenden") { anwenden(aenderungen) } }
-    if (!scannt) Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("Alle {0}", lauf.zurWahl.size), kennung = "viele-alle") { lauf.gewaehlt.addAll(lauf.zurWahl - lauf.gewaehlt.toSet()) }
-        Schild(tr("Keine"), kennung = "viele-keine") { lauf.gewaehlt.clear(); lauf.meldung = "" } }
     Linie()
-    // Beim Ankreuzen auch zeigen, was gescannt wurde und nicht in der gefilterten Liste steht
-    val zeilen = if (scannt) gewaehlt else gewaehlt.filter { it.id !in lauf.zurWahl } + lauf.zurWahl.mapNotNull(bestand::eintrag)
+    val treffer = remember(bestand, lauf.wunsch, lauf.filter, lauf.nach, lauf.absteigend) { Liste.sortiert(lauf.alle(bestand).filter { Liste.passt(it, lauf.filter, art) }, lauf.nach, lauf.absteigend) }
+    val zeilen = if (scannt || lauf.nur) gewaehlt else treffer
     // Das zuletzt Gescannte steht oben; ohne das hielte die Liste an der bisherigen Stelle fest
     val stand = rememberLazyListState(); LaunchedEffect(scannt, lauf.gewaehlt.firstOrNull()) { if (scannt && zeilen.isNotEmpty()) stand.scrollToItem(0) }
-    LazyColumn(Modifier.fillMaxSize().testTag("viele-liste"), stand) { items(zeilen, { it.id }) { e -> val an = e.id in lauf.gewaehlt
+    LazyColumn(Modifier.fillMaxSize().testTag("viele-liste"), stand) {
+        // rollt mit, damit für die Liste am Handy genug Platz bleibt
+        if (!scannt) item("suche") { Column(Modifier.padding(top = 6.dp)) {
+            Suchkopf(bestand, lauf.wunsch, lauf.filter, { lauf.filter = it; lauf.nur = false }, lauf.nach, lauf.absteigend, treffer.size) { n -> if (n == lauf.nach) lauf.absteigend = !lauf.absteigend else { lauf.nach = n; lauf.absteigend = false } }
+            FlowRow(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { Schild(tr("Alle {0} ankreuzen", treffer.size), kennung = "viele-alle") { lauf.gewaehlt.addAll(treffer.map { it.id } - lauf.gewaehlt.toSet()) }
+                Schild(tr("Leeren"), kennung = "viele-keine") { lauf.gewaehlt.clear(); lauf.meldung = ""; lauf.nur = false }
+                if (gewaehlt.isNotEmpty()) Schild(tr("Ausgewählte"), lauf.nur, "viele-nur") { lauf.nur = !lauf.nur } }
+            if (zeilen.isEmpty()) Schrift(art.texte.keinTreffer, farbe = f.leise); Linie() } }
+ items(zeilen, { it.id }) { e -> val an = e.id in lauf.gewaehlt
         Row(Modifier.fillMaxWidth().testTag("viele-${e.id}").clickable { if (an) lauf.gewaehlt.remove(e.id) else lauf.gewaehlt.add(0, e.id) }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Schrift(if (an) "✓" else "", Modifier.width(18.dp), 18, true, f.akzent); Cover(e.cover, e.titel, 34.dp)
             Column(Modifier.weight(1f)) { Schrift(art.name(e), fett = an, zeilen = 2); art.personen(e).joinToString(", ").let { if (it.isNotEmpty()) Schrift(it, gross = 13, farbe = f.leise, zeilen = 1) } } }
