@@ -239,6 +239,12 @@ class YAShelfAppTest {
         onNodeWithTag("hinweis").assertTextEquals("2 geändert"); assertEquals(listOf("A", "B", "Ohne"), q.bestand.alle.filter { "Regal 3" in it.tags && it.gelesen }.map { it.titel }.sorted())
         onNodeWithTag("zurueck-anbieten").performClick(); onNodeWithTag("letzte").assertTextEquals("0 neu, 2 geändert"); onNodeWithTag("rueckgaengig").performClick(); assertTrue(q.letzte != null, "erst nach Rückfrage"); onNodeWithTag("rueckgaengig-ja").performClick(); onNodeWithTag("hinweis").assertTextEquals("Zurückgenommen."); onNodeWithTag("letzte").assertDoesNotExist()
     }
+    @Test fun mehrereTagsFiltern() = runComposeUiTest { setContent { YAShelfApp(Probe(Buch("a", titel = "A", tags = listOf("x", "y")), Buch("b", titel = "B", tags = listOf("x")), Buch("c", titel = "C", tags = listOf("y")), Buch("d", titel = "D"))) }
+        onNodeWithTag("filter-tag").performClick(); onNodeWithTag("tag-x").performClick(); onNodeWithTag("anzahl").assertTextEquals("2 von 4"); onNodeWithTag("filter-tag").assertTextEquals("x"); onNodeWithTag("tags-eines").assertDoesNotExist()
+        onNodeWithTag("tag-y").performClick(); onNodeWithTag("anzahl").assertTextEquals("1 von 4"); onNodeWithTag("filter-tag").assertTextEquals("2 Tags"); onNodeWithTag("tags-eines").performClick(); onNodeWithTag("anzahl").assertTextEquals("3 von 4")
+        onNodeWithTag("filter-tag").performClick(); onNodeWithTag("tag-x").assertDoesNotExist(); onNodeWithTag("filter-tag").performClick(); onNodeWithTag("tag-x").performClick(); onNodeWithTag("buch-c").assertExists(); onNodeWithTag("anzahl").assertTextEquals("2 von 4")
+        onNodeWithTag("tag-ohne").performClick(); onNodeWithTag("anzahl").assertTextEquals("1 von 4"); onNodeWithTag("filter-tag").performClick(); onNodeWithTag("tag-x").performClick(); onNodeWithTag("tags-aufheben").performClick(); onNodeWithTag("anzahl").assertTextEquals("4")
+    }
     /** Das zuletzt Gescannte steht oben und ist zu sehen, auch wenn die Liste länger als der Bildschirm ist. */
     @Test fun mehrereScannenSpringtNachOben() = runComposeUiTest { var erkannt: (String) -> Unit = {}
         val nummern = (0..11).map { i -> val z = "97830000" + (1000 + i); z + (10 - z.mapIndexed { n, c -> (c - '0') * if (n % 2 == 0) 1 else 3 }.sum() % 10) % 10 }; val q = Probe(*nummern.mapIndexed { i, n -> Buch("s$i", isbn = n, titel = "T$i") }.toTypedArray())

@@ -40,14 +40,15 @@ class Sortierung(val name: String, private val beschriftung: () -> String, val w
 }
 
 /** Alle Einschränkungen gelten zusammen; null = egal, bei [genre] und [tag] leer = Einträge ohne. [gruppe] = dieser Wert steht in diesem Feld (Autor, Reihe …). */
-data class Filter(val suche: String = "", val erledigt: Boolean? = null, val genre: String? = null, val tag: String? = null, val gruppe: Pair<Feld, String>? = null, val verliehen: Boolean = false)
+data class Filter(val suche: String = "", val erledigt: Boolean? = null, val genre: String? = null, /** Gewählte Tags; [jederTag]: alle davon müssen dran sein, sonst genügt einer. */ val tags: Set<String> = emptySet(), val jederTag: Boolean = true, val ohneTag: Boolean = false, val gruppe: Pair<Feld, String>? = null, val verliehen: Boolean = false)
 
 object Liste {
     /** Jedes Suchwort muss irgendwo im Eintrag vorkommen (auch als Wortteil). Eine ganze Nummer (ISBN …) geht mit und ohne Striche. */
     fun passt(e: Eintrag, f: Filter, s: Sammlung): Boolean {
         if (f.erledigt != null && s.erledigt(e) != f.erledigt) return false
         if (f.genre != null && (if (f.genre.isEmpty()) e.genres.isNotEmpty() else f.genre !in e.genres)) return false
-        if (f.tag != null && (if (f.tag.isEmpty()) e.tags.isNotEmpty() else f.tag !in e.tags)) return false
+        if (f.ohneTag && e.tags.isNotEmpty()) return false
+        if (f.tags.isNotEmpty() && !(if (f.jederTag) e.tags.containsAll(f.tags) else e.tags.any { it in f.tags })) return false
         if (f.verliehen && e.verliehenAn.isEmpty()) return false
         f.gruppe?.let { (feld, wert) -> if (if (feld.art == Art.LISTE) wert !in e.liste(feld) else wert != e[feld]) return false }
         if (f.suche.isBlank()) return true

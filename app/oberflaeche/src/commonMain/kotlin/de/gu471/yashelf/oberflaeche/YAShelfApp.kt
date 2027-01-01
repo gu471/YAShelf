@@ -173,13 +173,18 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
                 setzen(filter.copy(erledigt = when (filter.erledigt) { null -> false; false -> true; true -> null })) } }
             if (Feld.GENRES in art.felder) Schild(filter.genre?.let { if (it.isEmpty()) tr("Ohne Genre") else art.genreName(it) } ?: tr("Genre"), filter.genre != null, "filter-genre") { if (filter.genre != null) setzen(filter.copy(genre = null)) else auf("genre") }
             val tags = eintraege.flatMap { it.tags }.distinct().sortedBy(::sortierForm)
-            Schild(filter.tag?.ifEmpty { tr("Ohne Tag") } ?: tr("Tag"), filter.tag != null, "filter-tag") { if (filter.tag != null) setzen(filter.copy(tag = null)) else auf("tag") }
+            Schild(when { filter.ohneTag -> tr("Ohne Tag"); filter.tags.size > 1 -> tr("{0} Tags", filter.tags.size); else -> filter.tags.firstOrNull() ?: tr("Tag") }, filter.ohneTag || filter.tags.isNotEmpty(), "filter-tag") { auf("tag") }
             Schrift(if (anzahl == eintraege.size) "$anzahl" else tr("{0} von {1}", anzahl, eintraege.size), Modifier.padding(top = 6.dp).testTag("anzahl"), 14, farbe = LocalFarben.current.leise)
             if (offen != null) Spacer(Modifier.fillMaxWidth())
             when (offen) {
                 "sortieren" -> art.sortierungen.forEach { s -> Schild(s.anzeige, s == nach, "sort-${s.name}") { sortieren(s); offen = null } }
                 "genre" -> bestand.genres.filter { g -> eintraege.any { g in it.genres } }.forEach { g -> Schild(art.genreName(g), kennung = "genre-$g") { setzen(filter.copy(genre = g)); offen = null } }.also { Schild(tr("ohne"), kennung = "genre-ohne") { setzen(filter.copy(genre = "")); offen = null } }
-                "tag" -> tags.forEach { t -> Schild(t, kennung = "tag-$t") { setzen(filter.copy(tag = t)); offen = null } }.also { Schild(tr("ohne"), kennung = "tag-ohne") { setzen(filter.copy(tag = "")); offen = null } }
+                "tag" -> { // bleibt offen, damit sich mehrere antippen lassen
+                    (tags + filter.tags).distinct().forEach { t -> Schild(t, t in filter.tags, "tag-$t") { setzen(filter.copy(tags = if (t in filter.tags) filter.tags - t else filter.tags + t, ohneTag = false)) } }
+                    Schild(tr("ohne"), filter.ohneTag, "tag-ohne") { setzen(filter.copy(tags = emptySet(), ohneTag = !filter.ohneTag)); offen = null }
+                    if (filter.tags.isNotEmpty()) { Spacer(Modifier.fillMaxWidth())
+                        if (filter.tags.size > 1) { Schild(tr("alle davon"), filter.jederTag, "tags-alle") { setzen(filter.copy(jederTag = true)) }; Schild(tr("eines genügt"), !filter.jederTag, "tags-eines") { setzen(filter.copy(jederTag = false)) } }
+                        Schild(tr("Aufheben"), kennung = "tags-aufheben") { setzen(filter.copy(tags = emptySet(), jederTag = true)); offen = null } } }
             }
         }
     }
@@ -239,7 +244,7 @@ private fun reihenSeite(r: String) = Seite.Gruppe("Reihe", r, Filter(gruppe = Fe
         }
         if (b.genres.isNotEmpty() || b.tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             b.genres.forEach { g -> Schild(art.genreName(g), kennung = "genre-$g") { zu(Seite.Gruppe("Genre", g, Filter(genre = g))) } }
-            b.tags.forEach { t -> Schild("# $t", kennung = "tag-$t") { zu(Seite.Gruppe("Tag", t, Filter(tag = t))) } }
+            b.tags.forEach { t -> Schild("# $t", kennung = "tag-$t") { zu(Seite.Gruppe("Tag", t, Filter(tags = setOf(t)))) } }
         }
         } }
         if (b.wunsch) Row(Modifier.fillMaxWidth().background(f.flaeche, RoundedCornerShape(12.dp)).padding(12.dp).testTag("wunsch"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
